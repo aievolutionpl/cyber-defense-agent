@@ -342,3 +342,9 @@ The reference was the static export served by GitHub Pages from `codex/node-v01-
 - Browser checks in Polish and English at 320, 390, 768 and 1440 pixels covered the completed view and a simulated running website review. The stage count follows the server state, the estimate uses completed runs with matching stages and options, and reduced motion stops the scan animation.
 - Tested keyboard navigation, selected-report dispatch and the provider error state with an intercepted chat request. Local Codex CLI reported a signed-in account. The browser test did not transmit a report to a model or contact a website scan target.
 - Tested source isolation and priority ordering on synthetic website findings. Ran the repository checks, offline CLI demo and the static site's existing browser acceptance suite.
+
+## Compact result overview (2026-12-07)
+
+- Checked the local Polish and English overview in Chromium at 320, 390, 768 and 1440 pixels. The displayed total matched the four priority counts. All four counts remain available when the shortlist omits repeated recommendations.
+- Checked priority filtering, keyboard navigation to a finding, the coverage disclosure and the reduced-motion version. On a completed review the first recommendation opened by default; another recommendation opened with Enter and stayed open through refresh.
+- Tested absent reports, a clear scope and incomplete coverage with synthetic status data. Each produced distinct text in both languages. The repository checks, offline demo and static-site browser acceptance passed.
