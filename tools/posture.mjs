@@ -58,6 +58,12 @@ export function osSupport({ platform, os: release, windows }, now = Date.now()) 
     const build = Number(windows.build);
     const edition = clean(windows.edition, 40);
     const consumer = !/Enterprise|Education|IoT|Server/i.test(edition);
+    if (/Server/i.test(edition) || /Server/i.test(windows.product ?? "")) {
+      // Server releases follow their own lifecycle; only list the ones we are sure of and leave the rest unknown.
+      const server = { 14393: ["Windows Server 2016", "2027-01-12"], 17763: ["Windows Server 2019", "2029-01-09"], 20348: ["Windows Server 2022", "2031-10-14"], 26100: ["Windows Server 2025", "2034-10-10"] }[build];
+      if (!server) return { name: `Windows Server build ${build}`, status: "unknown", endedOn: null, note: "Server release not in the built-in lifecycle table; check Microsoft's Windows Server release information." };
+      return { name: server[0], status: day(server[1]) < now ? "unsupported" : "supported", endedOn: server[1], note: `Extended support ${day(server[1]) < now ? "ended" : "ends"} on ${server[1]}.` };
+    }
     if (build && build < 22000) return { name: "Windows 10", status: "unsupported", endedOn: "2025-10-14", note: "Windows 10 left mainstream support on 14 October 2025; the consumer Extended Security Updates year ended on 13 October 2026. Without a paid ESU plan it receives no security updates." };
     const table = { 22621: ["22H2", "2024-10-08", "2025-10-14"], 22631: ["23H2", "2025-11-11", "2026-11-10"], 26100: ["24H2", "2026-10-13", "2027-10-12"], 26200: ["25H2", "2027-10-12", "2028-10-10"] };
     const row = table[build];
@@ -154,7 +160,12 @@ function linuxPosture(run, files, now) {
     ? check("HOST-REBOOT", "A restart is needed to finish installing updates", "fail", "medium", "/var/run/reboot-required exists.", "Restart the machine so patched kernels and libraries are actually in use.")
     : check("HOST-REBOOT", "No pending restart reported", "pass", "medium", "", ""));
   let autoUpdates = "unknown";
-  try { autoUpdates = /Unattended-Upgrade\s+"1"/.test(files.read("/etc/apt/apt.conf.d/20auto-upgrades")) ? "on" : "off"; } catch {
+  try {
+    // Last uncommented assignment wins, as in apt; comments (// or #) are ignored.
+    const active = files.read("/etc/apt/apt.conf.d/20auto-upgrades").split("\n").map((line) => line.replace(/\/\/.*$|#.*$/, "").trim());
+    const values = active.map((line) => /^APT::Periodic::Unattended-Upgrade\s+"(\d+)"\s*;?$/.exec(line)?.[1]).filter((v) => v !== undefined);
+    autoUpdates = values.length && values.at(-1) !== "0" ? "on" : "off";
+  } catch {
     if (run("systemctl", ["is-enabled", "dnf-automatic.timer"])?.stdout.trim() === "enabled" || run("systemctl", ["is-enabled", "dnf5-automatic.timer"])?.stdout.trim() === "enabled") autoUpdates = "on";
   }
   checks.push(autoUpdates === "on"
@@ -255,13 +266,19 @@ function windowsPosture(run, _files, online, now = Date.now()) {
   const sources = [];
   if (online) {
     const wu = run("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", WINDOWS_UPDATE_QUERY]);
-    try {
-      const list = JSON.parse(wu?.stdout || "[]");
+    // A failed or silent query is not evidence that nothing is pending: it stays unavailable or an error.
+    if (!wu) sources.push({ id: "windows-update", status: "unavailable", online: true });
+    else if (wu.code !== 0 || !wu.stdout.trim()) sources.push({ id: "windows-update", status: "error", online: true });
+    else try {
+      const list = JSON.parse(wu.stdout);
       for (const item of (Array.isArray(list) ? list : [list]).filter(Boolean)) pending.push({ name: clean(item.title, 160), installed: null, available: item.kb ? `KB${clean(item.kb, 40)}` : null, security: Boolean(item.security) || /Critical|Important/i.test(item.severity ?? ""), severity: clean(item.severity, 20) || null, source: "windows-update" });
-      sources.push({ id: "windows-update", status: wu ? "ok" : "unavailable", online: true });
+      sources.push({ id: "windows-update", status: "ok", online: true });
     } catch { sources.push({ id: "windows-update", status: "error", online: true }); }
     const winget = run("winget", ["upgrade", "--include-unknown", "--disable-interactivity"]);
-    if (winget) { pending.push(...parseWinget(winget.stdout)); sources.push({ id: "winget", status: "ok", online: true }); }
+    // winget exits non-zero when nothing is installed via it or on errors; trust only its table or its explicit "no updates" line.
+    const wingetOk = winget && (winget.code === 0 || /-{10,}/.test(winget.stdout) || /No installed package found|No applicable upgrade/i.test(winget.stdout));
+    if (wingetOk) { pending.push(...parseWinget(winget.stdout)); sources.push({ id: "winget", status: "ok", online: true }); }
+    else if (winget) sources.push({ id: "winget", status: "error", online: true });
     else sources.push({ id: "winget", status: "not_installed", online: true });
   } else sources.push({ id: "windows-update", status: "skipped_offline", online: true }, { id: "winget", status: "skipped_offline", online: true });
   return { release, checks, pending, sources, cacheAgeDays: null, windows: data.os };

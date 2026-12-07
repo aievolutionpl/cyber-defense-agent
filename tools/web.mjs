@@ -12,6 +12,8 @@ const MAX_SCRIPTS = 8;
 const MAX_MAP_PROBES = 3;
 const AGENT = "cyber-defense-agent/0.4 (passive security posture check; operator-authorized)";
 const PROBE_ORIGIN = "https://cda-origin-check.invalid";
+/** Origin and path only: query strings, fragments and credentials can carry session data and are never stored. */
+const location = (value, base) => { try { const u = new URL(value, base); return `${u.protocol}//${u.host}${u.pathname}`; } catch { return "(unparsable URL)"; } };
 const short = (value, max = 120) => String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max);
 const uniq = (list) => [...new Set(list)];
 
@@ -132,7 +134,8 @@ export function parseHtml(html, base) {
   const media = [...text.matchAll(/<(?:img|audio|video|source)\b[^>]{0,2000}?\bsrc\s*=\s*["'](http:\/\/[^"']{1,500})/gi)].map((m) => m[1]);
   const forms = [...text.matchAll(/<form\b([^>]{0,2000})>([\s\S]{0,20000}?)<\/form>/gi)].map((m) => ({ action: attr(m[1], "action"), method: (attr(m[1], "method") ?? "get").toLowerCase(), password: /type\s*=\s*["']?password/i.test(m[2]) }));
   const generator = tags("meta").map((tag) => /name\s*=\s*["']?generator/i.test(tag) ? attr(tag, "content") : null).find(Boolean) ?? null;
-  const inline = [...text.matchAll(/<script\b(?![^>]*\bsrc\s*=)[^>]{0,500}>([\s\S]{0,200000}?)<\/script>/gi)].map((m) => m[1]).join("\n");
+  // Each opening tag is matched once with a bounded class; the src test runs on that tag only (no rescanning lookahead).
+  const inline = [...text.matchAll(/<script\b([^>]{0,500})>([\s\S]{0,200000}?)<\/script>/gi)].filter((m) => !/\bsrc\s*=/i.test(m[1])).map((m) => m[2]).join("\n");
   return { scripts, styles, iframes, media, forms, generator, inline, directoryListing: /<title>\s*Index of \//i.test(text) };
 }
 
@@ -255,9 +258,9 @@ export async function checkWebsite(target, {
 
     const active = [...page.scripts.map((s) => s.url), ...page.styles.map((s) => s.url), ...page.iframes].filter((u) => u.protocol === "http:");
     if (active.length) add("WEB-MIXED-001", "medium", "transport", "Scripts, styles or frames load over plain HTTP on an HTTPS page.", uniq(active.map((u) => `${u.origin}${u.pathname}`)).slice(0, 3).join(", "), "Load every script, stylesheet and iframe over https://.");
-    if (page.media.length) add("WEB-MIXED-002", "low", "transport", "Images or media load over plain HTTP.", uniq(page.media.map((u) => short(u, 90))).slice(0, 3).join(", "), "Serve media over https://.");
+    if (page.media.length) add("WEB-MIXED-002", "low", "transport", "Images or media load over plain HTTP.", uniq(page.media.map((u) => short(location(u), 90))).slice(0, 3).join(", "), "Serve media over https://.");
     const plainForms = page.forms.filter((f) => /^http:\/\//i.test(f.action ?? ""));
-    if (plainForms.length) add("WEB-FORM-001", "high", "transport", "A form submits data over plain HTTP.", plainForms.map((f) => short(f.action, 90)).join(", "), "Point every form action at an https:// endpoint.");
+    if (plainForms.length) add("WEB-FORM-001", "high", "transport", "A form submits data over plain HTTP.", uniq(plainForms.map((f) => short(location(f.action), 90))).join(", "), "Point every form action at an https:// endpoint.");
   }
 
   // Browser hardening
@@ -384,10 +387,11 @@ export async function checkWebsite(target, {
     if (mapUrl.origin !== final.origin) continue;
     try {
       maps += 1;
-      const res = await request(fetchImpl, mapUrl, { accept: "*/*" });
+      const res = await request(fetchImpl, mapUrl, { accept: "application/json,*/*;q=0.5" });
       requests += 1;
-      await discard(res);
-      if (res.status === 200) exposedMaps.push(mapUrl.pathname);
+      // A soft-404 or SPA fallback answers 200 with HTML; only a real source map (JSON with version and mappings) counts.
+      const head = res.status === 200 ? await readText(res, 64_000) : (await discard(res), "");
+      if (/^\s*(?:\)\]\}'[^\n]*\n)?\s*\{/.test(head) && /"version"\s*:\s*3/.test(head) && /"(?:mappings|sections)"\s*:/.test(head)) exposedMaps.push(mapUrl.pathname);
     } catch { /* not reachable */ }
   }
   if (exposedMaps.length) add("WEB-SOURCEMAP-001", "medium", "exposure", "Source maps are publicly downloadable: your original source code is readable.", exposedMaps.join(", "), "Disable production source maps (or upload them privately to the error tracker) and block *.map at the server.");
@@ -463,7 +467,8 @@ export async function checkWebsite(target, {
       else if (/[+]all\b/i.test(spf[0])) add("WEB-SPF-003", "high", "email", "SPF allows any server to send mail (+all).", short(spf[0], 120), "Replace +all with -all (or ~all while testing).");
       else if (/\?all\b/i.test(spf[0])) add("WEB-SPF-004", "low", "email", "SPF is neutral (?all).", short(spf[0], 120), "Use -all or ~all.");
       else passed.push("SPF is published.");
-      if (!dmarc.length) add("WEB-DMARC-001", "medium", "email", "No DMARC record: the domain can be spoofed in phishing.", `No TXT record at _dmarc.${domain}.`, `Publish _dmarc.${domain} TXT "v=DMARC1; p=quarantine; rua=mailto:dmarc@${domain}".`);
+      if (dmarcTxt === null) skipped.push(`DNS: the _dmarc.${domain} lookup failed; DMARC not checked.`);
+      else if (!dmarc.length) add("WEB-DMARC-001", "medium", "email", "No DMARC record: the domain can be spoofed in phishing.", `No TXT record at _dmarc.${domain}.`, `Publish _dmarc.${domain} TXT "v=DMARC1; p=quarantine; rua=mailto:dmarc@${domain}".`);
       else {
         const policy = /\bp=(\w+)/i.exec(dmarc[0])?.[1]?.toLowerCase();
         if (policy === "none") add("WEB-DMARC-002", "low", "email", "DMARC is in monitoring mode only (p=none).", short(dmarc[0], 120), "Move to p=quarantine, then p=reject, once the reports look clean.");

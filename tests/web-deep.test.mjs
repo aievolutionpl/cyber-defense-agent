@@ -8,14 +8,14 @@ const goodTls = async () => ({ protocol: "TLSv1.3", authorized: true, error: nul
 const fakeAws = ["AKIA", "Q3EXAMPLE7DEMO2KEY"].join("").slice(0, 20).padEnd(20, "Z");
 const fakeGithub = `ghp_${"aB3dE5fG7hJ9kL1mN3pQ5rS7tU9vW1xY3zA5".slice(0, 36)}`;
 
-function weakSite({ dmarc = false } = {}) {
+function weakSite({ dmarc = false, mapBody = '{"version":3,"sources":["src/app.ts"],"mappings":"AAAA"}', dmarcFails = false } = {}) {
   const log = [];
   const pageHtml = `<!doctype html><html><head><meta name="generator" content="WordPress 5.8.1">
 <script src="/static/app.js"></script>
 <script src="https://cdn.polyfill.io/v3/polyfill.min.js"></script>
 <script src="https://code.jquery.com/jquery-3.4.1.min.js"></script>
 <link rel="stylesheet" href="http://insecure.example.test/style.css">
-</head><body><form action="http://example.test/login" method="post"><input type="password" name="p"></form></body></html>`;
+</head><body><form action="http://example.test/login" method="post"><input type="password" name="p"></form><img src="http://img.example.test/a.png?session=private-session-value-123456"></body></html>`;
   const appJs = `const cfg={aws:"${fakeAws}",gh:"${fakeGithub}",api:"https://staging.internal-example.com/api"};\nconsole.log(process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY);\n//# sourceMappingURL=app.js.map\n`;
   const fetchImpl = async (url, init) => {
     const u = new URL(url);
@@ -23,14 +23,14 @@ function weakSite({ dmarc = false } = {}) {
     if (u.protocol === "http:") return new Response("plain", { status: 200 });
     if (u.pathname === "/") return new Response(pageHtml, { status: 200, headers: { "content-type": "text/html", server: "Apache/2.4.29" } });
     if (u.pathname === "/static/app.js") return new Response(appJs, { status: 200, headers: { "content-type": "application/javascript" } });
-    if (u.pathname === "/static/app.js.map") return new Response("{}", { status: 200 });
+    if (u.pathname === "/static/app.js.map") return new Response(mapBody, { status: 200 });
     if (u.pathname === "/robots.txt") return new Response("User-agent: *\nDisallow: /backup-2023/\nDisallow: /wp-admin/\n", { status: 200, headers: { "content-type": "text/plain" } });
     if (u.pathname.startsWith("/cda-missing-")) return new Response("Fatal error: Uncaught Exception in /var/www/index.php:12\nStack trace:\n#0 {main}", { status: 200, headers: { "content-type": "text/html" } });
     if (u.pathname === "/.well-known/security.txt") return new Response("Contact: mailto:a@example.test\nExpires: 2001-01-01T00:00:00Z\n", { status: 200, headers: { "content-type": "text/plain" } });
     return new Response("nope", { status: 404 });
   };
   const resolver = {
-    txt: async (name) => name.startsWith("_dmarc.") ? (dmarc ? ["v=DMARC1; p=none"] : []) : ["v=spf1 +all", "google-site-verification=abc"],
+    txt: async (name) => dmarcFails && name.startsWith("_dmarc.") ? Promise.reject(Object.assign(new Error("SERVFAIL"), { code: "ESERVFAIL" })) : name.startsWith("_dmarc.") ? (dmarc ? ["v=DMARC1; p=none"] : []) : ["v=spf1 +all", "google-site-verification=abc"],
     mx: async () => [{ exchange: "mx.example.test", priority: 10 }],
     caa: async () => [],
   };
@@ -96,4 +96,20 @@ test("HTML parsing is bounded and score grades respect critical findings", () =>
   const graded = scoreWeb([{ severity: "critical", category: "exposure" }], ["exposure"]);
   assert.equal(graded.score, 65);
   assert.equal(graded.grade, "D");
+});
+
+test("review fixes: no false source-map or DMARC findings, no query strings in evidence, linear parsing", async () => {
+  const opts = (site) => ({ consent: true, dns: true, fetchImpl: site.fetchImpl, resolver: site.resolver, tlsProbe: goodTls, legacyTlsProbe: async () => ({ accepted: [] }) });
+  const fallback = weakSite({ mapBody: "<!doctype html><html><body>App shell</body></html>", dmarcFails: true });
+  const report = await checkWebsite("https://example.test/", opts(fallback));
+  const ids = report.findings.map((f) => f.id);
+  assert.ok(!ids.includes("WEB-SOURCEMAP-001"), "an HTML fallback is not a source map");
+  assert.ok(!ids.includes("WEB-DMARC-001"), "a failed DMARC lookup is not a missing record");
+  assert.ok(report.limitations.some((l) => /_dmarc\.example\.test lookup failed/.test(l)) || JSON.stringify(report).includes("DMARC not checked"));
+  const stored = JSON.stringify(report);
+  assert.ok(!stored.includes("private-session-value"), "query strings never reach stored evidence");
+  assert.match(report.findings.find((f) => f.id === "WEB-MIXED-002").evidence, /http:\/\/img\.example\.test\/a\.png/);
+  const started = performance.now();
+  parseHtml("<script ".repeat(20000), "http://example.test");
+  assert.ok(performance.now() - started < 1000, "malformed tags parse in linear time");
 });
