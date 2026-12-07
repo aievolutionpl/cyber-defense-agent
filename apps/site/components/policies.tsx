@@ -27,7 +27,7 @@ export function Policies({ locale }: { locale: Locale }) {
         ],
         [
           "Lokalne narzędzia i dostawcy AI",
-          "CLI odczytuje zatwierdzone pliki i zapisuje raporty w prywatnym katalogu .cda/. Nie wywołuje modelu. Trzy polecenia wykraczają poza zatwierdzone pliki i każde wymaga jawnej flagi po Twojej decyzji: inventory wypisuje programy i nasłuchujące porty komputera (bez nazwy komputera, użytkownika i ścieżek); advisories wysyła do OSV.dev nazwy i wersje pakietów oraz pobiera publiczną listę CISA KEV; web wysyła kilka zapytań GET do wskazanej przez Ciebie strony. Lista oprogramowania też może być poufna. Terminalowy onboarding nie zapisuje odpowiedzi. Host agenta może jednak przekazać prompty i wyniki narzędzi dostawcy modelu. Przejrzyj raport lokalnie przed udostępnieniem. Redakcja nie wykrywa wszystkich sekretów; ścieżki też mogą być poufne.",
+          "Narzędzie zapisuje wyniki lokalnie w katalogu .cda/. Odczyt listy programów, pytanie o podatności w OSV.dev i połączenie ze wskazaną stroną wymagają osobnych zgód. Do OSV.dev trafiają nazwy, wersje i ekosystemy pakietów. Jeśli włączysz rozmowę z modelem, wybrany dostawca otrzyma Twoje pytanie lub zatwierdzony skrót. Przed wysłaniem sprawdź treść, także pod kątem sekretów i prywatnych ścieżek.",
         ],
         [
           "Retencja i zgłoszenia",
@@ -35,7 +35,7 @@ export function Policies({ locale }: { locale: Locale }) {
         ],
         [
           "Przejrzystość i ograniczenia",
-          "Kod, instrukcje, testy i konfiguracja są publiczne. Nie oznacza to niezależnego audytu ani gwarancji braku błędów. v0.2 ma cztery lokalne reguły, import raportów, inwentarz oprogramowania, sprawdzanie znanych luk, pasywną kontrolę strony i ostrożny retest. Aktywne testy sieci, automatyczne naprawy i konektory usług pozostają w roadmapie.",
+          "Kod i testy projektu są publiczne. Zakres przeglądu zależy od zatwierdzonych danych. W raporcie znajdziesz oddzielnie wyniki narzędzi, ocenę modelu i obszary, dla których zabrakło dowodów. Przed wdrożeniem poprawki zweryfikuj ustalenie w swoim projekcie.",
         ],
       ]
     : [
@@ -61,7 +61,7 @@ export function Policies({ locale }: { locale: Locale }) {
         ],
         [
           "Local tools and AI providers",
-          "The CLI reads approved files and writes private .cda/ reports. It calls no model. Three commands go beyond approved files and each needs an explicit flag after your decision: inventory lists the programs and listening ports of the machine (no computer name, user name or paths); advisories sends package names and versions to OSV.dev and downloads the public CISA KEV list; web sends a few GET requests to the site you name. A software list can itself be sensitive. Terminal intake answers are not saved. Your agent host may still send prompts and tool output to its model provider. Inspect reports locally before sharing. Redaction cannot detect every secret; paths may also be sensitive.",
+          "The tool stores results locally in .cda/. Listing installed software, looking up advisories in OSV.dev and contacting a website each require separate approval. OSV.dev receives package names, versions and ecosystems. If you enable a model conversation, your chosen provider receives your question or the summary you approve. Check the text for secrets and private paths before sharing.",
         ],
         [
           "Retention and reporting",
@@ -69,7 +69,7 @@ export function Policies({ locale }: { locale: Locale }) {
         ],
         [
           "Transparency and limits",
-          "Source, instructions, tests and configuration are public. This does not establish an independent audit or guarantee an absence of defects. v0.2 ships four local rules, report import, software inventory, known-vulnerability lookup, a passive website check and conservative retesting. Active network tests, automatic remediation and service connectors remain on the roadmap.",
+          "The source and tests are public. Review coverage depends on the data you approve. The report distinguishes tool evidence, model judgments and gaps in coverage. Verify each finding in your project before applying a fix.",
         ],
       ];
   return (
@@ -79,16 +79,16 @@ export function Policies({ locale }: { locale: Locale }) {
         {pl ? "Wróć do prezentacji" : "Back to the presentation"}
       </a>
       <header>
-        <span className="eyebrow">CYBER DEFENSE AGENT / 9 NOV 2026</span>
+        <span className="eyebrow">CYBER DEFENSE AGENT</span>
         <h1>
           {pl
-            ? "Prywatność. Odpowiedzialność. Kontrola."
-            : "Privacy. Responsibility. Control."}
+            ? "Prywatność i zasady użycia"
+            : "Privacy and responsible use"}
         </h1>
         <p>
           {pl
-            ? "Jasne zasady przed pierwszym audytem."
-            : "Clear boundaries before your first audit."}
+            ? "Dowiedz się, co zostaje na Twoim komputerze, jakie dane możesz udostępnić i gdzie zgłosić problem."
+            : "See what stays on your computer, what you can choose to share and where to report a problem."}
         </p>
       </header>
       <div className="policy-sections">
@@ -104,19 +104,19 @@ export function Policies({ locale }: { locale: Locale }) {
       </div>
       <nav aria-label={pl ? "Dokumentacja zasad" : "Policy references"}>
         <a href={github("/blob/main/PRIVACY.md")}>
-          Privacy & cookies
+          {pl ? "Prywatność i pliki cookie" : "Privacy & cookies"}
           <ArrowUpRight size={14} />
         </a>
         <a href={github("/blob/main/docs/RESPONSIBLE_USE.md")}>
-          Responsible use
+          {pl ? "Zasady użycia" : "Responsible use"}
           <ArrowUpRight size={14} />
         </a>
         <a href={github("/blob/main/SECURITY.md")}>
-          Security
+          {pl ? "Zgłaszanie problemów" : "Security"}
           <ArrowUpRight size={14} />
         </a>
         <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">
-          GitHub privacy
+          {pl ? "Prywatność na GitHubie" : "GitHub privacy"}
           <ArrowUpRight size={14} />
         </a>
       </nav>
