@@ -391,7 +391,8 @@ export async function checkWebsite(target, {
       requests += 1;
       // A soft-404 or SPA fallback answers 200 with HTML; only a real source map (JSON with version and mappings) counts.
       const head = res.status === 200 ? await readText(res, 64_000) : (await discard(res), "");
-      if (/^\s*(?:\)\]\}'[^\n]*\n)?\s*\{/.test(head) && /"version"\s*:\s*3/.test(head) && /"(?:mappings|sections)"\s*:/.test(head)) exposedMaps.push(mapUrl.pathname);
+      // Keys may come in any order and sourcesContent can push "mappings" past the bounded prefix, so any map key is enough.
+      if (/^\s*(?:\)\]\}'[^\n]*\n)?\s*\{/.test(head) && /"(?:version|sources|mappings|sections|sourcesContent)"\s*:/.test(head)) exposedMaps.push(mapUrl.pathname);
     } catch { /* not reachable */ }
   }
   if (exposedMaps.length) add("WEB-SOURCEMAP-001", "medium", "exposure", "Source maps are publicly downloadable: your original source code is readable.", exposedMaps.join(", "), "Disable production source maps (or upload them privately to the error tracker) and block *.map at the server.");

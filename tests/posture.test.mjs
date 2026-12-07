@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import os from "node:os";
-import { collectPosture, renderPosture, osSupport, parseApt, parseDnf, parseBrew, parseWinget, updateCommands } from "../tools/posture.mjs";
+import { collectPosture, renderPosture, osSupport, parseApt, parseDnf, parseBrew, parseWinget, updateCommands, aptSetting } from "../tools/posture.mjs";
 
 const missing = () => null;
 const ALLOWED = /^(systemctl|lsblk|apt|dnf|sw_vers|fdesetup|\/usr\/libexec\/ApplicationFirewall\/socketfilterfw|spctl|csrutil|defaults|brew|softwareupdate|powershell\.exe|winget)$/;
@@ -115,6 +115,10 @@ test("review fixes: failed update queries, Windows Server and commented apt sett
   assert.match(report.support.name, /Server 2022/);
   assert.ok(!report.findings.some((f) => f.id === "HOST-OS-EOL"));
   assert.equal(osSupport({ platform: "win32", windows: { build: "99999", edition: "ServerDatacenter" } }, now).status, "unknown");
+  // A fully patched machine: the query succeeds and prints an empty JSON array.
+  const patched = collectPosture({ consent: true, online: true, platform: "win32", now, run: (command, args) => command === "powershell.exe" ? (args.at(-1).includes("Microsoft.Update.Session") ? { code: 0, stdout: "[]" } : { code: 0, stdout: base }) : null });
+  assert.equal(patched.pending.sources.find((s) => s.id === "windows-update").status, "ok");
+  assert.ok(patched.checks.some((c) => c.id === "HOST-PENDING" && c.state === "pass"));
 
   const files = (content) => ({ exists: () => false, mtime: () => now, read: (file) => {
     if (file === "/etc/os-release") return 'ID=ubuntu\nVERSION_ID="24.04"\n';
@@ -125,4 +129,7 @@ test("review fixes: failed update queries, Windows Server and commented apt sett
   const auto = (content) => collectPosture({ consent: true, platform: "linux", run: linuxRun, files: files(content), now }).checks.find((c) => c.id === "HOST-AUTOUPDATE").state;
   assert.equal(auto('// APT::Periodic::Unattended-Upgrade "1";\nAPT::Periodic::Unattended-Upgrade "0";\n'), "fail");
   assert.equal(auto('APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "1";\n'), "pass");
+  assert.equal(auto('APT::Periodic {\n  Update-Package-Lists "1";\n  Unattended-Upgrade "1"; // daily\n};\n'), "pass");
+  assert.equal(auto('/* APT::Periodic::Unattended-Upgrade "1"; */\nAPT::Periodic { Unattended-Upgrade "0"; };\n'), "fail");
+  assert.equal(aptSetting('APT { Periodic { Unattended-Upgrade "1"; }; };', "APT::Periodic::Unattended-Upgrade"), "1");
 });

@@ -49,7 +49,23 @@ const WINDOWS_POSTURE =
 const WINDOWS_UPDATE_QUERY =
   "$ErrorActionPreference='Stop';$s=(New-Object -ComObject Microsoft.Update.Session).CreateUpdateSearcher();" +
   "$r=$s.Search('IsInstalled=0 and IsHidden=0 and Type=''Software''');" +
-  "@($r.Updates|Select-Object -First 200|ForEach-Object{[ordered]@{title=[string]$_.Title;kb=[string]($_.KBArticleIDs -join ',');severity=[string]$_.MsrcSeverity;security=[bool]($_.Categories|Where-Object{$_.Name -match 'Security'})}})|ConvertTo-Json -Compress -Depth 3";
+  "ConvertTo-Json -Compress -Depth 3 -InputObject @($r.Updates|Select-Object -First 200|ForEach-Object{[ordered]@{title=[string]$_.Title;kb=[string]($_.KBArticleIDs -join ',');severity=[string]$_.MsrcSeverity;security=[bool]($_.Categories|Where-Object{$_.Name -match 'Security'})}})";
+
+/**
+ * Last effective value of an apt.conf key. Understands comments (//, #, /* *\/) and
+ * scoped blocks such as APT::Periodic { Unattended-Upgrade "1"; }; as apt.conf(5) allows.
+ */
+export function aptSetting(text, key) {
+  const source = String(text ?? "").slice(0, 64_000).replace(/\/\*[\s\S]*?\*\//g, " ").replace(/(?:\/\/|#)[^\n]*/g, " ");
+  const scope = [];
+  let value = null;
+  for (const m of source.matchAll(/([A-Za-z0-9:_.-]+)\s*\{|\}|([A-Za-z0-9:_.-]+)\s+"([^"\n]*)"\s*;/g)) {
+    if (m[1]) scope.push(m[1]);
+    else if (m[0] === "}") scope.pop();
+    else if ([...scope, m[2]].join("::").toLowerCase() === key.toLowerCase()) value = m[3];
+  }
+  return value;
+}
 
 /** Operating-system support dates from vendor lifecycle pages (checked 2026-12-07). Unknown versions are reported as unknown. */
 export function osSupport({ platform, os: release, windows }, now = Date.now()) {
@@ -162,9 +178,8 @@ function linuxPosture(run, files, now) {
   let autoUpdates = "unknown";
   try {
     // Last uncommented assignment wins, as in apt; comments (// or #) are ignored.
-    const active = files.read("/etc/apt/apt.conf.d/20auto-upgrades").split("\n").map((line) => line.replace(/\/\/.*$|#.*$/, "").trim());
-    const values = active.map((line) => /^APT::Periodic::Unattended-Upgrade\s+"(\d+)"\s*;?$/.exec(line)?.[1]).filter((v) => v !== undefined);
-    autoUpdates = values.length && values.at(-1) !== "0" ? "on" : "off";
+    const value = aptSetting(files.read("/etc/apt/apt.conf.d/20auto-upgrades"), "APT::Periodic::Unattended-Upgrade");
+    autoUpdates = value !== null && value !== "0" ? "on" : "off";
   } catch {
     if (run("systemctl", ["is-enabled", "dnf-automatic.timer"])?.stdout.trim() === "enabled" || run("systemctl", ["is-enabled", "dnf5-automatic.timer"])?.stdout.trim() === "enabled") autoUpdates = "on";
   }

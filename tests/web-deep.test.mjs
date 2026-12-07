@@ -109,6 +109,9 @@ test("review fixes: no false source-map or DMARC findings, no query strings in e
   const stored = JSON.stringify(report);
   assert.ok(!stored.includes("private-session-value"), "query strings never reach stored evidence");
   assert.match(report.findings.find((f) => f.id === "WEB-MIXED-002").evidence, /http:\/\/img\.example\.test\/a\.png/);
+  const bigMap = JSON.stringify({ version: 3, sources: ["src/app.ts"], sourcesContent: ["x".repeat(90_000)], names: [], mappings: "AAAA" });
+  const big = await checkWebsite("https://example.test/", opts(weakSite({ mapBody: bigMap })));
+  assert.ok(big.findings.some((f) => f.id === "WEB-SOURCEMAP-001"), "a large map with mappings after sourcesContent is still found");
   const started = performance.now();
   parseHtml("<script ".repeat(20000), "http://example.test");
   assert.ok(performance.now() - started < 1000, "malformed tags parse in linear time");
