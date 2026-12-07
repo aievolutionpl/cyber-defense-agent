@@ -18,6 +18,28 @@ try {
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${locale} ${width} no overflow`);
       const missing = await page.locator('a[href^="#"]').evaluateAll(links => links.map(a => a.getAttribute('href')).filter(href => href.length > 1 && !document.getElementById(href.slice(1))));
       assert.deepEqual(missing, [], 'all section links resolve');
+      const priorities = page.locator('.sheet-priorities button');
+      for (let i = 0; i < 4; i++) {
+        await priorities.nth(i).focus();
+        await page.keyboard.press('Enter');
+        assert.equal(await priorities.nth(i).getAttribute('aria-pressed'), 'true');
+        assert.match(await page.locator('.sheet-finding small').innerText(), new RegExp('^P' + i));
+        assert.ok(await page.locator('.sheet-finding h3').innerText());
+      }
+      if (width < 950) {
+        const menu = page.locator('.menu-button');
+        await menu.click();
+        await page.keyboard.press('Escape');
+        assert.equal(await menu.getAttribute('aria-expanded'), 'false');
+        assert.ok(await menu.evaluate(el => el === document.activeElement));
+        await menu.click();
+        await page.locator('#mobile-menu a[href="#faq"]').click();
+        assert.equal(await menu.getAttribute('aria-expanded'), 'false');
+        await page.waitForFunction(() => document.activeElement === document.querySelector('#faq h2'));
+        await page.waitForFunction(() => location.hash === '#faq');
+        const otherLanguage = page.locator('.locale-switch a:not([aria-current])');
+        assert.equal(await otherLanguage.evaluate(link => link.hash), '#faq');
+      }
       if (width === 1440) {
         const sample = page.locator('.hero-ctas a').first();
         const pdf = await page.request.get(await sample.evaluate(link => link.href));

@@ -47,21 +47,22 @@ export function Landing({ locale }: { locale: Locale }) {
               data-agent-label={pl ? "Budowanie systemu obrony" : "Building your defense"}
             >
               <div className="eyebrow hero-eyebrow">
-                {pl ? "CYBER DEFENSE / SKILL OPEN SOURCE" : "CYBER DEFENSE / OPEN-SOURCE SKILL"}
+                {pl ? "LOKALNY PRZEGLĄD BEZPIECZEŃSTWA" : "LOCAL SECURITY REVIEW"}
               </div>
               <h1 id="hero-title">
-                {pl ? "Od kodu" : "From code"}<br />
-                <span>{pl ? "do raportu." : "to report."}</span>
+                {pl ? "Co naprawić" : "What should you"}<br />
+                <span>{pl ? "najpierw?" : "fix first?"}</span>
               </h1>
               <p className="hero-description">
                 {pl
-                  ? "Zrób przegląd bezpieczeństwa ze swoim agentem AI. Wybierasz zakres. Agent pomaga ocenić ustalenia i wyjaśnia, co poprawić w pierwszej kolejności."
-                  : "Review security with your AI agent. You choose the scope. Your agent helps assess the findings and explains which issues to fix first."}
+                  ? "Cyber Defense Agent pomaga sprawdzić bezpieczeństwo Twojego projektu. Wybierasz zakres, a w raporcie dostajesz dowody, priorytety i sposób sprawdzenia poprawek."
+                  : "Review your project’s security with Cyber Defense Agent. Choose what to check, then use the report to see the evidence, prioritise fixes and verify the changes."}
               </p>
               <div className="hero-ctas">
-                <a href={samplePdf(locale)} className="button button-primary">{pl ? "Otwórz przykładowy PDF" : "Open sample PDF"}<ArrowUpRight size={17} /></a>
-                <a href="#install" className="button button-secondary">{pl ? "Uruchom u siebie" : "Run it locally"}<ArrowRight size={16} /></a>
+                <a href={samplePdf(locale)} className="button button-primary">{pl ? "Otwórz raport PDF" : "Open sample PDF"}<ArrowUpRight size={17} /></a>
+                <a href="#install" className="button button-secondary">{pl ? "Uruchom lokalnie" : "Run it locally"}<ArrowRight size={16} /></a>
               </div>
+              <a href="#agents" className="hero-host-link">{pl ? "Z jakim agentem mogę pracować?" : "Which AI agents can I use?"}<ChevronDown size={15} aria-hidden="true" /></a>
             </div>
             <div className="hero-product">
               <SampleReportViewer locale={locale} />
@@ -181,15 +182,15 @@ export function Landing({ locale }: { locale: Locale }) {
           <h2>
             {pl ? (
               <>
-                Nie zgaduj.
+                Zacznij od
                 <br />
-                <span>Zweryfikuj z dowodem.</span>
+                <span>przykładu.</span>
               </>
             ) : (
               <>
-                Don’t guess.
+                Start with
                 <br />
-                <span>Verify with evidence.</span>
+                <span>an example.</span>
               </>
             )}
           </h2>
@@ -225,7 +226,7 @@ export function Landing({ locale }: { locale: Locale }) {
             </span>
           </a>
           <span className="footer-license">
-            MIT · v0.3 · © 2026{" "}
+            MIT · © 2026{" "}
             <a href="https://github.com/aievolutionpl" className="footer-credit-link">
               AI Evolution Polska
             </a>

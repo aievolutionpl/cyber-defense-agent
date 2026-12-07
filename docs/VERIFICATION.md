@@ -327,3 +327,11 @@ Observed in a Linux container (Node 22.23.5):
 - Read both bundled five-page PDFs. The overview matches 10 open findings, zero confirmed fixes and priority counts of 1, 2, 5 and 2. The sample uses synthetic data.
 - Repository checks, synthetic CLI demo and browser acceptance passed, including mission clipboard, section navigation, playback, keyboard controls and reduced motion.
 - Downloaded the PDF from a completed local demo using the new shortcut and opened its three pages. With an empty status fixture the shortcut was hidden and the existing demo setup was reachable.
+
+## Bilingual landing page and sample report (2026-12-07)
+
+The reference was the static export served by GitHub Pages from `codex/node-v01-preview` at `6aebe64`. Tested the new export in Chromium under the production prefix `/cyber-defense-agent/`.
+
+- Checked the Polish and English pages at 320, 390, 768 and 1440 CSS pixels. All four priority buttons expose their selected state and show a finding from the bundled sample report. Checked the PDF responses, walkthrough, clipboard, motion controls and horizontal fit.
+- Verified Escape returns focus to the mobile menu button. Selecting a section moves focus to its heading. Switching languages from the FAQ retains the fragment. Both localized privacy pages and their return links work.
+- `npm run check` passed on Linux, including lint, types and the static build. The Node suite passed 159 tests and skipped the Windows-only shim test. The bundled offline demo completed.
