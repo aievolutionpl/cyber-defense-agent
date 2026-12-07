@@ -6,6 +6,11 @@ const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 
 const I18N = {
   pl: {
+    "result.scope": "Podsumowanie zapisanych raportów",
+    "result.open": "Otwarte ustalenia",
+    "result.details": "Szczegóły i zakres sprawdzeń",
+    "result.clear": "W dostępnym zakresie brak otwartych ustaleń P0–P3.",
+    "result.partial": "Część sprawdzeń jest niepełna. Otwórz szczegóły zakresu.",
     "follow.files": "Pliki z tego sprawdzenia",
     "follow.title": "Co zrobić dalej?",
     "follow.method": "Jak powstał raport?",
@@ -39,7 +44,7 @@ const I18N = {
     "ov.empty": "Brak raportów. Uruchom demo albo pierwszy audyt.", "ov.noAreas": "Brak otwartych ustaleń w obszarach.",
     "cov.sources": "Źródła", "cov.packages": "Pakiety w inwentarzu", "cov.checked": "Sprawdzone w bazach luk", "cov.notChecked": "Do ręcznej weryfikacji", "cov.files": "Pliki w zakresie", "cov.incomplete": "Niepełne źródła", "cov.updated": "Ostatnia zmiana",
     "verdict.act": "Działaj dziś", "verdict.attention": "Wymaga uwagi w tym tygodniu", "verdict.routine": "Rutynowa konserwacja", "verdict.clear": "Brak ustaleń w sprawdzonym zakresie", "verdict.incomplete": "Niepełne pokrycie", "verdict.none": "Jeszcze nic nie sprawdzono",
-    "verdictText.act": "Są ustalenia P0. Zacznij od nich — poniżej masz dokładne poprawki.", "verdictText.attention": "Brak P0, ale są pilne P1. Zaplanuj poprawki w tym tygodniu.", "verdictText.routine": "Tylko rutynowe ustalenia P2/P3. Dobry moment na porządki.", "verdictText.clear": "Narzędzia nic nie znalazły w sprawdzonym zakresie. To nie dowód pełnego bezpieczeństwa.", "verdictText.incomplete": "Część sprawdzeń się nie udała — uruchom je ponownie, zanim uznasz wynik.", "verdictText.none": "Zacznij od bezpiecznego demo na danych syntetycznych albo wybierz cel audytu.",
+    "verdictText.act": "Zacznij od ustaleń P0. Kliknij priorytet, aby przejrzeć powody i proponowane poprawki.", "verdictText.attention": "Zacznij od ustaleń P1. Przy każdym możesz sprawdzić dowód i proponowaną poprawkę.", "verdictText.routine": "Tylko rutynowe ustalenia P2/P3. Dobry moment na porządki.", "verdictText.clear": "Narzędzia nic nie znalazły w sprawdzonym zakresie. To nie dowód pełnego bezpieczeństwa.", "verdictText.incomplete": "Część sprawdzeń się nie udała — uruchom je ponownie, zanim uznasz wynik.", "verdictText.none": "Zacznij od bezpiecznego demo na danych syntetycznych albo wybierz cel audytu.",
     "audit.eyebrow": "PROWADZONY AUDYT", "audit.title": "Co chcesz dziś sprawdzić?", "audit.target": "Ścieżka projektu lub adres URL", "audit.consent.t": "Zgoda na ten krok", "audit.start": "▶ Rozpocznij audyt", "audit.cancel": "⏹ Anuluj", "audit.resume": "↻ Wznów", "audit.active": "Bieżące uruchomienie", "audit.history": "Historia", "audit.noRun": "Brak uruchomień. Wybierz cel i zacznij.",
     "wf.pc": "Komputer", "wf.pc.d": "Zapora, szyfrowanie, aktualizacje, luki CVE", "wf.project": "Projekt", "wf.project.d": "Kod, sekrety, zależności", "wf.web": "Strona WWW", "wf.web.d": "TLS, nagłówki, wycieki kluczy, SPF/DMARC", "wf.demo": "Demo", "wf.demo.d": "Dane syntetyczne, bez ryzyka",
     "consent.pc": "Zgadzam się na lokalny odczyt ustawień ochrony (zapora, szyfrowanie dysku, antywirus, aktualizacje), listy programów i otwartych portów. Nic nie zostanie zmienione ani zainstalowane.", "audit.online": "Zapytaj serwer aktualizacji producenta (Windows Update, winget, Apple), których aktualizacji brakuje. Wysyła zapytanie do usług Microsoft lub Apple.", "audit.dns": "Sprawdź też publiczne rekordy DNS domeny (SPF, DMARC, CAA) — ochrona przed podszywaniem się pod Twój e-mail.", "consent.project": "Zgadzam się na przygotowanie zakresu dla podanych plików.", "consent.web": "Potwierdzam, że to moja strona lub mam zgodę właściciela. Zostanie wykonanych do kilkunastu pasywnych zapytań GET: strona, jej własne skrypty, robots.txt, security.txt (--authorized).", "consent.demo": "Demo działa na danych syntetycznych — zgoda nie jest potrzebna.",
@@ -65,6 +70,11 @@ const I18N = {
     "st.running": "trwa", "st.completed": "gotowe", "st.failed": "błąd", "st.cancelled": "anulowano", "st.pending": "czeka", "st.not_installed": "brak CLI", "st.auth_error": "logowanie",
   },
   en: {
+    "result.scope": "Saved report summary",
+    "result.open": "Open findings",
+    "result.details": "Details and review coverage",
+    "result.clear": "There are no open P0–P3 findings in the available scope.",
+    "result.partial": "Some checks are incomplete. Open the coverage details.",
     "follow.files": "Files from this review",
     "follow.title": "What should I do next?",
     "follow.method": "How was this report built?",
@@ -98,7 +108,7 @@ const I18N = {
     "ov.empty": "No reports yet. Run the demo or a first audit.", "ov.noAreas": "No open findings by area.",
     "cov.sources": "Sources", "cov.packages": "Packages inventoried", "cov.checked": "Checked in vulnerability databases", "cov.notChecked": "Needs manual check", "cov.files": "Files in scope", "cov.incomplete": "Incomplete sources", "cov.updated": "Last change",
     "verdict.act": "Act today", "verdict.attention": "Needs attention this week", "verdict.routine": "Routine maintenance", "verdict.clear": "No findings in the checked scope", "verdict.incomplete": "Incomplete coverage", "verdict.none": "Nothing checked yet",
-    "verdictText.act": "There are P0 findings. Start there — exact fixes are below.", "verdictText.attention": "No P0, but urgent P1 items. Plan fixes this week.", "verdictText.routine": "Only routine P2/P3 items. A good moment to tidy up.", "verdictText.clear": "The tools found nothing in the checked scope. That is not proof of complete security.", "verdictText.incomplete": "Some checks did not complete — rerun them before trusting the result.", "verdictText.none": "Start with the safe synthetic demo or choose an audit target.",
+    "verdictText.act": "Start with the P0 findings. Select the priority to review the reasons and suggested fixes.", "verdictText.attention": "Start with the P1 findings. Open an item to see the evidence and suggested fix.", "verdictText.routine": "Only routine P2/P3 items. A good moment to tidy up.", "verdictText.clear": "The tools found nothing in the checked scope. That is not proof of complete security.", "verdictText.incomplete": "Some checks did not complete — rerun them before trusting the result.", "verdictText.none": "Start with the safe synthetic demo or choose an audit target.",
     "audit.eyebrow": "GUIDED AUDIT", "audit.title": "What do you want to check today?", "audit.target": "Project path or URL", "audit.consent.t": "Consent for this step", "audit.start": "▶ Start audit", "audit.cancel": "⏹ Cancel", "audit.resume": "↻ Resume", "audit.active": "Current run", "audit.history": "History", "audit.noRun": "No runs yet. Pick a target and start.",
     "wf.pc": "Computer", "wf.pc.d": "Firewall, encryption, updates, CVEs", "wf.project": "Project", "wf.project.d": "Code, secrets, dependencies", "wf.web": "Website", "wf.web.d": "TLS, headers, leaked keys, SPF/DMARC", "wf.demo": "Demo", "wf.demo.d": "Synthetic data, no risk",
     "consent.pc": "I consent to reading protection settings (firewall, disk encryption, antivirus, updates), installed software and open ports locally. Nothing is changed or installed.", "audit.online": "Ask the vendor update service (Windows Update, winget, Apple) which updates are missing. This contacts Microsoft or Apple services.", "audit.dns": "Also read the domain's public DNS records (SPF, DMARC, CAA) — protection against e-mail spoofing.", "consent.project": "I consent to preparing a scope for the files listed.", "consent.web": "I own this site or have the owner's permission. Up to about a dozen passive GET requests: the page, its own scripts, robots.txt, security.txt (--authorized).", "consent.demo": "The demo uses synthetic data — no consent needed.",
@@ -233,7 +243,10 @@ let refreshPending = false;
 async function refresh({ spin = false } = {}) {
   const sequence = ++refreshSequence;
   refreshPending = true;
-  if (spin) { $("#refresh-btn").classList.add("spin"); outcomeKey = ""; }
+  if (spin) {
+    $("#refresh-btn").classList.add("spin");
+    if (outcomeFailed) outcomeKey = "";
+  }
   const [overview, status, providers] = await Promise.all([api("/api/overview"), api("/api/status"), api("/api/providers")]);
   if (sequence !== refreshSequence) return;
   refreshPending = false;
@@ -276,6 +289,7 @@ function renderTopbar() {
   badge.textContent = urgent;
 }
 
+let topSignature;
 function renderOverview() {
   const o = state.overview;
   const verdict = o.sources ? o.verdict : "none";
@@ -296,25 +310,50 @@ function renderOverview() {
   $("#verdict-title").textContent = t(`verdict.${verdict}`);
   $("#verdict-title").style.color = color;
   $("#verdict-text").textContent = t(`verdictText.${verdict}`);
-  for (const p of ["P0", "P1", "P2", "P3"]) $(`#k-${p}`).textContent = o.counts?.[p] ?? 0;
-  $("#k-fixed").textContent = o.confirmedFixes ?? 0;
-  $("#k-sources").textContent = o.sources ?? 0;
-  const top = (o.findings ?? []).filter((f) => f.priority !== "IDEA").slice(0, 6);
-  $("#top-findings").innerHTML = top.length
-    ? top.map((f) => `<li><button type="button" data-open-finding="${esc(f.id)}"><span class="prio ${esc(f.priority)}">${esc(f.priority)}</span><span class="t">${esc(f.title)}</span><span class="tag">${esc(f.area)}</span></button></li>`).join("")
-    : `<li class="empty"><b>🛡️</b>${esc(t("ov.empty"))}</li>`;
+  const priorities = ["P0", "P1", "P2", "P3"];
+  const total = priorities.reduce((sum, p) => sum + (o.counts?.[p] ?? 0), 0);
+  $("#result-count").textContent = o.sources ? total : "—";
+  $(".priority-strip").dataset.ready = String(total > 0);
+  const segments = $$(".priority-strip i");
+  priorities.forEach((p, i) => {
+    const n = o.counts?.[p] ?? 0;
+    $(`#k-${p}`).textContent = o.sources ? n : "—";
+    segments[i].style.flexGrow = String(n);
+  });
+  const top = [];
+  const seen = new Set();
+  for (const finding of o.findings ?? []) {
+    if (!priorities.includes(finding.priority)) continue;
+    const key = JSON.stringify([finding.priority, finding.area, finding.title, finding.fix, finding.basis, finding.status]);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    top.push(finding);
+    if (top.length === 3) break;
+  }
+  const emptyText = t(!o.sources ? "ov.empty" : o.incomplete?.length ? "result.partial" : "result.clear");
+  const signature = JSON.stringify([top, emptyText, state.lang]);
+  if (signature !== topSignature) {
+    topSignature = signature;
+    $("#top-findings").innerHTML = top.length
+      ? top.map(f => `<li><button type="button" data-open-finding="${esc(f.id)}">
+          <span class="prio ${esc(f.priority)}">${esc(f.priority)}</span>
+          <span class="result-item-copy"><strong>${esc(f.title)}</strong>${f.fix ? `<small>${esc(f.fix)}</small>` : ""}</span>
+          <span aria-hidden="true">↗</span></button></li>`).join("")
+      : `<li class="empty">${esc(emptyText)}</li>`;
+  }
   const max = Math.max(1, ...(o.areas ?? []).map(([, n]) => n));
   $("#area-bars").innerHTML = (o.areas ?? []).length
     ? o.areas.map(([a, n]) => `<li><span>${esc(a)}</span><div class="track"><div class="fill" data-w="${(n / max) * 100}"></div></div><b>${n}</b></li>`).join("")
     : `<li class="muted small">${esc(t("ov.noAreas"))}</li>`;
   requestAnimationFrame(() => $$("#area-bars .fill").forEach((el) => { el.style.width = `${el.dataset.w}%`; }));
   const s = o.stats ?? {};
-  const facts = [["cov.sources", o.sources], ["cov.files", s.files], ["cov.packages", s.packages], ["cov.checked", s.checked], ["cov.notChecked", s.notChecked], ["cov.incomplete", (o.incomplete ?? []).length], ["cov.updated", timeAgo(o.lastUpdate)]];
+  const facts = [["kpi.fixed", o.confirmedFixes], ["cov.sources", o.sources], ["cov.files", s.files], ["cov.packages", s.packages], ["cov.checked", s.checked], ["cov.notChecked", s.notChecked], ["cov.incomplete", (o.incomplete ?? []).length], ["cov.updated", timeAgo(o.lastUpdate)]];
   $("#coverage").innerHTML = facts.map(([k, v]) => `<dt>${esc(t(k))}</dt><dd>${esc(v ?? 0)}</dd>`).join("");
 }
 
 /* ---------- audit ---------- */
 let outcomeKey = "";
+let outcomeFailed = false;
 function updateOutcome(run) {
   const report = run?.status === "completed" && run.reports?.filter(name => name.endsWith(".html") && name !== "dashboard.html").at(-1);
   const section = $("#run-outcome");
@@ -322,6 +361,7 @@ function updateOutcome(run) {
   const key = report ? state.lang + "/" + report : "";
   if (key === outcomeKey) return;
   outcomeKey = key;
+  outcomeFailed = false;
   if (!report) return;
   $("#outcome-html").href = "/report/" + encodeURIComponent(report);
   $("#outcome-chat").href = "/workspace?" + new URLSearchParams({lang: state.lang, discuss: run.runId}) + "#terminal";
@@ -329,14 +369,15 @@ function updateOutcome(run) {
   list.textContent = t("follow.loading");
   api("/api/report-actions", {name: report}).then(result => {
     if (key !== outcomeKey) return;
-    if (!Array.isArray(result.actions)) { list.textContent = t("follow.error"); return; }
+    if (!Array.isArray(result.actions)) { list.textContent = t("follow.error"); outcomeFailed = true; return; }
     list.innerHTML = (result.incomplete ? `<p class="callout">${esc(t("follow.incomplete"))}</p>` : "") +
-      (result.actions.length ? result.actions.map(action => {
-        const details = [["reason", action.reason], ["fix", action.fix], ["verify", action.verify]]
+      (result.actions.length ? result.actions.map((action, index) => {
+        const fields = [["fix", action.fix], ["reason", action.reason], ["verify", action.verify]]
           .filter(([, value]) => value).map(([label, value]) => `<dt>${esc(t("follow." + label))}</dt><dd>${esc(value)}</dd>`).join("");
-        return `<article><span class="prio ${esc(action.priority)}">${esc(action.priority)}</span>
-          <strong>${esc(action.title)}</strong>${action.basis !== "tool evidence" ? `<small>${esc(t("follow.model"))}</small>` : ""}
-          <dl>${details}</dl></article>`;
+        return `<details class="result-action"${index === 0 ? " open" : ""}>
+          <summary><span class="prio ${esc(action.priority)}">${esc(action.priority)}</span>
+          <strong>${esc(action.title)}</strong>${action.basis !== "tool evidence" ? `<small>${esc(t("follow.model"))}</small>` : ""}</summary>
+          <dl>${fields}</dl></details>`;
       }).join("") : `<p>${esc(t("follow.empty"))}</p>`);
   });
 }

@@ -57,55 +57,59 @@
 
       <!-- 01 OVERVIEW -->
       <section class="view" data-view="overview" aria-labelledby="view-title">
-        <div class="hero card">
-          <div class="score" id="score" aria-live="polite">
-            <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="ring-bg"/><circle cx="60" cy="60" r="52" class="ring" id="score-ring"/></svg>
-            <div class="score-value"><b id="score-value">—</b><small data-i18n="score.label">wskaźnik</small><i class="grade-pill" id="score-grade" hidden></i></div>
-          </div>
-          <div class="hero-copy">
-            <span class="eyebrow" data-i18n="hero.eyebrow">STAN OCHRONY</span>
+        <div class="card result-overview">
+          <div class="result-lead">
+            <span class="eyebrow" data-i18n="result.scope">Podsumowanie zapisanych raportów</span>
             <h2 id="verdict-title">—</h2>
             <p id="verdict-text" class="muted"></p>
-            <p class="fine" data-i18n="score.note">Wskaźnik pomocniczy z otwartych ustaleń (P0 −30, P1 −12, P2 −4, P3 −1). To nie certyfikat bezpieczeństwa.</p>
             <div class="btn-row">
-              <button type="button" class="btn btn-primary" data-action="run-demo"><span data-i18n="act.demo">▶ Uruchom demo</span></button>
-              <button type="button" class="btn" data-nav-to="audit" data-i18n="act.audit">Nowy audyt</button>
-              <button type="button" class="btn" data-action="explain-all" data-i18n="act.explain">🧠 Wyjaśnij z AI</button>
+              <button type="button" class="btn btn-primary" data-nav-to="audit" data-i18n="act.audit">Nowy audyt</button>
+              <button type="button" class="btn" data-action="run-demo" data-i18n="act.demo">Uruchom demo</button>
+            </div>
+          </div>
+          <section class="priority-profile" aria-labelledby="result-count-label">
+            <div><strong id="result-count">—</strong><h3 id="result-count-label" data-i18n="result.open">Otwarte ustalenia</h3></div>
+            <div class="priority-strip" aria-hidden="true"><i class="p0"></i><i class="p1"></i><i class="p2"></i><i class="p3"></i></div>
+            <div class="priority-keys">
+              <button type="button" data-filter-priority="P0" class="p0"><span>P0</span><b id="k-P0">—</b><small data-i18n="kpi.P0"></small></button>
+              <button type="button" data-filter-priority="P1" class="p1"><span>P1</span><b id="k-P1">—</b><small data-i18n="kpi.P1"></small></button>
+              <button type="button" data-filter-priority="P2" class="p2"><span>P2</span><b id="k-P2">—</b><small data-i18n="kpi.P2"></small></button>
+              <button type="button" data-filter-priority="P3" class="p3"><span>P3</span><b id="k-P3">—</b><small data-i18n="kpi.P3"></small></button>
+            </div>
+          </section>
+        </div>
+        <section class="card result-list" aria-labelledby="top-title">
+          <div class="card-head"><h3 id="top-title" data-i18n="ov.top">Najważniejsze ustalenia</h3><button type="button" class="link" data-nav-to="findings" data-i18n="ov.all">Wszystkie →</button></div>
+          <ul class="top-list" id="top-findings"></ul>
+        </section>
+        <details class="card result-details">
+          <summary data-i18n="result.details">Szczegóły i zakres sprawdzeń</summary>
+          <div class="result-extra">
+            <div class="score-explainer">
+              <div class="score" id="score" aria-live="polite">
+                <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="ring-bg"/><circle cx="60" cy="60" r="52" class="ring" id="score-ring"/></svg>
+                <div class="score-value"><b id="score-value">—</b><small data-i18n="score.label">wskaźnik</small><i class="grade-pill" id="score-grade" hidden></i></div>
+              </div>
+              <div><h3 data-i18n="score.label">Wskaźnik</h3><p class="fine" data-i18n="score.note">Wskaźnik pomocniczy z otwartych ustaleń (P0 −30, P1 −12, P2 −4, P3 −1). To nie certyfikat bezpieczeństwa.</p></div>
+            </div>
+            <div class="grid-2">
+              <div><h3 data-i18n="ov.areas">Obszary</h3><ul class="bars" id="area-bars"></ul></div>
+              <div><h3 data-i18n="ov.coverage">Pokrycie</h3><dl class="facts" id="coverage"></dl></div>
+            </div>
+            <div class="card" id="scorecards-card" hidden>
+              <div class="card-head"><h3 data-i18n="ov.cards">Karty ocen</h3></div>
+              <div class="scorecards" id="scorecards"></div>
+            </div>
+            <div class="card" id="updates-card" hidden>
+              <div class="card-head"><h3 data-i18n="ov.updates">Polecenia aktualizacji</h3><span class="chip" data-i18n="ov.updatesNote">uruchamiasz Ty, po kopii zapasowej</span></div>
+              <div class="update-list" id="update-commands"></div>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn" data-action="explain-all" data-i18n="act.explain">Wyjaśnij z AI</button>
               <a class="btn btn-ghost" href="/report/dashboard.html" target="_blank" rel="noopener" data-i18n="act.dashboard">Dashboard ↗</a>
             </div>
           </div>
-        </div>
-
-        <div class="kpis">
-          <button type="button" class="kpi p0" data-filter-priority="P0"><span>P0</span><b id="k-P0">0</b><small data-i18n="kpi.P0">działaj dziś</small></button>
-          <button type="button" class="kpi p1" data-filter-priority="P1"><span>P1</span><b id="k-P1">0</b><small data-i18n="kpi.P1">w tym tygodniu</small></button>
-          <button type="button" class="kpi p2" data-filter-priority="P2"><span>P2</span><b id="k-P2">0</b><small data-i18n="kpi.P2">zaplanuj</small></button>
-          <button type="button" class="kpi p3" data-filter-priority="P3"><span>P3</span><b id="k-P3">0</b><small data-i18n="kpi.P3">przy okazji</small></button>
-          <div class="kpi ok"><span>✓</span><b id="k-fixed">0</b><small data-i18n="kpi.fixed">potwierdzone poprawki</small></div>
-          <div class="kpi neutral"><span>⧉</span><b id="k-sources">0</b><small data-i18n="kpi.sources">źródła dowodów</small></div>
-        </div>
-
-        <div class="grid-2">
-          <div class="card">
-            <div class="card-head"><h3 data-i18n="ov.top">Najważniejsze ustalenia</h3><button type="button" class="link" data-nav-to="findings" data-i18n="ov.all">Wszystkie →</button></div>
-            <ul class="top-list" id="top-findings"></ul>
-          </div>
-          <div class="card">
-            <div class="card-head"><h3 data-i18n="ov.areas">Obszary</h3></div>
-            <ul class="bars" id="area-bars"></ul>
-            <div class="card-head spaced"><h3 data-i18n="ov.coverage">Pokrycie</h3></div>
-            <dl class="facts" id="coverage"></dl>
-          </div>
-        </div>
-
-        <div class="card" id="scorecards-card" hidden>
-          <div class="card-head"><h3 data-i18n="ov.cards">Karty ocen</h3></div>
-          <div class="scorecards" id="scorecards"></div>
-        </div>
-        <div class="card" id="updates-card" hidden>
-          <div class="card-head"><h3 data-i18n="ov.updates">Polecenia aktualizacji</h3><span class="chip" data-i18n="ov.updatesNote">uruchamiasz Ty, po kopii zapasowej</span></div>
-          <div class="update-list" id="update-commands"></div>
-        </div>
+        </details>
       </section>
 
       <!-- 02 AUDIT -->
