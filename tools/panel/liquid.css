@@ -1,0 +1,271 @@
+/* Liquid Glass layer for the Command Center (loaded last).
+   One material, three weights: "chrome" (sidebar, topbar, tab bar: blurred),
+   "card" (blurred, rim-lit) and "inset" (rows inside cards: tinted, never blurred,
+   so long lists stay sharp and cheap to render). */
+.command-shell {
+  --lg-blur: blur(22px) saturate(175%);
+  --lg-edge: rgba(255, 255, 255, 0.13);
+  --lg-edge-hi: rgba(255, 255, 255, 0.34);
+  --lg-fill: linear-gradient(145deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.035) 42%, rgba(255, 255, 255, 0.02) 100%);
+  --lg-fill-chrome: linear-gradient(160deg, rgba(22, 34, 44, 0.62), rgba(10, 18, 26, 0.5));
+  --lg-inset: rgba(255, 255, 255, 0.035);
+  --lg-inset-hover: rgba(255, 255, 255, 0.065);
+  --lg-shadow: 0 1px 0 rgba(255, 255, 255, 0.07) inset, 0 -1px 0 rgba(255, 255, 255, 0.02) inset, 0 24px 60px -28px rgba(0, 0, 0, 0.75), 0 2px 6px -2px rgba(0, 0, 0, 0.35);
+  --lg-radius: 20px;
+  --lg-radius-sm: 13px;
+  --lg-press: cubic-bezier(0.2, 0.9, 0.3, 1.25);
+  --radius: var(--lg-radius);
+  background: #060b11;
+  background-image: none;
+  isolation: isolate;
+}
+
+/* Ambient light the glass refracts: three slow colour fields behind everything. */
+.command-shell::before,
+.command-shell::after {
+  content: ""; position: fixed; z-index: -1; pointer-events: none; border-radius: 50%; filter: blur(70px); opacity: 0.75;
+}
+.command-shell::before {
+  width: 62vmax; height: 62vmax; left: -18vmax; top: -24vmax;
+  background: radial-gradient(circle at 40% 40%, rgba(45, 212, 191, 0.42), rgba(16, 185, 129, 0.12) 45%, transparent 68%);
+  animation: lg-drift-a 38s ease-in-out infinite alternate;
+}
+.command-shell::after {
+  width: 58vmax; height: 58vmax; right: -20vmax; bottom: -26vmax;
+  background:
+    radial-gradient(circle at 35% 35%, rgba(99, 102, 241, 0.38), transparent 60%),
+    radial-gradient(circle at 70% 70%, rgba(236, 72, 153, 0.16), transparent 62%);
+  animation: lg-drift-b 46s ease-in-out infinite alternate;
+}
+@keyframes lg-drift-a { to { transform: translate(14vmax, 10vmax) scale(1.08); } }
+@keyframes lg-drift-b { to { transform: translate(-12vmax, -8vmax) scale(1.12); } }
+.command-shell .app { position: relative; }
+.command-shell .app::before {
+  /* faint grid gives the blur something to bend */
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0.35;
+  background-image: linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse at 60% 30%, #000 20%, transparent 75%);
+}
+
+/* ---------- Chrome: floating sidebar and topbar ---------- */
+.command-shell .app { grid-template-columns: 264px minmax(0, 1fr); }
+.command-shell .sidebar {
+  top: 12px; height: calc(100vh - 24px); margin: 12px 0 12px 12px; padding: 18px 12px;
+  border: 1px solid var(--lg-edge); border-radius: 24px;
+  background: var(--lg-fill-chrome); backdrop-filter: var(--lg-blur); -webkit-backdrop-filter: var(--lg-blur);
+  box-shadow: var(--lg-shadow);
+}
+.command-shell .brand-mark {
+  border-radius: 12px; color: #d9fff7;
+  background: linear-gradient(145deg, rgba(94, 234, 212, 0.55), rgba(99, 102, 241, 0.35));
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.45) inset, 0 10px 26px -8px rgba(45, 212, 191, 0.55);
+}
+.command-shell .brand-text small { color: #9be8dc; }
+.command-shell .nav { gap: 4px; }
+.command-shell .nav button {
+  border-radius: 12px; padding: 10px 11px;
+  transition: background 0.25s var(--ease), color 0.2s, box-shadow 0.25s var(--ease), transform 0.2s var(--lg-press);
+}
+.command-shell .nav button:hover { background: rgba(255, 255, 255, 0.055); }
+.command-shell .nav button:active { transform: scale(0.97); }
+.command-shell .nav button[aria-current="page"] {
+  color: #f2fffc;
+  background: linear-gradient(135deg, rgba(94, 234, 212, 0.22), rgba(99, 102, 241, 0.12));
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.22) inset, 0 8px 22px -12px rgba(45, 212, 191, 0.7);
+}
+.command-shell .nav button[aria-current="page"] svg { color: #8ff5e4; }
+.command-shell .nav-badge { background: rgba(251, 113, 133, 0.22); box-shadow: 0 0 0 1px rgba(251, 113, 133, 0.3) inset; }
+.command-shell .lang, .command-shell .seg {
+  border-radius: 999px; border: 1px solid var(--lg-edge); background: rgba(255, 255, 255, 0.04);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset;
+}
+.command-shell .lang button, .command-shell .seg button { border-radius: 999px; transition: background 0.25s var(--ease), color 0.2s; }
+.command-shell .lang button[aria-pressed="true"], .command-shell .seg button[aria-pressed="true"] {
+  background: rgba(255, 255, 255, 0.12); color: #fff;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset, 0 4px 12px -6px rgba(0, 0, 0, 0.6);
+}
+
+.command-shell .main { padding-top: 12px; }
+.command-shell .topbar {
+  position: sticky; top: 12px; z-index: 20; align-items: center;
+  margin: 0 0 20px; padding: 12px 14px 12px 20px;
+  border: 1px solid var(--lg-edge); border-radius: 20px;
+  background: var(--lg-fill-chrome); backdrop-filter: var(--lg-blur); -webkit-backdrop-filter: var(--lg-blur);
+  box-shadow: var(--lg-shadow);
+}
+.command-shell .topbar h1 { font-size: clamp(20px, 2.2vw, 26px); letter-spacing: -0.035em; }
+.command-shell .chip { background: rgba(255, 255, 255, 0.045); border-color: var(--lg-edge); }
+.command-shell .icon-btn, .command-shell .workspace-switch {
+  border-radius: 12px; border: 1px solid var(--lg-edge); background: rgba(255, 255, 255, 0.06); color: #e6f4f1;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12) inset;
+  transition: background 0.2s, transform 0.2s var(--lg-press);
+}
+.command-shell .icon-btn:hover, .command-shell .workspace-switch:hover { background: rgba(255, 255, 255, 0.11); }
+.command-shell .icon-btn:active, .command-shell .workspace-switch:active { transform: scale(0.95); }
+
+/* ---------- Card material ---------- */
+.command-shell .card {
+  position: relative; isolation: isolate;
+  color: var(--text);
+  border: 1px solid var(--lg-edge); border-radius: var(--lg-radius);
+  background: var(--lg-fill);
+  backdrop-filter: var(--lg-blur); -webkit-backdrop-filter: var(--lg-blur);
+  box-shadow: var(--lg-shadow);
+}
+/* specular rim: brighter on the top-left edge, fading round the card */
+.command-shell .card::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: linear-gradient(140deg, var(--lg-edge-hi), rgba(255, 255, 255, 0.04) 32%, rgba(255, 255, 255, 0) 60%, rgba(255, 255, 255, 0.12));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+}
+.command-shell .card-head h3, .command-shell .card h3 { letter-spacing: -0.015em; }
+
+/* hero: glass with a tinted caustic */
+.command-shell .hero { padding: 28px 30px; }
+.command-shell .hero::before {
+  inset: -60% -20% auto auto; width: 520px; height: 520px;
+  background: radial-gradient(circle, rgba(94, 234, 212, 0.20), rgba(99, 102, 241, 0.10) 40%, transparent 68%);
+}
+.command-shell .score::before {
+  content: ""; position: absolute; inset: 14px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.03) 55%, transparent 70%);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.2) inset, 0 18px 40px -18px rgba(0, 0, 0, 0.8);
+}
+.command-shell .ring-bg { stroke: rgba(255, 255, 255, 0.08); }
+.command-shell .score-value { z-index: 1; }
+
+/* KPI tiles: glass lozenges lit from inside by their priority colour */
+.command-shell .kpi {
+  border-radius: 16px; border: 1px solid var(--lg-edge);
+  background:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--c) 20%, transparent), transparent 60%),
+    var(--lg-fill);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.1) inset, 0 16px 34px -22px color-mix(in srgb, var(--c) 70%, #000);
+  padding: 15px 16px;
+}
+.command-shell .kpi::before {
+  left: 16px; right: auto; top: 0; bottom: auto; width: 34px; height: 3px; border-radius: 0 0 4px 4px;
+  box-shadow: 0 0 14px 1px var(--c);
+}
+.command-shell button.kpi { transition: transform 0.25s var(--lg-press), border-color 0.2s, box-shadow 0.25s; }
+.command-shell button.kpi:hover { transform: translateY(-3px); }
+.command-shell button.kpi:active { transform: scale(0.97); }
+
+/* ---------- Inset rows (no blur) ---------- */
+.command-shell :is(.top-list li button, .history li, .report, .provider, .host, .checks li, .finding, .scorecard, .wf, .empty) {
+  border-color: rgba(255, 255, 255, 0.08); border-radius: var(--lg-radius-sm);
+  background: var(--lg-inset);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+}
+.command-shell .empty { border-style: dashed; border-color: rgba(255, 255, 255, 0.14); }
+.command-shell :is(.top-list li button, .history li.clickable, .report, .provider, .host, .finding, .wf):hover {
+  background: var(--lg-inset-hover); border-color: rgba(255, 255, 255, 0.16);
+}
+.command-shell :is(.top-list li button, .report, .provider, .host, .wf) { transition: background 0.2s, border-color 0.2s, transform 0.25s var(--lg-press); }
+.command-shell :is(.top-list li button, .report, .provider, .host, .wf):active { transform: scale(0.985); }
+.command-shell .wf { padding: 18px; gap: 6px; }
+.command-shell .wf[aria-checked="true"], .command-shell .provider[aria-checked="true"], .command-shell .host[aria-checked="true"] {
+  border-color: rgba(143, 245, 228, 0.6);
+  background: linear-gradient(145deg, rgba(94, 234, 212, 0.16), rgba(99, 102, 241, 0.08));
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.2) inset, 0 0 0 1px rgba(143, 245, 228, 0.35) inset, 0 14px 30px -18px rgba(45, 212, 191, 0.8);
+}
+.command-shell .finding.open { background: rgba(255, 255, 255, 0.055); border-color: rgba(255, 255, 255, 0.18); }
+.command-shell .scorecard .letter { border-radius: 16px; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.55) inset, 0 12px 28px -12px var(--g, transparent); }
+.command-shell .cat { background: rgba(255, 255, 255, 0.04); border-color: rgba(255, 255, 255, 0.1); }
+.command-shell .bars .track { background: rgba(255, 255, 255, 0.06); }
+.command-shell .bars .fill { background: linear-gradient(90deg, #34d399, #5eead4 60%, #a5b4fc); box-shadow: 0 0 12px rgba(94, 234, 212, 0.45); }
+.command-shell .prio { border-radius: 999px; }
+.command-shell .tag { border-radius: 999px; background: rgba(255, 255, 255, 0.03); }
+.command-shell .timeline li:not(:last-child)::before { background: rgba(255, 255, 255, 0.1); }
+.command-shell .step-dot { background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.16); }
+
+/* ---------- Controls ---------- */
+.command-shell .btn {
+  border-radius: 12px; border-color: var(--lg-edge);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.04));
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.16) inset, 0 6px 16px -10px rgba(0, 0, 0, 0.8);
+  transition: transform 0.25s var(--lg-press), background 0.2s, border-color 0.2s, box-shadow 0.25s;
+}
+.command-shell .btn:hover { background: linear-gradient(180deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.06)); border-color: rgba(255, 255, 255, 0.24); }
+.command-shell .btn:active:not(:disabled) { transform: scale(0.96); }
+.command-shell .btn-primary {
+  color: #03201b; border-color: rgba(255, 255, 255, 0.45);
+  background: linear-gradient(180deg, #9ff7e9 0%, #5eead4 45%, #2dd4bf 100%);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 -2px 6px rgba(13, 148, 136, 0.35) inset, 0 12px 28px -12px rgba(45, 212, 191, 0.9);
+}
+.command-shell .btn-primary:hover { background: linear-gradient(180deg, #b9fbf0 0%, #7af0de 45%, #34d9c5 100%); }
+.command-shell .btn-danger { background: linear-gradient(180deg, rgba(251, 113, 133, 0.22), rgba(251, 113, 133, 0.1)); border-color: rgba(251, 113, 133, 0.45); }
+.command-shell :is(input[type="text"], input[type="search"], select, textarea) {
+  border-radius: 12px; border-color: rgba(255, 255, 255, 0.1); background: rgba(0, 0, 0, 0.28);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4) inset;
+}
+.command-shell :is(input, select, textarea):focus { border-color: rgba(143, 245, 228, 0.6); box-shadow: 0 0 0 4px rgba(94, 234, 212, 0.14), 0 1px 2px rgba(0, 0, 0, 0.4) inset; }
+.command-shell .switch span { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.14); }
+.command-shell .switch span::after { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); }
+.command-shell .switch input:checked + span { background: linear-gradient(180deg, #5eead4, #2dd4bf); }
+.command-shell .consent-box { border-radius: 16px; background: linear-gradient(145deg, rgba(251, 191, 36, 0.09), rgba(251, 191, 36, 0.03)); }
+.command-shell .callout { border-radius: 14px; background: linear-gradient(145deg, rgba(94, 234, 212, 0.12), rgba(99, 102, 241, 0.06)); }
+.command-shell :is(.code, .update-cmd pre, .msg.assistant pre) { border-radius: 14px; background: rgba(0, 0, 0, 0.38); border-color: rgba(255, 255, 255, 0.08); }
+.command-shell .toolbar { top: 88px; }
+
+/* chat bubbles */
+.command-shell .msg { border-radius: 18px; }
+.command-shell .msg.user { background: linear-gradient(160deg, rgba(94, 234, 212, 0.26), rgba(99, 102, 241, 0.14)); border-color: rgba(255, 255, 255, 0.2); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.2) inset; }
+.command-shell .msg.assistant, .command-shell .typing { background: rgba(255, 255, 255, 0.045); border-color: rgba(255, 255, 255, 0.1); }
+.command-shell .chat-input { background: rgba(0, 0, 0, 0.2); }
+
+/* toasts float on glass */
+.command-shell .toast {
+  border-radius: 16px; background: var(--lg-fill-chrome); border-color: var(--lg-edge);
+  backdrop-filter: var(--lg-blur); -webkit-backdrop-filter: var(--lg-blur); box-shadow: var(--lg-shadow);
+}
+
+/* ---------- Mobile: floating glass tab bar ---------- */
+@media (max-width: 960px) {
+  .command-shell .app { grid-template-columns: minmax(0, 1fr); }
+  .command-shell .sidebar {
+    top: auto; left: 10px; right: 10px; bottom: 10px; width: auto; height: auto; margin: 0; padding: 6px;
+    border-radius: 22px; border-top: 1px solid var(--lg-edge);
+  }
+  .command-shell .nav button { border-radius: 16px; }
+  .command-shell .main { padding-bottom: 110px; }
+  .command-shell .topbar { top: 8px; padding: 10px 12px; }
+  .command-shell .toolbar { top: 80px; }
+}
+@media (max-width: 600px) {
+  .command-shell .hero { padding: 22px; }
+  .command-shell .topbar { position: static; }
+  .command-shell .toolbar { top: 8px; }
+}
+
+/* ---------- Accessibility fallbacks ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .command-shell::before, .command-shell::after { animation: none; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .command-shell { --lg-fill: linear-gradient(150deg, #17242f, #111b24); --lg-fill-chrome: #0f1a23; }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .command-shell { --lg-fill: #15222c; --lg-fill-chrome: #111c25; --lg-edge: #6b7f89; }
+  .command-shell::before, .command-shell::after, .command-shell .app::before { display: none; }
+  .command-shell :is(.card, .sidebar, .topbar, .toast) { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .command-shell .card::after { display: none; }
+}
+@media (forced-colors: active) {
+  .command-shell .card::after, .command-shell::before, .command-shell::after { display: none; }
+}
+
+/* Narrow phones: icon tab bar, only the current tab keeps its label visible. */
+@media (max-width: 600px) {
+  .command-shell .nav button:not([aria-current="page"]) span {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  }
+  .command-shell .nav { grid-auto-columns: auto; display: flex; justify-content: space-between; }
+  .command-shell .nav button { flex: 0 1 auto; width: auto; min-width: 40px; min-height: 44px; justify-content: center; padding: 6px 8px; }
+  .command-shell .nav button[aria-current="page"] { flex-direction: row; gap: 5px; padding: 6px 10px; }
+  .command-shell .nav button[aria-current="page"] span { width: auto; }
+}

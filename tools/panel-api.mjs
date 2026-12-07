@@ -67,6 +67,9 @@ export function buildOverview(rootDir) {
   return {
     verdict: data.verdict,
     score: postureScore(data.counts, data.sources.length),
+    grade: data.grade ?? null,
+    scorecards: (data.scorecards ?? []).map((c) => ({ kind: c.kind, label: clip(c.label, 90), score: c.score, grade: c.grade, source: c.source, categories: c.categories.slice(0, 14).map((x) => ({ label: clip(x.label, 70), grade: x.grade ?? null, state: x.state ?? null })) })),
+    updateCommands: (data.updateCommands ?? []).map((c) => ({ title: clip(c.title, 120), code: String(c.code ?? "").slice(0, 2400), note: clip(c.note, 300) })),
     counts: data.counts,
     areas: data.areas,
     total: data.total ?? data.findings.length,

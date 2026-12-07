@@ -106,6 +106,8 @@ Trace the relevant input, check and consequential operation. Record counter-evid
 
 `node tools/cda.mjs inventory --name pc --yes` requires prior consent. It runs fixed shell-less, read-only OS queries for supported software and listening TCP ports. It records no hostname, user name, file path or process name. It installs nothing and uses no network. Portable apps, extensions, firmware and most security settings are outside this collector.
 
+`node tools/cda.mjs posture --name host --yes` requires prior consent. It reads protection settings (firewall, disk encryption, antivirus, UAC/Gatekeeper/SIP, automatic updates, pending restart, SSH login policy), operating-system support status and pending updates from the local package cache, and prepares update commands for the user to run after a backup. It installs and changes nothing. Add `--online` only after separate consent: it lets the OS update tool (Windows Update, winget, Apple softwareupdate) ask its vendor which updates are missing.
+
 ### Advisory lookup (L3)
 
 `node tools/cda.mjs advisories --inventory pc --name pc-vulns --share-package-names` sends package names, versions and ecosystem labels to OSV.dev and downloads the public CISA KEV list. Obtain separate consent first.
@@ -118,7 +120,7 @@ The user may connect a second model to explain reports (`providers`, `connect --
 
 ### Passive website check (L4)
 
-`node tools/cda.mjs web --url https://example.com --name site --authorized` requires exact-target authorization. It sends a bounded set of ordinary GET requests and a TLS handshake. It checks HTTPS, headers, cookie flags, version disclosure, CORS reflection and certificate health. No crawling, login, payloads or port scans. A new redirect host needs authorization.
+`node tools/cda.mjs web --url https://example.com --name site --authorized` requires exact-target authorization. It sends a bounded set of ordinary GET requests and a TLS handshake. It checks HTTPS, headers, cookie flags, version disclosure, CORS reflection and certificate health. No crawling, login, payloads or port scans. A new redirect host needs authorization. It also reads the page's own scripts for leaked credentials (masked), outdated libraries and exposed source maps, plus robots.txt, security.txt and one missing-page probe, and grades each area A–F with fix snippets. Add `--dns` only after separate consent to read public SPF, DMARC and CAA records.
 
 ## Deliver the report
 

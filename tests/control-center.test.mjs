@@ -11,15 +11,23 @@ test('computer workflow defaults to offline inventory and shares only with separ
   const options={rootDir:root,awaitCompletion:true,stepRunner:async()=>''};
   const offline=await startGuidedAudit({workflow:'pc',consent:true},options);
   assert.equal(offline.status, 'completed');
-  assert.deepEqual(offline.steps.map(step => step.id), ['inventory', 'report']);
+  assert.deepEqual(offline.steps.map(step => step.id), ['posture', 'inventory', 'report']);
   assert.ok(!offline.steps.flatMap(s=>s.args).includes('--share-package-names'));
+  assert.ok(!offline.steps.flatMap(s=>s.args).includes('--online'), 'vendor update services need their own consent');
+  const vendor=await startGuidedAudit({workflow:'pc',consent:true,checkUpdatesOnline:true},options);
+  assert.deepEqual(vendor.steps.find(step=>step.id==='posture').args.slice(-2), ['--yes','--online']);
+  assert.ok(vendor.steps.find(step=>step.id==='report').args.includes(vendor.runId+'-posture'));
   const planned = await startGuidedAudit({workflow:'pc', consent:true, planAdvisories:true}, options);
   assert.equal(planned.status, 'awaiting_approval');
   assert.equal(planned.pendingApproval.kind, 'package_names');
   assert.equal(planned.steps.find(step => step.id === 'advisories').status, 'pending');
   const online=await startGuidedAudit({workflow:'pc',consent:true,sharePackageNames:true},options);
   assert.equal(online.status, 'completed');
-  assert.deepEqual(online.steps.map(step => step.id), ['inventory', 'advisories', 'report']);
+  assert.deepEqual(online.steps.map(step => step.id), ['posture', 'inventory', 'advisories', 'report']);
+  const web=await startGuidedAudit({workflow:'web',consent:true,target:'https://example.test/'},options);
+  assert.ok(!web.steps[0].args.includes('--dns'));
+  const webDns=await startGuidedAudit({workflow:'web',consent:true,target:'https://example.test/',dns:true},options);
+  assert.ok(webDns.steps[0].args.includes('--dns'));
   assert.throws(()=>startGuidedAudit({workflow:'pc',sharePackageNames:true},options),/CONSENT_REQUIRED/);
 });
 

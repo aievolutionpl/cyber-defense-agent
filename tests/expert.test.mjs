@@ -154,30 +154,36 @@ test("advisory lookup degrades honestly without KEV and fails closed on bad resp
   assert.equal(none.manualLookup.total, 1);
 });
 
-function site(headers, { status = 200, cookies = [], redirectHttp = true, securityTxt = true } = {}) {
+function site(headers, { status = 200, cookies = [], redirectHttp = true, securityTxt = true, body = "<html>secret body</html>", files = {} } = {}) {
   const log = [];
   const fetchImpl = async (url, init) => {
     const u = new URL(url);
     log.push({ url: String(url), method: init.method, redirect: init.redirect, origin: init.headers.origin });
     if (u.protocol === "http:") return redirectHttp ? new Response(null, { status: 301, headers: { location: `https://${u.host}/` } }) : new Response("plain", { status: 200 });
-    if (u.pathname === "/.well-known/security.txt") return securityTxt ? new Response("Contact: mailto:security@example.test", { status: 200, headers: { "content-type": "text/plain" } }) : new Response("", { status: 404 });
+    if (u.pathname === "/.well-known/security.txt") return securityTxt ? new Response(`Contact: mailto:security@example.test\nExpires: ${new Date(Date.now() + 200 * 86400_000).toISOString()}\n`, { status: 200, headers: { "content-type": "text/plain" } }) : new Response("", { status: 404 });
+    if (Object.hasOwn(files, u.pathname)) return new Response(files[u.pathname], { status: 200, headers: { "content-type": "application/javascript" } });
+    if (u.pathname !== "/" && u.pathname !== "/app") return new Response("not found", { status: 404 });
     const h = new Headers(typeof headers === "function" ? headers(init) : headers);
+    h.set("content-type", "text/html");
     for (const cookie of cookies) h.append("set-cookie", cookie);
-    return new Response("<html>secret body</html>", { status, headers: h });
+    return new Response(body, { status, headers: h });
   };
   return { fetchImpl, log };
 }
 const goodTls = async () => ({ protocol: "TLSv1.3", authorized: true, error: null, validTo: new Date(Date.now() + 90 * 86400_000).toUTCString(), issuer: "Example CA" });
-const hardened = { "strict-transport-security": "max-age=31536000; includeSubDomains", "content-security-policy": "default-src 'self'; frame-ancestors 'self'", "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin", "permissions-policy": "camera=()" };
+const noLegacy = async () => null;
+const hardened = { "strict-transport-security": "max-age=31536000; includeSubDomains", "content-security-policy": "default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'", "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin", "permissions-policy": "camera=()" };
 
 test("website check needs authorization, rejects unsafe URLs and stays passive", async () => {
   await assert.rejects(checkWebsite("https://example.test/", {}), /EXPLICIT_AUTHORIZATION_REQUIRED/);
   for (const bad of ["file:///etc/passwd", "ftp://example.test", "https://user:pass@example.test/", "not a url", "javascript:alert(1)"]) assert.throws(() => parseTarget(bad), /INVALID_URL/);
   const s = site(hardened, { cookies: ["sid=abc123secret; Path=/; Secure; HttpOnly; SameSite=Lax"] });
-  const report = await checkWebsite("https://example.test/app?token=private#frag", { consent: true, fetchImpl: s.fetchImpl, tlsProbe: goodTls });
+  const report = await checkWebsite("https://example.test/app?token=private#frag", { consent: true, fetchImpl: s.fetchImpl, tlsProbe: goodTls, legacyTlsProbe: noLegacy });
   assert.deepEqual(report.findings, []);
   assert.ok(report.passed.length >= 7);
-  assert.equal(report.policy.requests, 3);
+  assert.equal(report.score.grade, "A");
+  assert.equal(report.policy.requests, 5);
+  assert.equal(report.policy.dnsLookups, false);
   for (const call of s.log) { assert.equal(call.method, "GET"); assert.equal(call.redirect, "manual"); }
   const serialized = JSON.stringify(report) + renderWeb(report);
   assert.ok(!serialized.includes("abc123secret") && !serialized.includes("secret body") && !serialized.includes("token=private"));
@@ -185,7 +191,7 @@ test("website check needs authorization, rejects unsafe URLs and stays passive",
 
 test("website check reports weak headers, cookies, CORS, disclosure and TLS problems", async () => {
   const s = site((init) => ({ server: "nginx/1.18.0", "x-powered-by": "PHP/7.4.3", "access-control-allow-origin": init.headers.origin, "access-control-allow-credentials": "true", "content-security-policy": "script-src 'self' 'unsafe-inline'" }), { cookies: ["PHPSESSID=verysecretvalue; path=/"], redirectHttp: false, securityTxt: false });
-  const report = await checkWebsite("https://shop.example.test/", { consent: true, fetchImpl: s.fetchImpl, tlsProbe: async () => ({ protocol: "TLSv1.1", authorized: false, error: "CERT_HAS_EXPIRED", validTo: new Date(Date.now() - 3 * 86400_000).toUTCString(), issuer: "x" }) });
+  const report = await checkWebsite("https://shop.example.test/", { consent: true, fetchImpl: s.fetchImpl, tlsProbe: async () => ({ protocol: "TLSv1.1", authorized: false, error: "CERT_HAS_EXPIRED", validTo: new Date(Date.now() - 3 * 86400_000).toUTCString(), issuer: "x" }), legacyTlsProbe: noLegacy });
   const ids = report.findings.map((f) => f.id);
   for (const id of ["WEB-HTTPS-002", "WEB-HSTS-001", "WEB-CSP-002", "WEB-FRAME-001", "WEB-NOSNIFF-001", "WEB-REFERRER-001", "WEB-PERMS-001", "WEB-COOKIE-001", "WEB-DISCLOSURE-001", "WEB-CORS-001", "WEB-TLS-001", "WEB-TLS-002", "WEB-TLS-004", "WEB-SECTXT-001"]) assert.ok(ids.includes(id), id);
   assert.equal(report.findings[0].priority, "P1");
@@ -198,9 +204,9 @@ test("website check reports weak headers, cookies, CORS, disclosure and TLS prob
 test("website check follows a bounded redirect chain and flags a host change", async () => {
   let hops = 0;
   const loop = async () => new Response(null, { status: 302, headers: { location: `/next${hops++}` } });
-  await assert.rejects(checkWebsite("https://example.test/", { consent: true, fetchImpl: loop, tlsProbe: goodTls }), /TOO_MANY_REDIRECTS/);
+  await assert.rejects(checkWebsite("https://example.test/", { consent: true, fetchImpl: loop, tlsProbe: goodTls, legacyTlsProbe: noLegacy }), /TOO_MANY_REDIRECTS/);
   const moved = async (url) => new URL(url).hostname === "example.test" ? new Response(null, { status: 301, headers: { location: "https://other.test/" } }) : new Response("ok", { status: 200, headers: hardened });
-  const report = await checkWebsite("https://example.test/", { consent: true, fetchImpl: moved, tlsProbe: goodTls });
+  const report = await checkWebsite("https://example.test/", { consent: true, fetchImpl: moved, tlsProbe: goodTls, legacyTlsProbe: noLegacy });
   assert.equal(report.crossHostRedirect, true);
   assert.match(renderWeb(report), /different host/);
   await assert.rejects(checkWebsite("https://example.test/", { consent: true, fetchImpl: async () => { throw new TypeError("down"); } }), /TARGET_UNREACHABLE/);

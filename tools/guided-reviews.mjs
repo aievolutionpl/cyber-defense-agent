@@ -52,15 +52,26 @@ function buildWorkflowDefinition(workflow, runId, params = {}) {
     const includeAdvisories = params.sharePackageNames === true || params.planAdvisories === true;
     const invName = `${runId}-inventory`;
     const advName = `${runId}-advisories`;
+    const postureName = `${runId}-posture`;
     const repName = `${runId}-report`;
+    const online = params.checkUpdatesOnline === true;
     return {
       title: includeAdvisories
-        ? (pl ? "Audyt komputera i znanych podatności" : "Computer inventory and vulnerability lookup")
-        : (pl ? "Lokalna inwentaryzacja komputera" : "Local computer inventory"),
+        ? (pl ? "Audyt komputera, aktualizacji i znanych podatności" : "Computer posture, updates and vulnerability lookup")
+        : (pl ? "Audyt komputera: zabezpieczenia i aktualizacje" : "Computer audit: protections and updates"),
       steps: [
         {
+          id: "posture",
+          label: online
+            ? (pl ? "1. Zabezpieczenia systemu i brakujące aktualizacje (z serwerem aktualizacji producenta)" : "1. System protections and missing updates (incl. vendor update service)")
+            : (pl ? "1. Zabezpieczenia systemu: zapora, szyfrowanie, antywirus, aktualizacje, wsparcie systemu" : "1. System protections: firewall, encryption, antivirus, updates, OS support"),
+          script: cda,
+          args: ["posture", "--name", postureName, "--yes", ...(online ? ["--online"] : [])],
+          reportName: `${postureName}.json`,
+        },
+        {
           id: "inventory",
-          label: pl ? "1. Inwentaryzacja programów i otwartych portów TCP" : "1. Software & TCP port inventory",
+          label: pl ? "2. Inwentaryzacja programów i otwartych portów TCP" : "2. Software & TCP port inventory",
           script: cda,
           args: ["inventory", "--name", invName, "--yes"],
           reportName: `${invName}.json`,
@@ -68,7 +79,7 @@ function buildWorkflowDefinition(workflow, runId, params = {}) {
         ...(includeAdvisories ? [{
           id: "advisories",
           requiresApproval: "package_names",
-          label: pl ? "2. Weryfikacja luk (OSV.dev, CISA KEV i Katalog Windows)" : "2. Vulnerability check (OSV.dev, CISA KEV & Windows Catalog)",
+          label: pl ? "3. Weryfikacja luk (OSV.dev, CISA KEV i Katalog Windows)" : "3. Vulnerability check (OSV.dev, CISA KEV & Windows Catalog)",
           script: cda,
           args: ["advisories", "--inventory", invName, "--name", advName, "--share-package-names"],
           reportName: `${advName}.json`,
@@ -77,7 +88,7 @@ function buildWorkflowDefinition(workflow, runId, params = {}) {
           id: "report",
           label: pl ? "Generowanie raportu wizualnego HTML" : "Generate visual HTML report",
           script: cda,
-          args: ["report", "--name", repName, "--from", invName, ...(includeAdvisories ? ["--from", advName] : []), "--lang", langArg],
+          args: ["report", "--name", repName, "--from", postureName, "--from", invName, ...(includeAdvisories ? ["--from", advName] : []), "--lang", langArg],
           reportName: `${repName}.html`,
         },
       ],
@@ -160,14 +171,17 @@ function buildWorkflowDefinition(workflow, runId, params = {}) {
     if (!/^https?:\/\//i.test(url)) throw new Error("INVALID_URL");
     const webName = `${runId}-web`;
     const repName = `${runId}-report`;
+    const withDns = params.dns === true;
     return {
       title: pl ? `Pasywny Audyt Strony WWW (${url})` : `Passive Website Audit (${url})`,
       steps: [
         {
           id: "web",
-          label: pl ? "1. Pasywna kontrola HTTPS, HSTS, CSP, Cookies, CORS i TLS" : "1. Passive HTTPS, HSTS, CSP, Cookies, CORS & TLS check",
+          label: withDns
+            ? (pl ? "1. Pasywny audyt: TLS, nagłówki, cookies, wycieki kluczy w JS, biblioteki, SPF/DMARC" : "1. Passive audit: TLS, headers, cookies, leaked keys in JS, libraries, SPF/DMARC")
+            : (pl ? "1. Pasywny audyt: TLS, nagłówki, cookies, wycieki kluczy w JS, biblioteki" : "1. Passive audit: TLS, headers, cookies, leaked keys in JS, libraries"),
           script: cda,
-          args: ["web", "--url", url, "--name", webName, "--authorized"],
+          args: ["web", "--url", url, "--name", webName, "--authorized", ...(withDns ? ["--dns"] : [])],
           reportName: `${webName}.json`,
         },
         {

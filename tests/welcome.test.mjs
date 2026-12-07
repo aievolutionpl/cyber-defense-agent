@@ -274,19 +274,20 @@ test("Priority 3: guided audit workflow supports async steps, cancellation, resu
   );
   assert.equal(firstRun.status, "failed");
   assert.equal(firstRun.steps[0].status, "completed");
-  assert.equal(firstRun.steps[1].status, "failed");
-  assert.equal(firstRun.steps[2].status, "pending");
+  assert.equal(firstRun.steps[1].status, "completed");
+  assert.equal(firstRun.steps[2].status, "failed");
+  assert.equal(firstRun.steps[3].status, "pending");
   assert.match(firstRun.nextStep, /Wznów audyt/);
 
-  // Resume the failed run: step 1 ("inventory") must NOT re-run; starts from step 2 ("advisories")
+  // Resume the failed run: posture and inventory must NOT re-run; it starts from the advisories step
   const resumed = await resumeGuidedAudit(firstRun.runId, {
     rootDir: tmp,
     stepRunner,
     awaitCompletion: true,
   });
   assert.equal(resumed.status, "completed");
-  assert.deepEqual(executedSteps, ["inventory", "advisories", "advisories", "report"]);
-  assert.equal(resumed.reports.length, 3);
+  assert.deepEqual(executedSteps, ["posture", "inventory", "advisories", "advisories", "report"]);
+  assert.equal(resumed.reports.length, 4);
   assert.ok(resumed.reports[0].startsWith(firstRun.runId));
 
   // Cancellation test
