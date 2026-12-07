@@ -27,7 +27,7 @@ export { resolveContainedPath };
 import { StateStore, scopeDigest } from "./scope.mjs";
 import { renderPanel } from "./panel.mjs";
 import { createPdf, isPdf } from "./pdf.mjs";
-import { reportCatalog, reportBrief, reportSources, createComparison, renameConversation } from "./workbench.mjs";
+import { reportCatalog, reportBrief, reportSources, reportActions, createComparison, renameConversation } from "./workbench.mjs";
 
 /**
  * Verify that an HTTP request originates from localhost (127.0.0.1 / localhost)
@@ -453,6 +453,10 @@ export async function startMiniUi({ port = 3109, lang = "pl", openBrowser = true
         }
         if (url.pathname === '/api/report-brief') {
           const result = reportBrief(rootDir, payload.name);
+          res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(result)); return;
+        }
+        if (url.pathname === '/api/report-actions') {
+          const result = reportActions(rootDir, payload.name);
           res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(result)); return;
         }
         if (url.pathname === '/api/report-sources') {

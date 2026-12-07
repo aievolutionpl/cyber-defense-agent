@@ -335,3 +335,10 @@ The reference was the static export served by GitHub Pages from `codex/node-v01-
 - Checked the Polish and English pages at 320, 390, 768 and 1440 CSS pixels. All four priority buttons expose their selected state and show a finding from the bundled sample report. Checked the PDF responses, walkthrough, clipboard, motion controls and horizontal fit.
 - Verified Escape returns focus to the mobile menu button. Selecting a section moves focus to its heading. Switching languages from the FAQ retains the fragment. Both localized privacy pages and their return links work.
 - `npm run check` passed on Linux, including lint, types and the static build. The Node suite passed 159 tests and skipped the Windows-only shim test. The bundled offline demo completed.
+
+## Guided audit monitor and follow-up (2026-12-07)
+
+- Checked a completed synthetic review in the local Command Center. The report action opens its source preview in the Codex workspace. Editing the question or changing sources requires a fresh sharing decision.
+- Browser checks in Polish and English at 320, 390, 768 and 1440 pixels covered the completed view and a simulated running website review. The stage count follows the server state, the estimate uses completed runs with matching stages and options, and reduced motion stops the scan animation.
+- Tested keyboard navigation, selected-report dispatch and the provider error state with an intercepted chat request. Local Codex CLI reported a signed-in account. The browser test did not transmit a report to a model or contact a website scan target.
+- Tested source isolation and priority ordering on synthetic website findings. Ran the repository checks, offline CLI demo and the static site's existing browser acceptance suite.
