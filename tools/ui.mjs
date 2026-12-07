@@ -242,6 +242,7 @@ export async function explainReportsWithModel(payload = {}, { rootDir = ROOT, ca
 const PANEL_DIR = path.join(ROOT, "tools", "panel");
 const PANEL_FILES = Object.freeze({
   "/panel.css": ["panel.css", "text/css; charset=utf-8"],
+  "/liquid.css": ["liquid.css", "text/css; charset=utf-8"],
   "/panel.js": ["panel.js", "text/javascript; charset=utf-8"],
   "/panel-icon.svg": [null, "image/svg+xml"],
 });

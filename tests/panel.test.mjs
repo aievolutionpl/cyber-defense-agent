@@ -80,7 +80,7 @@ test("panel serves its own files under a strict CSP and new APIs stay token-gate
   assert.doesNotMatch(csp, /unsafe-inline/);
   assert.ok(html.includes(`content="${ui.token}"`));
   assert.ok(!/<script>(?!<\/script>)/.test(html) && !html.includes("onclick="), "no inline script or handlers");
-  for (const file of ["panel.js", "panel.css", "panel-icon.svg"]) assert.equal((await fetch(`${ui.url}${file}`)).status, 200, file);
+  for (const file of ["panel.js", "panel.css", "liquid.css", "panel-icon.svg"]) assert.equal((await fetch(`${ui.url}${file}`)).status, 200, file);
   // The served script must compile: a syntax error would disable every panel control.
   const script = await (await fetch(`${ui.url}panel.js`)).text();
   assert.doesNotThrow(() => new vm.Script(script));
