@@ -6,6 +6,30 @@ const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 
 const I18N = {
   pl: {
+    "follow.files": "Pliki z tego sprawdzenia",
+    "follow.title": "Co zrobić dalej?",
+    "follow.method": "Jak powstał raport?",
+    "follow.explain": "Panel bierze zapisane wyniki źródeł wymienionych w tym raporcie, uwzględnia dostępny retest i układa otwarte ustalenia według priorytetu. Widok pokazuje do trzech pierwszych. Po zmianie powtórz sprawdzenie w tym samym zakresie.",
+    "follow.html": "Otwórz raport",
+    "follow.chat": "Omów z Codexem",
+    "follow.loading": "Odczytuję zalecenia z raportu…",
+    "follow.error": "Nie udało się odczytać zaleceń. Szczegóły znajdziesz w raporcie.",
+    "follow.empty": "Brak otwartych ustaleń w dostępnych źródłach. Przejrzyj zakres przed kolejnym sprawdzeniem.",
+    "follow.incomplete": "Pokrycie jest niepełne. Sprawdź ograniczenia wskazane w raporcie.",
+    "follow.reason": "Podstawa zalecenia",
+    "follow.fix": "Zalecana zmiana",
+    "follow.verify": "Jak sprawdzić",
+    "follow.model": "Ocena modelu",
+    "scan.firstWeb": "Na pierwszy skan zarezerwuj kilka minut. Czas zależy od odpowiedzi strony.",
+    "scan.steps": "Ukończone etapy",
+    "scan.time": "Czas pracy",
+    "scan.remaining": "Pozostało około",
+    "scan.history": "Szacunek na podstawie historii",
+    "scan.unknown": "Brak historii do prognozy. Limit wykonania kroku: 5 min",
+    "scan.over": "Powyżej czasu z historii",
+    "scan.collect": "Zbieranie obserwacji ze strony",
+    "scan.report": "Składanie raportu",
+    "scan.wait": "Oczekiwanie na uruchomienie kroku",
     skip: "Przejdź do treści", guard: "127.0.0.1 · tylko odczyt · token sesji", refresh: "Odśwież (R)",
     "nav.overview": "Przegląd", "nav.audit": "Audyt", "nav.findings": "Ustalenia", "nav.expert": "Ekspert AI", "nav.agents": "Agenci CLI", "nav.reports": "Raporty", "nav.system": "System",
     "score.label": "wskaźnik", "ov.cards": "Karty ocen", "ov.updates": "Polecenia aktualizacji", "ov.updatesNote": "uruchamiasz Ty, po kopii zapasowej", "ov.copyCmd": "Kopiuj", "kind.website": "Strona WWW", "kind.host": "Ten komputer", "score.note": "Wskaźnik pomocniczy z otwartych ustaleń (P0 −30, P1 −12, P2 −4, P3 −1). To nie certyfikat bezpieczeństwa.",
@@ -41,6 +65,30 @@ const I18N = {
     "st.running": "trwa", "st.completed": "gotowe", "st.failed": "błąd", "st.cancelled": "anulowano", "st.pending": "czeka", "st.not_installed": "brak CLI", "st.auth_error": "logowanie",
   },
   en: {
+    "follow.files": "Files from this review",
+    "follow.title": "What should I do next?",
+    "follow.method": "How was this report built?",
+    "follow.explain": "The dashboard reads the saved sources listed in this report, accounts for available retests and ranks open findings by priority. Up to three appear here. After making a change, repeat the check with the same scope.",
+    "follow.html": "Open report",
+    "follow.chat": "Discuss with Codex",
+    "follow.loading": "Reading recommendations from the report…",
+    "follow.error": "Recommendations could not be loaded. Open the report for details.",
+    "follow.empty": "No open findings in the available sources. Review coverage before your next check.",
+    "follow.incomplete": "Coverage is incomplete. Check the limitations in the report.",
+    "follow.reason": "Reason",
+    "follow.fix": "Suggested change",
+    "follow.verify": "How to verify",
+    "follow.model": "Model judgment",
+    "scan.firstWeb": "Allow a few minutes for a first scan. Timing depends on the website response.",
+    "scan.steps": "Stages completed",
+    "scan.time": "Active time",
+    "scan.remaining": "About",
+    "scan.history": "Estimate from run history",
+    "scan.unknown": "No history for an estimate. Step timeout: 5 min",
+    "scan.over": "Taking longer than past runs",
+    "scan.collect": "Collecting website observations",
+    "scan.report": "Building the report",
+    "scan.wait": "Waiting for the next step",
     skip: "Skip to content", guard: "127.0.0.1 · read-only · session token", refresh: "Refresh (R)",
     "nav.overview": "Overview", "nav.audit": "Audit", "nav.findings": "Findings", "nav.expert": "AI expert", "nav.agents": "CLI agents", "nav.reports": "Reports", "nav.system": "System",
     "score.label": "score", "ov.cards": "Scorecards", "ov.updates": "Update commands", "ov.updatesNote": "you run them, after a backup", "ov.copyCmd": "Copy", "kind.website": "Website", "kind.host": "This computer", "score.note": "A reading aid from open findings (P0 −30, P1 −12, P2 −4, P3 −1). Not a security certification.",
@@ -180,15 +228,24 @@ function setView(view, focus = true) {
 }
 
 /* ---------- data ---------- */
+let refreshSequence = 0;
+let refreshPending = false;
 async function refresh({ spin = false } = {}) {
-  if (spin) $("#refresh-btn").classList.add("spin");
+  const sequence = ++refreshSequence;
+  refreshPending = true;
+  if (spin) { $("#refresh-btn").classList.add("spin"); outcomeKey = ""; }
   const [overview, status, providers] = await Promise.all([api("/api/overview"), api("/api/status"), api("/api/providers")]);
+  if (sequence !== refreshSequence) return;
+  refreshPending = false;
   if (overview.ok === false || status.ok === false || providers.ok === false) {
+    $("#run-connection").hidden = false;
+    $("#scan-monitor").dataset.running = "false";
     if (spin) toast(overview.error ?? status.error ?? providers.error, "err");
     $("#refresh-btn").classList.remove("spin");
     return;
   }
   state.overview = overview;
+  $("#run-connection").hidden = true;
   state.status = status;
   state.providers = providers.providers ?? [];
   state.config = providers.config ?? {};
@@ -257,6 +314,76 @@ function renderOverview() {
 }
 
 /* ---------- audit ---------- */
+let outcomeKey = "";
+function updateOutcome(run) {
+  const report = run?.status === "completed" && run.reports?.filter(name => name.endsWith(".html") && name !== "dashboard.html").at(-1);
+  const section = $("#run-outcome");
+  section.hidden = !report;
+  const key = report ? state.lang + "/" + report : "";
+  if (key === outcomeKey) return;
+  outcomeKey = key;
+  if (!report) return;
+  $("#outcome-html").href = "/report/" + encodeURIComponent(report);
+  $("#outcome-chat").href = "/workspace?" + new URLSearchParams({lang: state.lang, discuss: run.runId}) + "#terminal";
+  const list = $("#run-actions");
+  list.textContent = t("follow.loading");
+  api("/api/report-actions", {name: report}).then(result => {
+    if (key !== outcomeKey) return;
+    if (!Array.isArray(result.actions)) { list.textContent = t("follow.error"); return; }
+    list.innerHTML = (result.incomplete ? `<p class="callout">${esc(t("follow.incomplete"))}</p>` : "") +
+      (result.actions.length ? result.actions.map(action => {
+        const details = [["reason", action.reason], ["fix", action.fix], ["verify", action.verify]]
+          .filter(([, value]) => value).map(([label, value]) => `<dt>${esc(t("follow." + label))}</dt><dd>${esc(value)}</dd>`).join("");
+        return `<article><span class="prio ${esc(action.priority)}">${esc(action.priority)}</span>
+          <strong>${esc(action.title)}</strong>${action.basis !== "tool evidence" ? `<small>${esc(t("follow.model"))}</small>` : ""}
+          <dl>${details}</dl></article>`;
+      }).join("") : `<p>${esc(t("follow.empty"))}</p>`);
+  });
+}
+
+function stepMs(step, now) {
+  const start = Date.parse(step.startedAt);
+  const end = Date.parse(step.finishedAt) || now;
+  return Number.isFinite(start) && Number.isFinite(end) ? Math.max(0, end - start) : 0;
+}
+function duration(ms) {
+  const seconds = Math.ceil(ms / 1000);
+  return seconds < 60 ? seconds + " s" : Math.floor(seconds / 60) + " min " + (seconds % 60) + " s";
+}
+function renderMonitor(run, runs) {
+  const monitor = $("#scan-monitor");
+  monitor.hidden = !run;
+  $("#scan-source").textContent = "";
+  if (!run) return;
+  let source = t("wf." + run.workflow);
+  if (run.workflow === "web") {
+    try { source += " · " + new URL(run.target).host; } catch { /* older runs may omit a URL */ }
+  }
+  const created = Date.parse(run.createdAt);
+  $("#scan-source").textContent = source + (Number.isFinite(created) ? " · " + new Date(created).toLocaleString(state.lang) : "");
+  const active = run.steps.find(step => step.status === "running");
+  const running = run.status === "running";
+  monitor.dataset.running = String(running && !!active);
+  $("#scan-counter").textContent = t("scan.steps") + " · " + run.steps.filter(s => s.status === "completed").length + " / " + run.steps.length;
+  const phase = active?.id === "web" ? t("scan.collect") : ["report", "report-after"].includes(active?.id) ? t("scan.report") : active?.label;
+  $("#scan-phase").textContent = running ? phase || t("scan.wait") : t("st." + run.status);
+  const now = Date.now();
+  const spent = run.steps.reduce((sum, step) => sum + stepMs(step, running && step.status === "running" ? now : NaN), 0);
+  let timing = t("scan.time") + " · " + duration(spent);
+  if (running) {
+    // Compare only runs with the same stage sequence and DNS/update options.
+    const shape = r => JSON.stringify(r.steps.map(s => [s.id, !!s.args?.includes("--dns"), !!s.args?.includes("--online")]));
+    const pattern = shape(run);
+    const samples = runs.filter(r => r.workflow === run.workflow && r.status === "completed" && shape(r) === pattern &&
+      r.steps.every(s => Number.isFinite(Date.parse(s.finishedAt)) && Number.isFinite(Date.parse(s.startedAt))))
+      .map(r => r.steps.reduce((sum,s) => sum + stepMs(s, NaN), 0)).sort((a,b) => a-b);
+    if (samples.length) {
+      const left = samples[Math.floor(samples.length / 2)] - spent;
+      timing += " · " + (left > 0 ? t("scan.remaining") + " " + duration(left) + " (" + t("scan.history") + ")" : t("scan.over"));
+    } else timing += " · " + t(run.workflow === "web" ? "scan.firstWeb" : "scan.unknown");
+  }
+  $("#scan-clock").textContent = timing;
+}
 function renderAudit() {
   $$("[data-wf]").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.wf === state.wf)));
   const needsTarget = state.wf === "project" || state.wf === "web";
@@ -272,6 +399,8 @@ function renderAudit() {
   const runs = state.status?.runs ?? [];
   const run = runs.find((r) => r.runId === state.runId) ?? runs[0];
   if (run) state.runId = run.runId;
+  renderMonitor(run, runs);
+  updateOutcome(run);
   $("#wf-cancel").hidden = !["running", "awaiting_approval"].includes(run?.status);
   $("#wf-resume").hidden = !(run && ["failed", "cancelled"].includes(run.status));
   const st = $("#run-status");
@@ -284,13 +413,14 @@ function renderAudit() {
   $("#run-steps").innerHTML = run
     ? run.steps.map((s, i) => `<li><span class="step-dot ${esc(s.status)}">${s.status === "completed" ? "✓" : s.status === "failed" ? "!" : i + 1}</span><div>${esc(s.label.replace(/^\d+\.\s*/, ""))}<small>${esc(t(`st.${s.status}`))}${s.error ? ` · ${esc(s.error.slice(0, 160))}` : ""}</small></div></li>`).join("")
     : `<li class="empty">${esc(t("audit.noRun"))}</li>`;
-  $("#run-next").hidden = !run?.nextStep;
+  $("#run-next").hidden = !run?.nextStep || !$("#run-outcome").hidden;
   $("#run-next").textContent = run?.nextStep ?? "";
   const approval = run?.status === "awaiting_approval" ? run.pendingApproval : null;
   $("#run-approval").hidden = !approval;
   $("#run-approval-label").textContent = approval ? t(approval.kind === "scope" ? "audit.scope" : "audit.share") : "";
   $("#run-scope").hidden = approval?.kind !== "scope";
   $("#run-scope").textContent = approval?.kind === "scope" ? [approval.root, ...approval.files].join("\n") : "";
+  $("#run-files").hidden = !run?.reports?.length;
   $("#run-reports").innerHTML = (run?.reports ?? []).map((r) => `<a class="chip run" href="/report/${encodeURIComponent(r)}" target="_blank" rel="noopener">📄 ${esc(r)}</a>`).join("");
   const status = $("#run-filter").value;
   const history = runs.filter((item) => status === "all" || item.status === status);
@@ -310,13 +440,22 @@ async function startAudit(workflow = state.wf) {
   const sharePackageNames = workflow === "pc" && $("#wf-share").checked;
   const checkUpdatesOnline = workflow === "pc" && $("#wf-online").checked;
   const dns = workflow === "web" && $("#wf-dns").checked;
+  if ($("#wf-start").disabled) return;
+  $("#wf-start").disabled = true;
   const data = await api("/api/workflows/start", { workflow, consent, target: target || undefined, files, sharePackageNames, checkUpdatesOnline, dns, lang: state.lang });
+  $("#wf-start").disabled = false;
   if (!data.ok) { toast(`❌ ${data.error}`, "err"); return; }
   state.runId = data.run.runId;
   state.lastRunStatus[data.run.runId] = "running";
   toast(`${t("t.started")}: ${data.run.title}`, "ok");
   setView("audit");
-  refresh();
+  if (state.status) {
+    state.status.runs = [data.run, ...state.status.runs.filter(r => r.runId !== data.run.runId)];
+    renderAudit();
+  }
+  void refresh();
+  $("#run-heading").focus();
+  $("#run-heading").scrollIntoView({block: "start"});
 }
 
 /* ---------- findings ---------- */
@@ -581,6 +720,6 @@ applyLang();
 refresh().then(refreshBridge);
 setInterval(() => {
   const busy = (state.status?.runs ?? []).some((r) => r.status === "running") || (state.status?.sessions ?? []).some((s) => s.status === "running");
-  if (busy && !document.hidden) refresh();
+  if (busy && !document.hidden && !refreshPending) refresh();
 }, 1500);
-setInterval(() => { if (!document.hidden) refresh(); }, 20000);
+setInterval(() => { if (!document.hidden && !refreshPending) refresh(); }, 20000);

@@ -443,6 +443,10 @@
     return kind+' · '+suffix+' · '+date(report.createdAt);
   }
   async function openBrief(htmlName) {
+    $('brief-question').value = t(
+      'Co warto poprawić najpierw i dlaczego? Podaj sposób weryfikacji i wskaż, czego brakuje w podsumowaniu.',
+      'What should I fix first and why? Explain how to verify the change and what the summary cannot establish.'
+    );
     briefReview = state.runs.find(run => reportNames(run).includes(htmlName)) || (retainedRun && reportNames(retainedRun).includes(htmlName) ? retainedRun : null);
     try { const sources=await request('/api/report-sources',{name:htmlName}); const select=$('brief-report');select.replaceChildren();for(const report of sources.reports){const option=node('option',sourceLabel(report));option.value=report.name;select.append(option);} $('brief-consent').checked=false;$('brief-send').disabled=true;$('brief-error').textContent='';$('brief-dialog').showModal();await previewBrief(); }
     catch(error){notice(errorName(error));}
@@ -459,11 +463,41 @@
       const brief = await request('/api/report-brief', { name });
       if (seq === previewSequence) $('brief-preview').textContent = JSON.stringify(brief, null, 2);
     } catch (error) { if (seq === previewSequence) $('brief-error').textContent = errorName(error); }
-    finally { if (seq === previewSequence) briefLoading = false; }
+    finally { if (seq === previewSequence) { briefLoading = false; updateBriefSend(); } }
   }
   $('brief-report').onchange=previewBrief;
-  $('brief-consent').onchange=()=>{$('brief-send').disabled=briefLoading || !$('brief-consent').checked || !$('brief-preview').textContent;};
-  $('brief-send').onclick=async()=>{if(!$('brief-consent').checked)return;$('brief-send').disabled=true;try{const result=await request('/api/launch-agent',{host:'codex',message:t('Wyjaśnij załączone podsumowanie raportu prostym językiem: co wiemy, czego nie wiemy i jaki jest następny krok.','Explain the attached report summary: what we know, what we do not know and the next step.'),consent:true,shareReport:true,projectId:briefReview?.projectId,reviewId:briefReview?.runId,reportName:$('brief-report').value,reportDigest:JSON.parse($('brief-preview').textContent).digest,lang,model:$('codex-model').value.trim()});saveChatSelection(result.session.sessionId);$('brief-dialog').close();showView('terminal');await loadStatus();}catch(error){$('brief-error').textContent=errorName(error);$('brief-send').disabled=false;}};
+  let briefSending = false;
+  function updateBriefSend() {
+    $('brief-send').disabled = briefSending || briefLoading || !$('brief-consent').checked ||
+      !$('brief-preview').textContent || !$('brief-question').value.trim();
+  }
+  $('brief-consent').onchange = updateBriefSend;
+  $('brief-question').oninput = () => {
+    $('brief-consent').checked = false;
+    updateBriefSend();
+  };
+  $('brief-send').onclick = async () => {
+    if ($('brief-send').disabled || !$('brief-consent').checked) return;
+    briefSending = true;
+    $('brief-send').disabled = true;
+    try {
+      const result = await request('/api/launch-agent', {
+        host: 'codex', message: $('brief-question').value.trim(), consent: true, shareReport: true,
+        projectId: briefReview?.projectId, reviewId: briefReview?.runId,
+        reportName: $('brief-report').value, reportDigest: JSON.parse($('brief-preview').textContent).digest,
+        lang, model: $('codex-model').value.trim()
+      });
+      saveChatSelection(result.session.sessionId);
+      $('brief-dialog').close();
+      showView('terminal');
+      await loadStatus();
+    } catch (error) {
+      $('brief-error').textContent = errorName(error);
+    } finally {
+      briefSending = false;
+      updateBriefSend();
+    }
+  };
   function preparePlan(kind){planWorkflow=kind;$('chat-plan').hidden=false;$('chat-plan-consent').checked=false;$('chat-plan-description').textContent=workflowName(kind)+' · '+configurations[kind][2];$('chat-plan-consent-copy').textContent=configurations[kind][3];$('chat-plan-consent-label').hidden=kind==='demo';$('chat-plan-target').disabled=!['project','web'].includes(kind);$('chat-plan-files').disabled=kind!=='project';for(const id of ['chat-plan-target','chat-plan-files']){const hidden=$(id).disabled;$(id).hidden=hidden;document.querySelector('label[for="'+id+'"]').hidden=hidden;}$('chat-plan').scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});}
   document.querySelectorAll('[data-chat-plan]').forEach(el=>el.onclick=()=>preparePlan(el.dataset.chatPlan));
   $('chat-plan-form').onsubmit=async event=>{event.preventDefault();$('chat-plan-run').disabled=true;try{const result=await request('/api/workflows/start',{workflow:planWorkflow,planAdvisories:planWorkflow==='pc',projectId:conversationContext().projectId,sessionId:chatSessionId,target:$('chat-plan-target').value.trim(),files:$('chat-plan-files').value.split('\n').map(x=>x.trim()).filter(Boolean),consent:$('chat-plan-consent').checked,lang});state.activeRunId=result.run.runId;sessionStorage.setItem('cda-active-run',state.activeRunId);if (!chatSessionId) { draftReviewId=state.activeRunId; sessionStorage.setItem('cda-draft-review',draftReviewId); }$('chat-plan').hidden=true;$('chat-message').value='';state.runs.unshift(result.run);renderActiveRun();await loadStatus();}catch(error){notice(errorName(error));}finally{$('chat-plan-run').disabled=false;}};
@@ -476,6 +510,20 @@
   showView(location.hash.slice(1) || 'overview');
   async function restoreWorkspace() {
     await loadStatus();
+    const link = new URL(location.href);
+    const discussionId = link.searchParams.get('discuss');
+    if (discussionId && state.view === 'terminal') {
+      link.searchParams.delete('discuss');
+      history.replaceState(null, '', link);
+      try {
+        const { run } = await request('/api/review?id=' + encodeURIComponent(discussionId));
+        const report = reportNames(run).at(-1);
+        if (run.status !== 'completed' || !report) throw new Error('REPORT_UNAVAILABLE');
+        openRun(run);
+        await openBrief(report);
+      } catch { notice(t('Nie można otworzyć tego raportu. Wybierz wynik z historii.', 'This report is unavailable. Select a result from your history.')); }
+      return;
+    }
     const id = state.view === 'terminal' ? conversationContext().reviewId : state.activeRunId;
     if (!id || !['detail', 'terminal'].includes(state.view) || state.runs.some(run => run.runId === id)) return;
     try {

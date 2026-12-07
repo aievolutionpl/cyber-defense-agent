@@ -36,6 +36,8 @@
 
 W katalogu repozytorium, z Node.js 22 lub nowszym, wpisz `node tools/cda.mjs ui --lang pl`. Otwórz adres lokalny podany przez CLI. W Command Center wybierz **Projekty i raporty**. W **Projektach** nadaj nazwę pracy i wybierz **Nowe sprawdzenie → Demo**. Ekran wyniku pozwala otworzyć HTML, pobrać PDF i omówić wynik z Codexem. Generowanie PDF wymaga lokalnego Chrome lub Edge. W razie problemów otwórz HTML i wybierz **Drukuj → Zapisz jako PDF**.
 
+W **Audyt** widzisz wykonywany etap, liczbę ukończonych kroków i czas pracy. Gdy istnieje historia podobnych przeglądów, panel szacuje pozostały czas. Po zakończeniu sekcja **Co zrobić dalej?** pokazuje do trzech ustaleń z wybranego raportu. **Omów z Codexem** otwiera pytanie i podgląd podsumowania. Możesz zmienić pytanie i wybrać źródło przed wysłaniem.
+
 W **Ustawieniach** możesz sprawdzić połączenie z Codex CLI. Rozmowy i zadania przypisane do projektu pozostają dostępne po restarcie. Wcześniejsze sprawdzenia znajdziesz w grupie **Bez projektu**. Do udostępnienia agentowi streszczenia użyj **Wyjaśnij mi to** przy raporcie i sprawdź podgląd przed wysłaniem.
 
 ## ✨ Nowość w v0.4: audyt strony, stan komputera i aktualizacje

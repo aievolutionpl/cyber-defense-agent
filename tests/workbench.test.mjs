@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { StateStore } from '../tools/scope.mjs';
-import { reportBrief, reportCatalog, reportSources, createComparison, renameConversation } from '../tools/workbench.mjs';
+import { reportActions, reportBrief, reportCatalog, reportSources, createComparison, renameConversation } from '../tools/workbench.mjs';
 import { checkCodexConnection, launchAgentSession } from '../tools/ui.mjs';
 import { collect, renderVisual } from '../tools/visual.mjs';
 import { compareReports } from '../tools/comparison.mjs';
@@ -21,10 +21,29 @@ test('share preview is bounded and excludes raw evidence, names and paths',t=>{
   assert.throws(()=>reportBrief(root,'../before'),/INVALID_REPORT_NAME/);
   assert.equal(reportCatalog(root).filter(r=>r.comparable).length,2);
 });
+test('a website follow-up ranks only the selected report and keeps the reasons and fixes', t => {
+  const {root, store} = fixture(t);
+  const web = {format: 'cda.web.v1', finalUrl: 'https://shop.example', findings:
+    ['P3', 'P1', 'P2', 'P2'].map((priority, i) => ({
+      id: 'WEB-' + i, priority, title: 'Observation ' + i, evidence: 'reason ' + i, fix: 'fix ' + i,
+    }))};
+  store.write('reports', 'web', web);
+  store.write('reports', 'site-result', renderVisual(collect([['web', web]])), 'html');
+  const plan = reportActions(root, 'site-result.html');
+  assert.equal(plan.total, 4);
+  assert.deepEqual(plan.actions.map(item => item.priority), ['P1', 'P2', 'P2']);
+  assert.match(plan.actions[0].reason, /reason 1/);
+  assert.equal(plan.actions[0].fix, 'fix 1');
+  assert.ok(plan.actions[0].verify);
+});
 test('source selection is tied to the displayed HTML and preview digest changes with facts',t=>{
   const {root,store,before}=fixture(t);
   store.write('reports','selected',renderVisual(collect([['before',before]])),'html');
   assert.deepEqual(reportSources(root,'selected.html').map(item=>item.name),['before']);
+  assert.equal(reportActions(root,'selected.html').actions[0].priority,'P1');
+  store.write('reports','clean',renderVisual(collect([['after',store.read('reports','after')]])),'html');
+  assert.equal(reportActions(root,'clean.html').actions.length,0);
+  assert.throws(()=>reportActions(root,'../selected.html'),/INVALID_REPORT_NAME/);
   assert.throws(()=>reportSources(root,'../selected.html'),/INVALID_REPORT_NAME/);
   const digest=reportBrief(root,'before').digest;before.findings=[];store.write('reports','before',before);
   assert.notEqual(reportBrief(root,'before').digest,digest);

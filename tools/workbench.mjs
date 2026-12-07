@@ -3,6 +3,7 @@ import path from 'node:path';
 import { collect, renderVisual } from './visual.mjs';
 import { compareReports, validateSnapshot } from './comparison.mjs';
 import crypto from 'node:crypto';
+import { redact } from './redact.mjs';
 
 const validName = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(value);
 const RULE_GUIDANCE = {
@@ -15,13 +16,34 @@ const RULE_GUIDANCE = {
   'CDA-PUBLIC-001': 'A service may be exposed beyond localhost. Verify the intended audience and access controls.',
   'CDA-XSS-001': 'Potential HTML injection needs review. Trace untrusted data to the output and use appropriate escaping or sanitization.',
 };
-export function reportSources(rootDir, htmlName) {
+function sourceNames(rootDir, htmlName) {
   if (typeof htmlName !== 'string' || !/^[A-Za-z0-9_-]{1,64}\.html$/.test(htmlName)) throw new Error('INVALID_REPORT_NAME');
   const file = new StateStore(rootDir).file('reports', htmlName.slice(0,-5), 'html');
   const html = new ScopedReader(path.dirname(file), [path.basename(file)]).read(path.basename(file));
   const manifest = html.match(/<meta name="cda-report-sources" content="([A-Za-z0-9_,-]*)">/);
   const names = manifest ? new Set(manifest[1].split(',').filter(Boolean)) : new Set([...html.matchAll(/<td class="mono">([A-Za-z0-9_-]{1,64})<\/td>/g)].map(match=>match[1]));
-  return reportCatalog(rootDir, [...names].filter(validName));
+  return [...names].filter(validName);
+}
+export function reportSources(rootDir, htmlName) {
+  return reportCatalog(rootDir, sourceNames(rootDir, htmlName));
+}
+
+/** Local follow-up uses the selected document's manifest, including any retest. */
+export function reportActions(rootDir, htmlName) {
+  const names = sourceNames(rootDir, htmlName);
+  if (!names.length || names.length > 64) throw new Error('NO_SUPPORTED_REPORTS');
+  const store = new StateStore(rootDir);
+  const data = collect(names.map(name => [name, store.read('reports', name)]));
+  if (!data.sources.length) throw new Error('NO_SUPPORTED_REPORTS');
+  const shortText = (value, max) => redact(String(value ?? '').slice(0, 8192), max).slice(0, max);
+  return {
+    incomplete: Boolean(data.incomplete.length || data.sources.length !== names.length),
+    total: data.total,
+    actions: data.findings.slice(0, 3).map(({priority, title, impact, evidence, fix, verify, basis}) => ({
+      priority, title: shortText(title, 220), reason: shortText(impact || evidence, 600),
+      fix: shortText(fix, 800), verify: shortText(verify, 300), basis: basis === 'tool evidence' ? basis : 'model judgment',
+    })),
+  };
 }
 export function reportCatalog(rootDir, names) {
   const store = new StateStore(rootDir);

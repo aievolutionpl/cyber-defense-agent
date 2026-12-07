@@ -145,35 +145,48 @@
           </div>
           <div class="btn-row">
             <button type="button" class="btn btn-primary" id="wf-start" data-i18n="audit.start">▶ Rozpocznij audyt</button>
+          </div>
+        </div>
+        <div class="card audit-result">
+          <div class="card-head" id="run-heading" tabindex="-1"><h3 data-i18n="audit.active">Bieżące uruchomienie</h3><span class="chip" id="run-status">—</span></div>
+          <p class="scan-source" id="scan-source"></p>
+          <p id="run-connection" class="callout" role="status" data-i18n="t.network" hidden></p>
+          <section id="scan-monitor" class="scan-monitor" hidden>
+            <div class="scan-window" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+            <div class="scan-readout"><span id="scan-counter"></span><strong id="scan-phase"></strong><small id="scan-clock"></small></div>
+          </section>
+          <progress id="run-progress" max="1" value="0" hidden data-i18n-aria="audit.progress"></progress>
+          <ol class="timeline" id="run-steps"></ol>
+          <div class="btn-row run-controls">
             <button type="button" class="btn btn-danger" id="wf-cancel" hidden data-i18n="audit.cancel">⏹ Anuluj</button>
             <button type="button" class="btn" id="wf-resume" hidden data-i18n="audit.resume">↻ Wznów</button>
           </div>
+          <div class="callout" id="run-next" hidden></div>
+          <div class="callout" id="run-approval" hidden>
+            <p id="run-approval-label"></p>
+            <pre id="run-scope" hidden></pre>
+            <button type="button" class="btn btn-primary" id="wf-approve" data-i18n="audit.approve">Zatwierdź krok</button>
+          </div>
+          <section id="run-outcome" class="run-outcome" hidden>
+            <h3 data-i18n="follow.title">Co zrobić dalej?</h3>
+            <div id="run-actions"></div>
+            <details><summary data-i18n="follow.method">Jak powstał raport?</summary><p data-i18n="follow.explain"></p></details>
+            <div class="btn-row"><a id="outcome-html" class="btn" data-i18n="follow.html">Otwórz raport</a>
+            <a id="outcome-chat" class="btn btn-primary" data-i18n="follow.chat">Omów z Codexem</a></div>
+          </section>
+          <details id="run-files" hidden><summary data-i18n="follow.files">Pliki z tego sprawdzenia</summary><div class="chips" id="run-reports"></div></details>
         </div>
-        <div class="grid-2">
-          <div class="card">
-            <div class="card-head"><h3 data-i18n="audit.active">Bieżące uruchomienie</h3><span class="chip" id="run-status">—</span></div>
-            <progress id="run-progress" max="1" value="0" hidden data-i18n-aria="audit.progress"></progress>
-            <ol class="timeline" id="run-steps"></ol>
-            <div class="callout" id="run-next" hidden></div>
-            <div class="callout" id="run-approval" hidden>
-              <p id="run-approval-label"></p>
-              <pre id="run-scope" hidden></pre>
-              <button type="button" class="btn btn-primary" id="wf-approve" data-i18n="audit.approve">Zatwierdź krok</button>
-            </div>
-            <div class="chips" id="run-reports"></div>
-          </div>
-          <div class="card">
-            <div class="card-head"><h3 data-i18n="audit.history">Historia</h3></div>
-            <select id="run-filter" data-i18n-aria="audit.filter">
-              <option value="all" data-i18n="audit.all">Wszystkie stany</option>
-              <option value="running" data-i18n="st.running">trwa</option>
-              <option value="awaiting_approval" data-i18n="st.awaiting_approval">czeka na zgodę</option>
-              <option value="completed" data-i18n="st.completed">gotowe</option>
-              <option value="failed" data-i18n="st.failed">błąd</option>
-              <option value="cancelled" data-i18n="st.cancelled">anulowano</option>
-            </select>
-            <ul class="history" id="run-history"></ul>
-          </div>
+        <div class="card audit-history">
+          <div class="card-head"><h3 data-i18n="audit.history">Historia</h3></div>
+          <select id="run-filter" data-i18n-aria="audit.filter">
+            <option value="all" data-i18n="audit.all">Wszystkie stany</option>
+            <option value="running" data-i18n="st.running">trwa</option>
+            <option value="awaiting_approval" data-i18n="st.awaiting_approval">czeka na zgodę</option>
+            <option value="completed" data-i18n="st.completed">gotowe</option>
+            <option value="failed" data-i18n="st.failed">błąd</option>
+            <option value="cancelled" data-i18n="st.cancelled">anulowano</option>
+          </select>
+          <ul class="history" id="run-history"></ul>
         </div>
       </section>
 
