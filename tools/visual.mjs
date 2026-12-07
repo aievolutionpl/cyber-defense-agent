@@ -43,7 +43,10 @@ export function collect(named, { rootKey } = {}) {
   const sources = [];
   const verified = [];
   const limitations = new Set();
-  const stats = { packages: 0, checked: 0, notChecked: 0, requests: 0, files: 0 };
+  const stats = { packages: 0, checked: 0, notChecked: 0, requests: 0, files: 0, pendingUpdates: 0, securityUpdates: 0 };
+  const scorecards = [];
+  const fixPacks = [];
+  const updateCommands = [];
   const incomplete = [];
   const add = (source, f) => findings.push({ impact: "", evidence: "", fix: "", verify: "", basis: "tool evidence", ...f, source });
   const time = (r) => Date.parse(r.updatedAt ?? r.createdAt ?? r.observedAt ?? "") || 0;
@@ -88,7 +91,16 @@ export function collect(named, { rootKey } = {}) {
     } else if (r.format === "cda.web.v1" && Array.isArray(r.findings)) {
       kind = `Website posture check - ${clip(r.finalUrl, 80)}`;
       stats.requests += r.policy?.requests ?? 0;
-      for (const f of r.findings) add(name, { priority: f.priority, area: "website", title: f.title, evidence: `${f.id}: ${f.evidence}`, fix: f.fix, verify: "Re-run the website check and compare finding IDs." });
+      for (const f of r.findings) add(name, { priority: f.priority, area: f.category === "email" ? "network" : "website", title: f.title, evidence: `${f.id}: ${f.evidence}`, fix: f.fix, verify: "Re-run the website check and compare finding IDs." });
+      if (r.score && Number.isFinite(r.score.score)) scorecards.push({ source: name, kind: "website", label: clip(r.finalUrl, 80), score: r.score.score, grade: clip(r.score.grade, 1), categories: (r.score.categories ?? []).filter((c) => c.tested).map((c) => ({ label: clip(c.label, 40), grade: clip(c.grade, 1), findings: Number(c.findings) || 0 })), at: time(r) });
+      for (const pack of (Array.isArray(r.fixPack) ? r.fixPack : []).slice(0, 12)) fixPacks.push({ source: name, title: clip(pack.title, 120), lang: clip(pack.lang, 12), code: String(pack.code ?? "").slice(0, 2400), note: clip(pack.note, 300) });
+    } else if (r.format === "cda.posture.v1" && Array.isArray(r.findings)) {
+      kind = `Computer security posture - ${clip(r.support?.name ?? r.host?.os?.id, 60)}`;
+      stats.pendingUpdates += r.pending?.total ?? 0;
+      stats.securityUpdates += r.pending?.security ?? 0;
+      for (const f of r.findings) add(name, { priority: f.priority, area: f.id === "HOST-PENDING" || f.id === "HOST-CACHE" ? "software" : "host", title: f.title, evidence: `${f.id}: ${f.evidence}`, fix: f.fix, verify: "Re-run the posture check after the change." });
+      if (r.score && Number.isFinite(r.score.score)) scorecards.push({ source: name, kind: "host", label: clip(r.support?.name ?? "This computer", 80), score: r.score.score, grade: clip(r.score.grade, 1), categories: (r.checks ?? []).slice(0, 14).map((c) => ({ label: clip(c.title, 70), state: ["pass", "fail", "unknown"].includes(c.state) ? c.state : "unknown" })), at: time(r) });
+      for (const c of (Array.isArray(r.updateCommands) ? r.updateCommands : []).slice(0, 8)) updateCommands.push({ source: name, title: clip(c.title, 120), code: String(c.code ?? "").slice(0, 2400), note: clip(c.note, 300) });
     } else if (r.format === "cda.inventory.v1" && Array.isArray(r.packages)) {
       kind = r.kind === "host" ? "Machine inventory" : "Dependency inventory";
       stats.packages += r.total ?? r.packages.length;
@@ -146,7 +158,18 @@ export function collect(named, { rootKey } = {}) {
   const counts = Object.fromEntries(PRIORITIES.map((p) => [p, open.filter((f) => f.priority === p).length]));
   const areas = AREAS.map((a) => [a, open.filter((f) => f.area === a && f.priority !== "IDEA").length]).filter(([, n]) => n);
   const verdict = counts.P0 ? "act" : counts.P1 ? "attention" : counts.P2 || counts.P3 ? "routine" : incomplete.length ? "incomplete" : "clear";
-  return { findings: open.slice(0, 400), total: open.length, counts, areas, verdict, verified: currentVerification, sources, stats, incomplete: [...new Set(incomplete)], limitations: [...limitations].slice(0, 14) };
+  const score = sources.length ? Math.max(0, 100 - counts.P0 * 30 - counts.P1 * 12 - counts.P2 * 4 - counts.P3) : null;
+  const grade = score === null ? null : counts.P0 && score >= 50 ? "D" : score >= 90 ? "A" : score >= 80 ? "B" : score >= 65 ? "C" : score >= 50 ? "D" : "F";
+  // Newest scorecard per source label; older checks of the same target stay in their own reports.
+  const latestCards = [...scorecards.sort((a, b) => b.at - a.at).reduce((map, card) => map.has(`${card.kind}:${card.label}`) ? map : map.set(`${card.kind}:${card.label}`, card), new Map()).values()];
+  const keepSources = new Set(latestCards.map((c) => c.source));
+  return {
+    findings: open.slice(0, 400), total: open.length, counts, areas, verdict, score, grade, verified: currentVerification, sources, stats,
+    scorecards: latestCards.slice(0, 6),
+    fixPacks: fixPacks.filter((p) => keepSources.has(p.source)).slice(0, 16),
+    updateCommands: updateCommands.filter((c) => keepSources.has(c.source)).slice(0, 8),
+    incomplete: [...new Set(incomplete)], limitations: [...limitations].slice(0, 14),
+  };
 }
 
 const T = {
@@ -162,6 +185,10 @@ const T = {
     footer: "Read-only defensive check. Findings are signals to investigate, not a security certification. A missing finding is not proof of safety. You apply every change yourself.",
     area: { code: "Code", dependencies: "Dependencies", software: "Installed software", website: "Website", database: "Database", network: "Network", host: "This machine", other: "Other" },
     live: "Refreshes automatically while your agent works", reports: "Reports", empty: "No reports yet. Ask your agent to run a first check.", more: "more in the JSON reports",
+    score: "Security score", scoreNote: "Helper index from open findings (P0 −30, P1 −12, P2 −4, P3 −1). Not a certification.",
+    cards: "Scorecards", cardsSub: "Grade per checked target and area", fixes: "Ready-to-use fixes", fixesSub: "Configuration snippets for what was actually found. Review before applying.",
+    updates: "Update commands", updatesSub: "Run them yourself, after a backup. The agent never installs anything.", pending: "Pending updates", security: "security",
+    state: { pass: "OK", fail: "Fix", unknown: "Unknown" }, kindName: { website: "Website", host: "This computer" },
   },
   pl: {
     report: "Raport z audytu bezpieczeństwa", dashboard: "Panel obrony", generated: "Wygenerowano", sources: "źródeł dowodów",
@@ -175,9 +202,21 @@ const T = {
     footer: "Defensywna kontrola tylko do odczytu. Ustalenia są sygnałami do zbadania, a nie certyfikatem bezpieczeństwa. Brak ustalenia nie dowodzi bezpieczeństwa. Każdą zmianę wdrażasz samodzielnie.",
     area: { code: "Kod", dependencies: "Zależności", software: "Zainstalowane programy", website: "Strona WWW", database: "Baza danych", network: "Sieć", host: "Ten komputer", other: "Inne" },
     live: "Odświeża się automatycznie, gdy agent pracuje", reports: "Raporty", empty: "Brak raportów. Poproś agenta o pierwszą kontrolę.", more: "więcej w raportach JSON",
+    score: "Wskaźnik bezpieczeństwa", scoreNote: "Wskaźnik pomocniczy z otwartych ustaleń (P0 −30, P1 −12, P2 −4, P3 −1). To nie certyfikat.",
+    cards: "Karty ocen", cardsSub: "Ocena dla każdego sprawdzonego celu i obszaru", fixes: "Gotowe poprawki", fixesSub: "Fragmenty konfiguracji dla faktycznie wykrytych problemów. Sprawdź przed wdrożeniem.",
+    updates: "Polecenia aktualizacji", updatesSub: "Uruchom je samodzielnie, po wykonaniu kopii zapasowej. Agent niczego nie instaluje.", pending: "Oczekujące aktualizacje", security: "bezpieczeństwa",
+    state: { pass: "OK", fail: "Napraw", unknown: "Brak danych" }, kindName: { website: "Strona WWW", host: "Ten komputer" },
   },
 };
 const COLOR = { P0: "#ff8a75", P1: "#f5c56b", P2: "#7cc8f0", P3: "#8fe0b0", IDEA: "#b9a8f5" };
+const GRADE = { A: "#6fd79f", B: "#a6e07a", C: "#f5c56b", D: "#ff9f5a", F: "#ff6b5e" };
+const gradeColor = (g) => GRADE[g] ?? "#8fa096";
+
+function gauge(score, grade) {
+  const C = 2 * Math.PI * 46;
+  const length = Math.max(0, Math.min(100, score ?? 0)) / 100 * C * 0.75;
+  return `<svg class="gauge" viewBox="0 0 120 120" role="img" aria-label="${score ?? "—"}/100 ${grade ?? ""}"><circle cx="60" cy="60" r="46" fill="none" stroke="#1d2a23" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(C * 0.75).toFixed(2)} ${C.toFixed(2)}" transform="rotate(135 60 60)"/><circle cx="60" cy="60" r="46" fill="none" stroke="${gradeColor(grade)}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${length.toFixed(2)} ${C.toFixed(2)}" transform="rotate(135 60 60)"/><text x="60" y="62" text-anchor="middle" class="gauge-g" fill="${gradeColor(grade)}">${grade ?? "—"}</text><text x="60" y="84" text-anchor="middle" class="gauge-s">${score ?? "—"}/100</text></svg>`;
+}
 
 function donut(counts) {
   const order = ["P0", "P1", "P2", "P3"];
@@ -223,6 +262,18 @@ ul.lim{margin:10px 0 0;padding-left:18px;color:#a9b9ad;font-size:12.5px}footer{m
 @media print{.page{padding:34px 38px;max-width:none}.card{animation:none}h2,h2+.lead{break-after:avoid}.kpis{grid-template-columns:repeat(2,1fr)}.hero{grid-template-columns:1.35fr .65fr}.donut{width:120px;height:120px}h1{font-size:34px}.finding h3{font-size:15px}}@media (prefers-reduced-motion:reduce){*{animation:none!important}}
 @media print{@page{size:A4;margin:14mm}html,body{background:#fff!important;color:#193c32!important}.page{padding:0;max-width:none}header,.sub,.meta,footer,ul.lim,.kpi span,.legend{color:#4b6055!important}.brand,h2,.ok{color:#18543f!important}.card,.kpi,.tag{background:#fff!important;border-color:#bdcabc!important;box-shadow:none}.verdict>b{color:#193c32!important}.verdict p,.top p,.grid p,.grid .fix p,.grid div b{color:#30483d!important}.warn{color:#7d530a!important}.tag{color:#30483d!important}.donut-n{fill:#193c32}.donut-l{fill:#4b6055}table{table-layout:fixed;width:100%;font-size:10px}th{color:#4b6055}td,th{border-color:#bdcabc}.card{border-radius:8px;padding:16px}.kpi{padding:10px}.kpi b{font-size:23px}.top{grid-template-columns:1fr}.top .card{padding:12px}.top h3{margin-top:4px}.finding{break-inside:avoid}h1{font-size:29px;margin-top:24px}.grid{gap:10px 16px}.grid p{font-size:11px}.mono{font-size:10px;word-break:break-word}.live:before{box-shadow:none}}
 `;
+const CSS_EXTRA = `.hero{grid-template-columns:1.25fr .75fr}.gaugebox{display:flex;align-items:center;gap:16px}.gauge{width:132px;height:132px;flex:none}.gauge-g{font:800 38px "Segoe UI",system-ui,sans-serif}.gauge-s{font:600 11px ui-monospace,Menlo,monospace;fill:#9fb3a6;letter-spacing:.06em}
+.gaugebox small{display:block;color:#8fa096;font-size:11.5px;line-height:1.45}.gaugebox b{display:block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#9fe0b6;margin-bottom:6px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}.scorecard{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start}
+.letter{width:58px;height:58px;border-radius:14px;display:grid;place-items:center;font:800 30px "Segoe UI",system-ui,sans-serif;color:#0b100d;background:var(--g);box-shadow:0 8px 30px -10px var(--g)}
+.scorecard h3{margin:0 0 2px;font-size:14.5px;overflow-wrap:anywhere}.scorecard p{margin:0 0 10px;color:#8fa096;font-size:12px}.cats{display:flex;flex-wrap:wrap;gap:6px}
+.cat{display:inline-flex;align-items:center;gap:6px;border:1px solid #2b3a31;border-radius:99px;padding:2px 9px 2px 3px;font-size:11.5px;color:#c9d6cc}.cat i{font-style:normal;font-weight:800;font-size:10.5px;min-width:18px;height:18px;border-radius:99px;display:grid;place-items:center;color:#0b100d;background:var(--g)}
+.snippet{margin-top:12px}.snippet h3{font-size:14.5px;margin:0 0 8px}.snippet p{margin:8px 0 0;color:#a9b9ad;font-size:12.5px}
+pre.code{margin:0;padding:14px 16px;border-radius:12px;background:#060a08;border:1px solid #23312a;color:#c6f1d2;font:12px/1.55 ui-monospace,"Cascadia Mono","SF Mono",Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.src{float:right;font:10.5px ui-monospace,Menlo,monospace;color:#6f8377}
+@media screen and (max-width:760px){.gaugebox{flex-direction:column;align-items:flex-start}.cards{grid-template-columns:1fr}}
+@media print{.letter{box-shadow:none;color:#fff!important}.cat{color:#30483d!important;border-color:#bdcabc!important}.cat i{color:#fff!important}pre.code{background:#f4f7f4!important;color:#193c32!important;border-color:#bdcabc!important;font-size:9.5px}.snippet,.scorecard{break-inside:avoid}.gauge-s{fill:#4b6055}.gaugebox small{color:#4b6055!important}.gaugebox b{color:#18543f!important}}
+`;
 const MARK = `<svg viewBox="0 0 40 44" fill="none" aria-hidden="true"><path d="M20 3 35 9v12c0 9-6.5 15.5-15 20C11.5 36.5 5 30 5 21V9L20 3Z" stroke="currentColor" stroke-width="2.4"/><path d="m13 21 5 5 10-11" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 /** Decision page for owners; detailed evidence follows on the next printed page. */
@@ -247,16 +298,19 @@ export function renderVisual(data, { title, lang = "en", mode = "report", now = 
   const card = (f) => `<article class="card finding" style="--c:${COLOR[f.priority]}"><div class="meta"><span class="tag">${f.priority}</span><span class="chip">${esc(t.area[f.area])}</span><span class="chip">${esc(f.basis)}</span><span class="chip">${esc(t.status[f.status] ?? t.status.open)}</span><span class="mono">${esc(f.source)}</span></div><h3>${esc(f.title)}</h3><div class="grid">${f.impact ? `<div><b>${t.what}</b><p>${esc(f.impact)}</p></div>` : ""}${f.evidence ? `<div><b>${t.saw}</b><p>${esc(f.evidence)}</p></div>` : ""}<div class="fix"><b>${t.fix}</b><p>${esc(f.fix)}</p></div>${f.verify ? `<div><b>${t.verify}</b><p>${esc(f.verify)}</p></div>` : ""}</div></article>`;
   const max = Math.max(1, ...data.areas.map(([, n]) => n));
   const hidden = data.total - data.findings.length;
-  return `<!doctype html><html lang="${lang === "pl" ? "pl" : "en"}"><head><meta charset="utf-8"><meta name="cda-report-sources" content="${esc(data.sources.map(s => s.name).filter(name => /^[A-Za-z0-9_-]{1,64}$/.test(name)).join(','))}"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">${dash ? '<meta http-equiv="refresh" content="5">' : ""}<title>${esc(title ?? (dash ? t.dashboard : t.report))}</title><style>${CSS}</style></head><body><div class="page">
+  return `<!doctype html><html lang="${lang === "pl" ? "pl" : "en"}"><head><meta charset="utf-8"><meta name="cda-report-sources" content="${esc(data.sources.map(s => s.name).filter(name => /^[A-Za-z0-9_-]{1,64}$/.test(name)).join(','))}"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">${dash ? '<meta http-equiv="refresh" content="5">' : ""}<title>${esc(title ?? (dash ? t.dashboard : t.report))}</title><style>${CSS}${CSS_EXTRA}</style></head><body><div class="page">
 <header><span class="brand">${MARK}Cyber Defense Agent</span><span>${dash ? `<span class="live">${t.live}</span>` : `${t.generated} ${esc(new Date(now).toISOString().slice(0, 16).replace("T", " "))} UTC`}</span></header>
 ${!dash && mode !== 'comparison' ? ownerSummary(data, lang) : ''}
 <h1>${esc(title ?? (dash ? t.dashboard : t.report))}</h1><p class="sub">${data.sources.length} ${t.sources}${data.sources.length ? ": " + esc(data.sources.map((s) => s.kind).filter((k, i, a) => a.indexOf(k) === i).join(" · ")) : ""}</p>
-${!data.sources.length ? `<div class="card"><p>${t.empty}</p></div>` : `${data.incomplete.length ? `<div class="card" style="border-color:${COLOR.P1};margin-bottom:14px"><p class="warn" style="margin:0">${t.incompleteNote} <span class="mono">${esc(data.incomplete.join(", "))}</span></p></div>` : ""}<section class="hero"><div class="card verdict" style="--v:${vColor}"><b>${t.verdict[data.verdict]}</b><p>${t.verdictNote[data.verdict]}</p><div class="kpis"><div class="kpi"><b>${data.total - data.counts.IDEA}</b><span>${t.open}</span></div><div class="kpi"><b class="ok">${fixedCount}</b><span>${t.fixed}</span></div><div class="kpi"><b>${data.stats.checked || data.stats.packages}</b><span>${data.stats.checked ? t.checked : t.listed}</span></div><div class="kpi"><b>${data.counts.IDEA}</b><span>${t.ideas}</span></div></div></div>
-<div class="card ring">${donut(data.counts)}<div class="legend">${["P0", "P1", "P2", "P3"].map((p) => `<span><i style="background:${COLOR[p]}"></i>${p} &nbsp;<b>${data.counts[p]}</b></span>`).join("")}</div></div></section>
+${!data.sources.length ? `<div class="card"><p>${t.empty}</p></div>` : `${data.incomplete.length ? `<div class="card" style="border-color:${COLOR.P1};margin-bottom:14px"><p class="warn" style="margin:0">${t.incompleteNote} <span class="mono">${esc(data.incomplete.join(", "))}</span></p></div>` : ""}<section class="hero"><div class="card verdict" style="--v:${vColor}"><b>${t.verdict[data.verdict]}</b><p>${t.verdictNote[data.verdict]}</p><div class="kpis"><div class="kpi"><b>${data.total - data.counts.IDEA}</b><span>${t.open}</span></div><div class="kpi"><b class="ok">${fixedCount}</b><span>${t.fixed}</span></div><div class="kpi"><b>${data.stats.checked || data.stats.packages}</b><span>${data.stats.checked ? t.checked : t.listed}</span></div>${data.stats.pendingUpdates ? `<div class="kpi"><b class="warn">${data.stats.pendingUpdates}</b><span>${t.pending}${data.stats.securityUpdates ? ` · ${data.stats.securityUpdates} ${t.security}` : ""}</span></div>` : `<div class="kpi"><b>${data.counts.IDEA}</b><span>${t.ideas}</span></div>`}</div></div>
+<div class="card" style="display:grid;gap:14px"><div class="gaugebox">${gauge(data.score, data.grade)}<div><b>${t.score}</b><small>${t.scoreNote}</small></div></div><div class="ring">${donut(data.counts)}<div class="legend">${["P0", "P1", "P2", "P3"].map((p) => `<span><i style="background:${COLOR[p]}"></i>${p} &nbsp;<b>${data.counts[p]}</b></span>`).join("")}</div></div></div></section>
 ${data.findings.length ? `<h2>${t.top}</h2><p class="lead">${t.topSub}</p><section class="top">${data.findings.slice(0, 3).map((f) => `<div class="card" style="--c:${COLOR[f.priority]}"><span class="tag">${f.priority}</span><h3>${esc(f.title)}</h3><p>${esc(f.fix)}</p></div>`).join("")}</section>` : ""}
 ${data.areas.length ? `<h2>${t.by}</h2><div class="card bars">${data.areas.map(([a, n]) => `<div class="bar"><span>${esc(t.area[a])}</span><div><i style="width:${Math.round((n / max) * 100)}%"></i></div><b>${n}</b></div>`).join("")}</div>` : ""}
+${(data.scorecards ?? []).length ? `<h2>${t.cards}</h2><p class="lead">${t.cardsSub}</p><section class="cards">${data.scorecards.map((c) => `<div class="card scorecard" style="--g:${gradeColor(c.grade)}"><div class="letter">${esc(c.grade)}</div><div><h3>${esc(t.kindName[c.kind] ?? c.kind)} · ${esc(c.label)}</h3><p>${esc(c.score)}/100 · <span class="mono">${esc(c.source)}</span></p><div class="cats">${c.categories.map((x) => x.grade ? `<span class="cat" style="--g:${gradeColor(x.grade)}"><i>${esc(x.grade)}</i>${esc(x.label)}</span>` : `<span class="cat" style="--g:${x.state === "pass" ? GRADE.A : x.state === "fail" ? GRADE.F : "#8fa096"}"><i>${x.state === "pass" ? "✓" : x.state === "fail" ? "!" : "?"}</i>${esc(x.label)}</span>`).join("")}</div></div></div>`).join("")}</section>` : ""}
 <h2>${t.findings}</h2>${real.length ? real.map(card).join("") : `<div class="card"><p>${t.none}</p></div>`}
 ${soft.length ? `<h2>${t.improve}</h2>${soft.map(card).join("")}` : ""}${hidden > 0 ? `<p class="sub">+${hidden} ${t.more}</p>` : ""}
+${(data.fixPacks ?? []).length ? `<h2>${t.fixes}</h2><p class="lead">${t.fixesSub}</p>${data.fixPacks.map((x) => `<div class="card snippet"><span class="src">${esc(x.source)}</span><h3>${esc(x.title)}</h3><pre class="code">${esc(x.code)}</pre>${x.note ? `<p>${esc(x.note)}</p>` : ""}</div>`).join("")}` : ""}
+${(data.updateCommands ?? []).length ? `<h2>${t.updates}</h2><p class="lead">${t.updatesSub}</p>${data.updateCommands.map((x) => `<div class="card snippet"><h3>${esc(x.title)}</h3><pre class="code">${esc(x.code)}</pre>${x.note ? `<p>${esc(x.note)}</p>` : ""}</div>`).join("")}` : ""}
 ${data.verified.length ? `<h2>${t.verified}</h2><div class="card"><table><tr><th>Check</th><th>Status</th><th>Report</th></tr>${data.verified.map((v) => `<tr><td class="mono">${esc(v.label)}</td><td class="${v.status === "confirmed_fixed" ? "ok" : "warn"}">${esc(v.status)}</td><td class="mono">${esc(v.source)}</td></tr>`).join("")}</table></div>` : ""}
 <h2>${dash ? t.reports : t.coverage}</h2><div class="card"><table><tr><th>${lang === 'pl' ? 'Raport' : 'Report'}</th><th>${lang === 'pl' ? 'Źródło dowodu' : 'Evidence source'}</th><th>${lang === 'pl' ? 'Data' : 'Date'}</th></tr>${data.sources.map((s) => `<tr><td class="mono">${esc(s.name)}</td><td>${esc(s.kind)}</td><td class="mono">${esc(String(s.createdAt).slice(0, 16).replace("T", " "))}</td></tr>`).join("")}</table>${data.stats.notChecked ? `<p class="warn" style="margin:12px 0 0">${data.stats.notChecked} ${t.notChecked}</p>` : ""}<ul class="lim">${data.limitations.map((l) => `<li>${esc(l)}</li>`).join("")}</ul></div>`}
 <footer>${t.footer}</footer></div></body></html>`;

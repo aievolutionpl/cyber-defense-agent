@@ -19,7 +19,7 @@
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m8.5 12 2.4 2.4 4.6-4.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </span>
-        <span class="brand-text"><b>cyber<i>defense</i></b><small>COMMAND CENTER · V0.3</small></span>
+        <span class="brand-text"><b>cyber<i>defense</i></b><small>COMMAND CENTER · V0.4</small></span>
       </div>
       <nav class="nav" aria-label="Widoki">
         <button type="button" data-nav="overview" aria-current="page"><svg viewBox="0 0 24 24"><path d="M4 13h6V4H4v9Zm0 7h6v-5H4v5Zm10 0h6v-9h-6v9Zm0-16v5h6V4h-6Z"/></svg><span data-i18n="nav.overview">Przegląd</span><kbd>1</kbd></button>
@@ -59,7 +59,7 @@
         <div class="hero card">
           <div class="score" id="score" aria-live="polite">
             <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="ring-bg"/><circle cx="60" cy="60" r="52" class="ring" id="score-ring"/></svg>
-            <div class="score-value"><b id="score-value">—</b><small data-i18n="score.label">wskaźnik</small></div>
+            <div class="score-value"><b id="score-value">—</b><small data-i18n="score.label">wskaźnik</small><i class="grade-pill" id="score-grade" hidden></i></div>
           </div>
           <div class="hero-copy">
             <span class="eyebrow" data-i18n="hero.eyebrow">STAN OCHRONY</span>
@@ -96,6 +96,15 @@
             <dl class="facts" id="coverage"></dl>
           </div>
         </div>
+
+        <div class="card" id="scorecards-card" hidden>
+          <div class="card-head"><h3 data-i18n="ov.cards">Karty ocen</h3></div>
+          <div class="scorecards" id="scorecards"></div>
+        </div>
+        <div class="card" id="updates-card" hidden>
+          <div class="card-head"><h3 data-i18n="ov.updates">Polecenia aktualizacji</h3><span class="chip" data-i18n="ov.updatesNote">uruchamiasz Ty, po kopii zapasowej</span></div>
+          <div class="update-list" id="update-commands"></div>
+        </div>
       </section>
 
       <!-- 02 AUDIT -->
@@ -104,9 +113,9 @@
           <span class="eyebrow" data-i18n="audit.eyebrow">PROWADZONY AUDYT</span>
           <h2 data-i18n="audit.title">Co chcesz dziś sprawdzić?</h2>
           <div class="wf-grid" role="radiogroup" data-i18n-aria="audit.title">
-            <button type="button" class="wf" role="radio" data-wf="pc"><b>💻</b><strong data-i18n="wf.pc">Komputer</strong><small data-i18n="wf.pc.d">Programy, porty, znane luki CVE</small></button>
+            <button type="button" class="wf" role="radio" data-wf="pc"><b>💻</b><strong data-i18n="wf.pc">Komputer</strong><small data-i18n="wf.pc.d">Zapora, szyfrowanie, aktualizacje, luki CVE</small></button>
             <button type="button" class="wf" role="radio" data-wf="project"><b>📁</b><strong data-i18n="wf.project">Projekt</strong><small data-i18n="wf.project.d">Kod, sekrety, zależności</small></button>
-            <button type="button" class="wf" role="radio" data-wf="web"><b>🌐</b><strong data-i18n="wf.web">Strona WWW</strong><small data-i18n="wf.web.d">HTTPS, nagłówki, cookies, TLS</small></button>
+            <button type="button" class="wf" role="radio" data-wf="web"><b>🌐</b><strong data-i18n="wf.web">Strona WWW</strong><small data-i18n="wf.web.d">TLS, nagłówki, wycieki kluczy, SPF/DMARC</small></button>
             <button type="button" class="wf" role="radio" data-wf="demo"><b>🚀</b><strong data-i18n="wf.demo">Demo</strong><small data-i18n="wf.demo.d">Dane syntetyczne, bez ryzyka</small></button>
           </div>
           <div class="field" id="wf-target-field">
@@ -120,6 +129,14 @@
           <div class="consent-box" id="wf-consent-box">
             <label class="switch"><input type="checkbox" id="wf-consent" /><span></span></label>
             <div><strong data-i18n="audit.consent.t">Zgoda na ten krok</strong><p id="wf-consent-text" class="muted"></p></div>
+          </div>
+          <div class="consent-box" id="wf-online-box" hidden>
+            <label class="switch"><input type="checkbox" id="wf-online" aria-describedby="wf-online-text" /><span></span></label>
+            <label for="wf-online" id="wf-online-text" data-i18n="audit.online">Zapytaj serwer aktualizacji producenta (Windows Update, winget, Apple), których aktualizacji brakuje.</label>
+          </div>
+          <div class="consent-box" id="wf-dns-box" hidden>
+            <label class="switch"><input type="checkbox" id="wf-dns" aria-describedby="wf-dns-text" /><span></span></label>
+            <label for="wf-dns" id="wf-dns-text" data-i18n="audit.dns">Sprawdź też publiczne rekordy DNS domeny (SPF, DMARC, CAA).</label>
           </div>
           <div class="consent-box" id="wf-share-box" hidden>
             <label class="switch"><input type="checkbox" id="wf-share" aria-describedby="wf-share-text" /><span></span></label>

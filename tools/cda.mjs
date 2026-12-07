@@ -23,6 +23,7 @@ import { reviewUpdates, renderUpdatePlan } from "./updates.mjs";
 import { collectInventory, depsInventory, renderInventory } from "./inventory.mjs";
 import { checkAdvisories, renderAdvisories } from "./advisories.mjs";
 import { checkWebsite, renderWeb } from "./web.mjs";
+import { collectPosture, renderPosture } from "./posture.mjs";
 import { collect, renderVisual, expertFinding, printPdf } from "./visual.mjs";
 import { runDetectionBenchmark, renderBenchmarkMarkdown } from "./benchmark.mjs";
 import { markdown } from "./redact.mjs";
@@ -81,7 +82,7 @@ export function renderPrComment(scope, retestReport) {
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const store = new StateStore(ROOT);
 let dashboardScope;
-const help = `Cyber Defense Agent v0.3 — evidence tools for a defensive agent (AI Evolution Polska)
+const help = `Cyber Defense Agent v0.4 — evidence tools for a defensive agent (AI Evolution Polska)
 
 Interactive Command Center & Agent Bridge
   node tools/cda.mjs start [--lang pl|en]
@@ -116,12 +117,18 @@ Files you approve (read-only, exact allowlist, 24 h)
 
 This machine (read-only OS queries; needs the user's consent)
   node tools/cda.mjs inventory --name <inventory> --yes
+  node tools/cda.mjs posture --name <report> --yes [--online]
+  posture checks firewall, disk encryption, antivirus, auto-updates, pending restart, OS support and pending
+  updates from the local package cache. --online also asks the vendor update service (Windows Update, winget,
+  Apple softwareupdate) which updates are missing. It prepares update commands; it never installs anything.
 
 Known vulnerabilities (sends package names + versions to OSV.dev; needs consent)
   node tools/cda.mjs advisories --inventory <inventory> --name <report> --share-package-names
 
 A website you own or are authorized to assess (a few passive GET requests)
-  node tools/cda.mjs web --url <https://...> --name <report> --authorized
+  node tools/cda.mjs web --url <https://...> --name <report> --authorized [--dns]
+  Reads the page, its own scripts (secrets, outdated libraries, source maps), robots.txt, security.txt and
+  one missing-page probe. --dns also reads the domain's public SPF, DMARC, MX and CAA records.
 
 Deliverables (local files only)
   node tools/cda.mjs finding --name <expert-report> --priority <P0|P1|P2|P3|IDEA> --area <area> --title <text> --fix <text> [--impact <text>] [--evidence <text>] [--verify <text>]
@@ -238,8 +245,9 @@ export const COMMANDS = Object.freeze({
   updates: ["scope", "input", "name"],
   deps: ["scope", "input", "name"],
   inventory: ["name", "yes"],
+  posture: ["name", "yes", "online"],
   advisories: ["inventory", "name", "share-package-names"],
-  web: ["url", "name", "authorized"],
+  web: ["url", "name", "authorized", "dns"],
   finding: ["name", "priority", "area", "title", "impact", "evidence", "fix", "verify"],
   report: ["name", "from", "title", "lang", "pdf", "scope"],
   dashboard: ["lang", "scope"],
@@ -280,6 +288,8 @@ async function main() {
       pdf: { type: "boolean" },
       inventory: { type: "string" },
       authorized: { type: "boolean" },
+      dns: { type: "boolean" },
+      online: { type: "boolean" },
       "share-package-names": { type: "boolean" },
       host: { type: "string" },
       mission: { type: "string" },
@@ -468,11 +478,20 @@ async function main() {
     return;
   }
   if (command === "web") {
-    const report = await checkWebsite(v.url, { consent: v.authorized });
+    const report = await checkWebsite(v.url, { consent: v.authorized, dns: v.dns === true });
     store.write("reports", v.name, report);
     const output = store.write("reports", v.name, renderWeb(report), "md");
     process.stdout.write(
-      `${JSON.stringify({ output, counts: report.counts, findings: report.findings.map((f) => f.id), requests: report.policy.requests })}\n`,
+      `${JSON.stringify({ output, score: report.score.score, grade: report.score.grade, counts: report.counts, findings: report.findings.map((f) => f.id), requests: report.policy.requests, dns: report.policy.dnsLookups })}\n`,
+    );
+    return;
+  }
+  if (command === "posture") {
+    const report = collectPosture({ consent: v.yes, online: v.online === true });
+    store.write("reports", v.name, report);
+    const output = store.write("reports", v.name, renderPosture(report), "md");
+    process.stdout.write(
+      `${JSON.stringify({ output, score: report.score.score, grade: report.score.grade, os: report.support.name, osSupport: report.support.status, counts: report.counts, findings: report.findings.map((f) => f.id), pendingUpdates: report.pending.total, securityUpdates: report.pending.security, vendorUpdateServiceContacted: report.policy.vendorUpdateServiceContacted })}\n`,
     );
     return;
   }

@@ -38,6 +38,15 @@ W katalogu repozytorium, z Node.js 22 lub nowszym, wpisz `node tools/cda.mjs ui 
 
 W **Ustawieniach** możesz sprawdzić połączenie z Codex CLI. Rozmowy i zadania przypisane do projektu pozostają dostępne po restarcie. Wcześniejsze sprawdzenia znajdziesz w grupie **Bez projektu**. Do udostępnienia agentowi streszczenia użyj **Wyjaśnij mi to** przy raporcie i sprawdź podgląd przed wysłaniem.
 
+## ✨ Nowość w v0.4: audyt strony, stan komputera i aktualizacje
+
+| Polecenie | Co sprawdza | Zgoda |
+|---|---|---|
+| `node tools/cda.mjs web --url https://twoja-strona.pl --name strona --authorized --dns` | TLS i stare wersje protokołu, nagłówki (jakość CSP), cookies, **wycieki kluczy API w kodzie JS** (50+ formatów: AWS, GitHub, Stripe, OpenAI, Anthropic, Supabase…), przestarzałe biblioteki, skompromitowane CDN (polyfill.io), brak SRI, publiczne source mapy, strony debug, robots.txt, security.txt oraz z `--dns` **SPF, DMARC i CAA**. Ocena A–F dla każdego obszaru i **gotowe poprawki** pod nginx, Apache, Next.js, Netlify/Cloudflare | `--authorized`, osobno `--dns` |
+| `node tools/cda.mjs posture --name komputer --yes [--online]` | Zapora, szyfrowanie dysku (BitLocker/FileVault/LUKS), antywirus i wiek sygnatur, UAC, SMBv1, Pulpit zdalny, Gatekeeper/SIP, automatyczne aktualizacje, oczekujący restart, logowanie SSH, **czy system jest jeszcze wspierany** (np. Windows 10) i **brakujące aktualizacje**. Z `--online` pyta Windows Update / winget / Apple, czego brakuje | `--yes`, osobno `--online` |
+
+Raport HTML/PDF i Command Center pokazują teraz **wskaźnik z oceną A–F**, karty ocen dla każdej strony i komputera, gotowe fragmenty konfiguracji oraz **polecenia aktualizacji z przyciskiem „Kopiuj”**. Agent przygotowuje polecenia, ale ich nie uruchamia — aktualizację wykonujesz Ty, po kopii zapasowej. Część reguł zaadaptowano z [KagiCyber](https://github.com/kvdzidev/kagicyber) (MIT, zob. [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
+
 ## 💡 O co chodzi w 30 sekund?
 
 Bezpieczeństwo zaczyna się od konkretnych pytań: kto ma dostęp do danych, jakie uprawnienia ma agent i co potwierdza, że poprawka działa.

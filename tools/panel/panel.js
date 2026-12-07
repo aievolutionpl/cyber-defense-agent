@@ -8,7 +8,7 @@ const I18N = {
   pl: {
     skip: "Przejdź do treści", guard: "127.0.0.1 · tylko odczyt · token sesji", refresh: "Odśwież (R)",
     "nav.overview": "Przegląd", "nav.audit": "Audyt", "nav.findings": "Ustalenia", "nav.expert": "Ekspert AI", "nav.agents": "Agenci CLI", "nav.reports": "Raporty", "nav.system": "System",
-    "score.label": "wskaźnik", "score.note": "Wskaźnik pomocniczy z otwartych ustaleń (P0 −30, P1 −12, P2 −4, P3 −1). To nie certyfikat bezpieczeństwa.",
+    "score.label": "wskaźnik", "ov.cards": "Karty ocen", "ov.updates": "Polecenia aktualizacji", "ov.updatesNote": "uruchamiasz Ty, po kopii zapasowej", "ov.copyCmd": "Kopiuj", "kind.website": "Strona WWW", "kind.host": "Ten komputer", "score.note": "Wskaźnik pomocniczy z otwartych ustaleń (P0 −30, P1 −12, P2 −4, P3 −1). To nie certyfikat bezpieczeństwa.",
     "hero.eyebrow": "STAN OCHRONY", "act.demo": "▶ Uruchom demo", "act.audit": "Nowy audyt", "act.explain": "🧠 Wyjaśnij z AI", "act.dashboard": "Dashboard ↗",
     "kpi.P0": "działaj dziś", "kpi.P1": "w tym tygodniu", "kpi.P2": "zaplanuj", "kpi.P3": "przy okazji", "kpi.fixed": "potwierdzone poprawki", "kpi.sources": "źródła dowodów",
     "ov.top": "Najważniejsze ustalenia", "ov.all": "Wszystkie →", "ov.areas": "Obszary", "ov.coverage": "Pokrycie",
@@ -17,8 +17,8 @@ const I18N = {
     "verdict.act": "Działaj dziś", "verdict.attention": "Wymaga uwagi w tym tygodniu", "verdict.routine": "Rutynowa konserwacja", "verdict.clear": "Brak ustaleń w sprawdzonym zakresie", "verdict.incomplete": "Niepełne pokrycie", "verdict.none": "Jeszcze nic nie sprawdzono",
     "verdictText.act": "Są ustalenia P0. Zacznij od nich — poniżej masz dokładne poprawki.", "verdictText.attention": "Brak P0, ale są pilne P1. Zaplanuj poprawki w tym tygodniu.", "verdictText.routine": "Tylko rutynowe ustalenia P2/P3. Dobry moment na porządki.", "verdictText.clear": "Narzędzia nic nie znalazły w sprawdzonym zakresie. To nie dowód pełnego bezpieczeństwa.", "verdictText.incomplete": "Część sprawdzeń się nie udała — uruchom je ponownie, zanim uznasz wynik.", "verdictText.none": "Zacznij od bezpiecznego demo na danych syntetycznych albo wybierz cel audytu.",
     "audit.eyebrow": "PROWADZONY AUDYT", "audit.title": "Co chcesz dziś sprawdzić?", "audit.target": "Ścieżka projektu lub adres URL", "audit.consent.t": "Zgoda na ten krok", "audit.start": "▶ Rozpocznij audyt", "audit.cancel": "⏹ Anuluj", "audit.resume": "↻ Wznów", "audit.active": "Bieżące uruchomienie", "audit.history": "Historia", "audit.noRun": "Brak uruchomień. Wybierz cel i zacznij.",
-    "wf.pc": "Komputer", "wf.pc.d": "Programy, porty, znane luki CVE", "wf.project": "Projekt", "wf.project.d": "Kod, sekrety, zależności", "wf.web": "Strona WWW", "wf.web.d": "HTTPS, nagłówki, cookies, TLS", "wf.demo": "Demo", "wf.demo.d": "Dane syntetyczne, bez ryzyka",
-    "consent.pc": "Zgadzam się na lokalny odczyt listy programów i otwartych portów.", "consent.project": "Zgadzam się na przygotowanie zakresu dla podanych plików.", "consent.web": "Potwierdzam, że to moja strona lub mam zgodę właściciela; wykonam kilka pasywnych zapytań GET (--authorized).", "consent.demo": "Demo działa na danych syntetycznych — zgoda nie jest potrzebna.",
+    "wf.pc": "Komputer", "wf.pc.d": "Zapora, szyfrowanie, aktualizacje, luki CVE", "wf.project": "Projekt", "wf.project.d": "Kod, sekrety, zależności", "wf.web": "Strona WWW", "wf.web.d": "TLS, nagłówki, wycieki kluczy, SPF/DMARC", "wf.demo": "Demo", "wf.demo.d": "Dane syntetyczne, bez ryzyka",
+    "consent.pc": "Zgadzam się na lokalny odczyt ustawień ochrony (zapora, szyfrowanie dysku, antywirus, aktualizacje), listy programów i otwartych portów. Nic nie zostanie zmienione ani zainstalowane.", "audit.online": "Zapytaj serwer aktualizacji producenta (Windows Update, winget, Apple), których aktualizacji brakuje. Wysyła zapytanie do usług Microsoft lub Apple.", "audit.dns": "Sprawdź też publiczne rekordy DNS domeny (SPF, DMARC, CAA) — ochrona przed podszywaniem się pod Twój e-mail.", "consent.project": "Zgadzam się na przygotowanie zakresu dla podanych plików.", "consent.web": "Potwierdzam, że to moja strona lub mam zgodę właściciela. Zostanie wykonanych do kilkunastu pasywnych zapytań GET: strona, jej własne skrypty, robots.txt, security.txt (--authorized).", "consent.demo": "Demo działa na danych syntetycznych — zgoda nie jest potrzebna.",
     "audit.files": "Ścieżki względne, po jednej w wierszu", "audit.approve": "Zatwierdź krok", "audit.scope": "Zatwierdź odczyt poniższych plików.", "audit.share": "Wyślij nazwy i wersje pakietów do OSV.dev oraz pobierz listę CISA KEV.", "t.files": "Podaj dokładne ścieżki plików.",
     "st.awaiting_approval": "czeka na zgodę",
     "audit.progress": "Postęp audytu", "audit.filter": "Filtruj historię według stanu", "audit.all": "Wszystkie stany", "audit.noMatches": "Brak uruchomień dla tego stanu.", "t.target": "Podaj katalog projektu.",
@@ -43,7 +43,7 @@ const I18N = {
   en: {
     skip: "Skip to content", guard: "127.0.0.1 · read-only · session token", refresh: "Refresh (R)",
     "nav.overview": "Overview", "nav.audit": "Audit", "nav.findings": "Findings", "nav.expert": "AI expert", "nav.agents": "CLI agents", "nav.reports": "Reports", "nav.system": "System",
-    "score.label": "score", "score.note": "A reading aid from open findings (P0 −30, P1 −12, P2 −4, P3 −1). Not a security certification.",
+    "score.label": "score", "ov.cards": "Scorecards", "ov.updates": "Update commands", "ov.updatesNote": "you run them, after a backup", "ov.copyCmd": "Copy", "kind.website": "Website", "kind.host": "This computer", "score.note": "A reading aid from open findings (P0 −30, P1 −12, P2 −4, P3 −1). Not a security certification.",
     "hero.eyebrow": "PROTECTION STATUS", "act.demo": "▶ Run demo", "act.audit": "New audit", "act.explain": "🧠 Explain with AI", "act.dashboard": "Dashboard ↗",
     "kpi.P0": "act today", "kpi.P1": "this week", "kpi.P2": "plan it", "kpi.P3": "when convenient", "kpi.fixed": "confirmed fixes", "kpi.sources": "evidence sources",
     "ov.top": "Top findings", "ov.all": "All →", "ov.areas": "Areas", "ov.coverage": "Coverage",
@@ -52,8 +52,8 @@ const I18N = {
     "verdict.act": "Act today", "verdict.attention": "Needs attention this week", "verdict.routine": "Routine maintenance", "verdict.clear": "No findings in the checked scope", "verdict.incomplete": "Incomplete coverage", "verdict.none": "Nothing checked yet",
     "verdictText.act": "There are P0 findings. Start there — exact fixes are below.", "verdictText.attention": "No P0, but urgent P1 items. Plan fixes this week.", "verdictText.routine": "Only routine P2/P3 items. A good moment to tidy up.", "verdictText.clear": "The tools found nothing in the checked scope. That is not proof of complete security.", "verdictText.incomplete": "Some checks did not complete — rerun them before trusting the result.", "verdictText.none": "Start with the safe synthetic demo or choose an audit target.",
     "audit.eyebrow": "GUIDED AUDIT", "audit.title": "What do you want to check today?", "audit.target": "Project path or URL", "audit.consent.t": "Consent for this step", "audit.start": "▶ Start audit", "audit.cancel": "⏹ Cancel", "audit.resume": "↻ Resume", "audit.active": "Current run", "audit.history": "History", "audit.noRun": "No runs yet. Pick a target and start.",
-    "wf.pc": "Computer", "wf.pc.d": "Software, ports, known CVEs", "wf.project": "Project", "wf.project.d": "Code, secrets, dependencies", "wf.web": "Website", "wf.web.d": "HTTPS, headers, cookies, TLS", "wf.demo": "Demo", "wf.demo.d": "Synthetic data, no risk",
-    "consent.pc": "I consent to reading the list of installed software and open ports locally.", "consent.project": "I consent to preparing a scope for the files listed.", "consent.web": "I own this site or have the owner's permission; run a few passive GET requests (--authorized).", "consent.demo": "The demo uses synthetic data — no consent needed.",
+    "wf.pc": "Computer", "wf.pc.d": "Firewall, encryption, updates, CVEs", "wf.project": "Project", "wf.project.d": "Code, secrets, dependencies", "wf.web": "Website", "wf.web.d": "TLS, headers, leaked keys, SPF/DMARC", "wf.demo": "Demo", "wf.demo.d": "Synthetic data, no risk",
+    "consent.pc": "I consent to reading protection settings (firewall, disk encryption, antivirus, updates), installed software and open ports locally. Nothing is changed or installed.", "audit.online": "Ask the vendor update service (Windows Update, winget, Apple) which updates are missing. This contacts Microsoft or Apple services.", "audit.dns": "Also read the domain's public DNS records (SPF, DMARC, CAA) — protection against e-mail spoofing.", "consent.project": "I consent to preparing a scope for the files listed.", "consent.web": "I own this site or have the owner's permission. Up to about a dozen passive GET requests: the page, its own scripts, robots.txt, security.txt (--authorized).", "consent.demo": "The demo uses synthetic data — no consent needed.",
     "audit.files": "Relative paths, one per line", "audit.approve": "Approve step", "audit.scope": "Approve reading the files listed below.", "audit.share": "Send package names and versions to OSV.dev and download the CISA KEV list.", "t.files": "Enter the exact file paths.",
     "st.awaiting_approval": "awaiting approval",
     "audit.progress": "Audit progress", "audit.filter": "Filter history by status", "audit.all": "All statuses", "audit.noMatches": "No runs with this status.", "t.target": "Enter the project directory.",
@@ -225,6 +225,16 @@ function renderOverview() {
   const color = { act: "var(--p0)", attention: "var(--p1)", routine: "var(--p2)", clear: "var(--ok)", incomplete: "var(--p1)", none: "var(--muted)" }[verdict];
   $("#score").style.setProperty("--score-color", color);
   $("#score-value").textContent = o.score ?? "—";
+  $("#score-grade").hidden = !o.grade;
+  $("#score-grade").textContent = o.grade ?? "";
+  $("#score-grade").dataset.grade = o.grade ?? "";
+  const cards = o.scorecards ?? [];
+  $("#scorecards-card").hidden = !cards.length;
+  $("#scorecards").innerHTML = cards.map((c) => `<div class="scorecard" data-grade="${esc(c.grade)}"><b class="letter">${esc(c.grade)}</b><div><strong>${esc(t(`kind.${c.kind}`))} · ${esc(c.label)}</strong><small>${esc(c.score)}/100 · ${esc(c.source)}</small><div class="cats">${c.categories.map((x) => `<span class="cat" data-grade="${esc(x.grade ?? (x.state === "pass" ? "A" : x.state === "fail" ? "F" : ""))}"><i>${esc(x.grade ?? (x.state === "pass" ? "✓" : x.state === "fail" ? "!" : "?"))}</i>${esc(x.label)}</span>`).join("")}</div></div></div>`).join("");
+  const cmds = o.updateCommands ?? [];
+  state.updateCommands = cmds;
+  $("#updates-card").hidden = !cmds.length;
+  $("#update-commands").innerHTML = cmds.map((c, i) => `<div class="update-cmd"><div class="card-head"><strong>${esc(c.title)}</strong><button type="button" class="btn" data-copy-cmd="${i}">${esc(t("ov.copyCmd"))}</button></div><pre>${esc(c.code)}</pre>${c.note ? `<small class="muted">${esc(c.note)}</small>` : ""}</div>`).join("");
   $("#score-ring").style.strokeDashoffset = String(326.7 * (1 - (o.score ?? 0) / 100));
   $("#verdict-title").textContent = t(`verdict.${verdict}`);
   $("#verdict-title").style.color = color;
@@ -256,6 +266,8 @@ function renderAudit() {
   $("#wf-target").placeholder = state.wf === "web" ? "https://example.com" : "./";
   $("#wf-consent-box").hidden = state.wf === "demo";
   $("#wf-share-box").hidden = state.wf !== "pc";
+  $("#wf-online-box").hidden = state.wf !== "pc";
+  $("#wf-dns-box").hidden = state.wf !== "web";
   $("#wf-consent-text").textContent = t(`consent.${state.wf}`);
   const runs = state.status?.runs ?? [];
   const run = runs.find((r) => r.runId === state.runId) ?? runs[0];
@@ -296,7 +308,9 @@ async function startAudit(workflow = state.wf) {
   if (workflow === "project" && !target) { toast(t("t.target"), "err"); return; }
   if (workflow === "project" && !files.length) { toast(t("t.files"), "err"); return; }
   const sharePackageNames = workflow === "pc" && $("#wf-share").checked;
-  const data = await api("/api/workflows/start", { workflow, consent, target: target || undefined, files, sharePackageNames, lang: state.lang });
+  const checkUpdatesOnline = workflow === "pc" && $("#wf-online").checked;
+  const dns = workflow === "web" && $("#wf-dns").checked;
+  const data = await api("/api/workflows/start", { workflow, consent, target: target || undefined, files, sharePackageNames, checkUpdatesOnline, dns, lang: state.lang });
   if (!data.ok) { toast(`❌ ${data.error}`, "err"); return; }
   state.runId = data.run.runId;
   state.lastRunStatus[data.run.runId] = "running";
@@ -469,6 +483,7 @@ document.addEventListener("click", async (e) => {
   const el = e.target.closest("button, [data-run]");
   if (!el) return;
   const d = el.dataset;
+  if (d.copyCmd !== undefined) { const c = state.updateCommands?.[Number(d.copyCmd)]; if (c) copy(c.code); return; }
   if (d.nav) setView(d.nav);
   else if (d.navTo) setView(d.navTo);
   else if (d.lang) { state.lang = d.lang; applyLang(); }
@@ -479,7 +494,7 @@ document.addEventListener("click", async (e) => {
   else if (d.ask) { const f = state.overview.findings.find((x) => x.id === d.ask); setView("expert"); send(t("ex.focus"), { focus: { priority: f.priority, area: f.area, title: f.title, fix: f.fix } }); }
   else if (d.copyFix) copy(state.overview.findings.find((x) => x.id === d.copyFix)?.fix ?? "");
   else if (d.copyMsg) copy(state.chat[Number(d.copyMsg)]?.content ?? "");
-  else if (d.wf) { state.wf = d.wf; $("#wf-consent").checked = false; $("#wf-share").checked = false; renderAudit(); }
+  else if (d.wf) { state.wf = d.wf; $("#wf-consent").checked = false; $("#wf-share").checked = false; $("#wf-online").checked = false; $("#wf-dns").checked = false; renderAudit(); }
   else if (d.run) { state.runId = d.run; renderAudit(); }
   else if (d.provider) {
     if (state.provider !== d.provider) {
