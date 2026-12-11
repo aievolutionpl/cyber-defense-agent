@@ -2,13 +2,13 @@
 @import "../../../skills/agent-build-scroll/assets/agent-build-scroll.css";
 
 :root {
-  --bg: #090d0b;
-  --surface: #101613;
-  --raised: #17201a;
-  --line: #29372e;
-  --text: #eef2e9;
-  --muted: #a0afa5;
-  --accent: #b4eed2;
+  --bg: #0b1117;
+  --surface: #101a23;
+  --raised: #17262f;
+  --line: #30434c;
+  --text: #eaf4f5;
+  --muted: #a7bac2;
+  --accent: #84cccf;
   --mono: "IBM Plex Mono", monospace;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   color-scheme: dark;
@@ -3776,3 +3776,12 @@ html[lang="pl"] .metric-label {
   .hero .hero-grid.section-shell { width: calc(100% - 32px); }
   .hero .hero-terminal { display: flex; flex-wrap: wrap; max-width: 100%; }
 }
+
+/* Cyber Defense: solid content surfaces with restrained glass navigation. */
+.site-header{background:#0b1117ed;border-bottom-color:#30434c}
+.locale-switch a[aria-current]{background:#20383e;color:#c9f1f3}
+.defense-intro{display:grid;grid-template-columns:1fr 1.05fr;gap:clamp(24px,5vw,64px);align-items:center;padding-block:64px;border-top:1px solid var(--line)}
+.defense-intro h2{font-size:clamp(28px,3.2vw,44px);line-height:1.13;letter-spacing:-.04em;margin:12px 0 16px}.defense-intro p{color:var(--muted)}.defense-steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0;margin:22px 0;list-style:none}.defense-steps li{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--surface);font-size:13px}.defense-steps li span{color:var(--accent);font-family:var(--mono)}.defense-visual svg{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:20px}.defense-visual .fine-print{margin-top:12px}
+@media(max-width:850px){.defense-intro{grid-template-columns:1fr;padding-block:40px}}
+@media(max-width:400px){.defense-steps{grid-template-columns:1fr}}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active){.site-header{background:var(--bg);backdrop-filter:none}}

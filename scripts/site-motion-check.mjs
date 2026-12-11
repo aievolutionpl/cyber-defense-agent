@@ -41,7 +41,8 @@ try {
         assert.equal(await otherLanguage.evaluate(link => link.hash), '#faq');
       }
       if (width === 1440) {
-        const sample = page.locator('.hero-ctas a').first();
+        const sample = page.locator('.hero-ctas a[href$=".pdf"]');
+        assert.equal(await sample.count(), 1, 'exactly one sample PDF CTA');
         const pdf = await page.request.get(await sample.evaluate(link => link.href));
         assert.equal(pdf.status(), 200, 'sample PDF available');
         assert.match(pdf.headers()['content-type'], /application\/pdf/);

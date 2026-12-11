@@ -47,3 +47,16 @@ test("radar list is bounded and truncation is explicit",()=>{
   assert.equal(d.radarTotal,350);
   assert.equal(d.radarTruncated,true);
 });
+
+test("explicit demo provenance and legacy standard names are excluded by default",()=>{
+  const report={format:"cda.advisories.v1",createdAt:current,findings:[{id:"CVE-2026-1234",knownExploited:true}]};
+  const stored=[["custom-prefix",{...report,demo:true}],["run-demo-example",report],["demo-before",report],["review",report]];
+  const normal=projectCommandCenter(stored,now);
+  assert.equal(normal.demoExcluded,3);
+  assert.equal(normal.snapshots.length,1);
+  assert.equal(normal.snapshots[0].provenance,"unclassified");
+  assert.equal(normal.radarTotal,1);
+  const withDemo=projectCommandCenter(stored,now,{includeDemo:true});
+  assert.equal(withDemo.snapshots.length,4);
+  assert.equal(withDemo.radar.filter(x=>x.provenance==="demo").length,3);
+});

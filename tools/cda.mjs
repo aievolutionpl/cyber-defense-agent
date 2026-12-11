@@ -331,10 +331,11 @@ async function main() {
     const ui = await startMiniUi({ port, lang: v.lang || "pl", openBrowser: true });
     process.stdout.write(
       `\n\x1b[38;2;52;211;153m╭──────────────────────────────────────────────────────────────────────────╮\x1b[0m\n` +
-        `\x1b[38;2;52;211;153m│\x1b[0m  🛡️  \x1b[1mCYBER DEFENSE AGENT v0.3 — MINI INTERFACE & AGENT BRIDGE\x1b[0m            \x1b[38;2;52;211;153m│\x1b[0m\n` +
+        `\x1b[38;2;52;211;153m│\x1b[0m  🛡️  \x1b[1mCYBER DEFENSE AGENT — LOCAL COMMAND CENTER\x1b[0m            \x1b[38;2;52;211;153m│\x1b[0m\n` +
         `\x1b[38;2;52;211;153m│\x1b[0m  🌐 URL: \x1b[1m\x1b[38;2;56;189;248m${ui.url}\x1b[0m                                        \x1b[38;2;52;211;153m│\x1b[0m\n` +
         `\x1b[38;2;52;211;153m│\x1b[0m  🤖 Claude Code CLI & Codex CLI Bridge + Local 1-Click Runner            \x1b[38;2;52;211;153m│\x1b[0m\n` +
         `\x1b[38;2;52;211;153m╰──────────────────────────────────────────────────────────────────────────╯\x1b[0m\n` +
+        `Command Center Next: ${ui.url}command-center?lang=${v.lang || "pl"}\n` +
         `Press Ctrl+C to stop the local interface.\n`,
     );
     await new Promise((resolve) => process.once("SIGINT", resolve));
