@@ -28,6 +28,9 @@ Cyber Defense Agent is an open-source security program developed by [AI Evolutio
 
 ## Quick start
 
+**Portable preview:** download the archive for your OS from a successful [Portable packages](https://github.com/aievolutionpl/cyber-defense-agent/actions) workflow, extract it into your own directory and run `Start-Cyber-Defense.cmd` (Windows) or `Start-Cyber-Defense.command` (macOS/Linux). The bundle includes Node.js; Git and npm are not needed. On macOS/Linux you can also use `sh Start-Cyber-Defense.command`. Signed public installers are not available yet. Choose AI or skip configuration and open the demo. See the [portable guide](docs/PORTABLE.md).
+
+
 **Requirements:** Git and Node.js 22 or later. The local CLI and demo require no npm dependency installation or AI API key.
 
 ```bash
@@ -98,7 +101,7 @@ For code reviews, use the guided form or the `scope`, `approve`, `review` and `r
 
 ## Optional AI integration
 
-No AI account is needed for the local demo. Connect Codex, Claude Code, OpenRouter, Anthropic, OpenAI or Ollama if desired. Availability and costs depend on the provider and configuration.
+No AI account is needed for the local demo. Connect Codex, Claude Code, OpenRouter, Anthropic, OpenAI, Google Gemini (API) or Ollama if desired. Availability and costs depend on the provider and configuration.
 
 ```bash
 node tools/cda.mjs providers
