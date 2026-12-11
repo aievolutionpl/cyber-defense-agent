@@ -547,7 +547,7 @@ function exportFindings() {
 }
 
 /* ---------- expert ---------- */
-const ICON = { "claude-code": "✳️", codex: "◎", openrouter: "⇄", anthropic: "A", openai: "◐", ollama: "🦙" };
+const ICON = { "claude-code": "✳️", codex: "◎", openrouter: "⇄", anthropic: "A", openai: "◐", ollama: "🦙", "local-openai": "◉", gemini: "✦" };
 function renderExpert() {
   $("#providers").innerHTML = (state.providers ?? []).map((p) => `
     <button type="button" class="provider" role="radio" aria-checked="${p.id === state.provider}" data-provider="${esc(p.id)}">
