@@ -86,12 +86,18 @@ export const PROVIDERS = Object.freeze({
   },
   ollama: {
     kind: "http",
-    label: "Ollama (local model on 127.0.0.1, nothing leaves the machine)",
-    labelPl: "Ollama (lokalny model na 127.0.0.1, nic nie opuszcza komputera)",
+    label: "Ollama (local server)",
+    labelPl: "Ollama (lokalny serwer)",
     env: null,
     url: "http://127.0.0.1:11434/api/chat",
     defaultModel: "llama3.2",
     local: true,
+    defaultPort: 11434,
+  },
+  "local-openai": {
+    kind: "http", label: "Local OpenAI-compatible server (LM Studio / llama.cpp)",
+    labelPl: "Własny model lokalny (LM Studio / llama.cpp)",
+    env: null, defaultModel: null, local: true, defaultPort: 1234,
   },
 });
 
@@ -122,6 +128,25 @@ export function validateModelName(model) {
   return model;
 }
 
+/** Numeric loopback only; no arbitrary URL, proxy, path or remote fallback. */
+export function validateLocalPort(value) {
+  if (value == null || value === "") return null;
+  if (!/^[0-9]{1,5}$/.test(String(value)) || !Number.isInteger(Number(value)) || Number(value)<1024 || Number(value)>65535) fail("INVALID_LOCAL_PORT");
+  return Number(value);
+}
+function localPort(provider, rootDir) {
+  return loadModelConfig(rootDir).localPorts?.[provider] ?? PROVIDERS[provider].defaultPort;
+}
+function localUrl(provider, port, list = false) {
+  if (!PROVIDERS[provider]?.local) fail("NOT_LOCAL_PROVIDER");
+  const p = validateLocalPort(port) ?? PROVIDERS[provider].defaultPort;
+  return "http://127.0.0.1:" + p + (provider === "ollama" ? (list ? "/api/tags" : "/api/chat") : (list ? "/v1/models" : "/v1/chat/completions"));
+}
+function localModelName(provider, model) {
+  const name=validateModelName(model);
+  if(provider==="ollama" && name && /(?:^|[:/.-])cloud(?:$|[:/.-])/i.test(name)) fail("LOCAL_CLOUD_MODEL_BLOCKED");
+  return name;
+}
 /* ----------------------------- configuration ----------------------------- */
 
 function configFile(rootDir = ROOT) {
@@ -135,15 +160,19 @@ export function loadModelConfig(rootDir = ROOT) {
     const provider = Object.hasOwn(PROVIDERS, raw?.provider) ? raw.provider : null;
     let model = null;
     try { model = validateModelName(raw?.model); } catch { model = null; }
-    return { provider, model, lang: raw?.lang === "en" ? "en" : "pl" };
+    const localPorts={};
+    for(const id of ["ollama","local-openai"]) { try { const p=validateLocalPort(raw?.localPorts?.[id]); if(p!==null)localPorts[id]=p; } catch { /* invalid stored port: use default */ } }
+    return { provider, model, lang: raw?.lang === "en" ? "en" : "pl", ...(Object.keys(localPorts).length?{localPorts}:{}) };
   } catch {
     return { provider: null, model: null, lang: "pl" };
   }
 }
 
-export function saveModelConfig({ provider, model = null, lang } = {}, rootDir = ROOT) {
+export function saveModelConfig({ provider, model = null, lang, port } = {}, rootDir = ROOT) {
   validateProvider(provider);
-  const clean = { provider, model: validateModelName(model), lang: lang === "en" ? "en" : "pl", updatedAt: new Date().toISOString() };
+  const localPorts={...loadModelConfig(rootDir).localPorts};
+  if(port!==undefined){if(!PROVIDERS[provider].local)fail("NOT_LOCAL_PROVIDER");localPorts[provider]=validateLocalPort(port)??PROVIDERS[provider].defaultPort;}
+  const clean = { provider, model: PROVIDERS[provider].local?localModelName(provider,model):validateModelName(model), lang: lang === "en" ? "en" : "pl", updatedAt: new Date().toISOString(), ...(Object.keys(localPorts).length?{localPorts}:{}) };
   // Link-safe and atomic, like StateStore: a symlinked .cda or config.json is refused.
   writeStateFile(rootDir, configFile(rootDir), `${JSON.stringify(clean, null, 2)}\n`);
   return clean;
@@ -231,7 +260,7 @@ export function detectProviders({ env = process.env, execImpl = execFileSync, ro
       const cli = probeCli(spec.bin, execImpl);
       Object.assign(row, cli, { ready: cli.installed, login: spec.login, install: spec.install, setup: cli.installed ? `${spec.login}` : spec.install });
     } else if (spec.local) {
-      Object.assign(row, { ready: false, probed: false, note: "not probed (no network check); requires `ollama serve`", setup: `ollama serve && ollama pull ${spec.defaultModel}` });
+      Object.assign(row, { ready: false, probed: false, port: config.localPorts?.[id]??spec.defaultPort, note: "not probed; requires a running trusted local server", setup: id==="ollama"?"Start Ollama and install a local model.":"Start LM Studio, llama.cpp or a compatible local HTTP server." });
     } else {
       const { key, source } = apiKeyFor(id, env);
       Object.assign(row, { ready: Boolean(key), keySource: source, keyHint: key ? `${key.slice(0, 5)}…${key.slice(-3)}` : null, variable: spec.env, keyUrl: spec.keyUrl, setup: `export ${spec.env}=…   # or: node tools/cda.mjs connect --provider ${id} --key-stdin` });
@@ -369,10 +398,10 @@ function httpRequest(provider, model, system, messages, key) {
     };
   }
   // OpenAI-compatible chat completions: OpenRouter and OpenAI.
-  const headers = { "content-type": "application/json", authorization: `Bearer ${key}` };
+  const headers = { "content-type": "application/json", ...(key?{authorization: `Bearer ${key}`}:{}) };
   if (provider === "openrouter") Object.assign(headers, { "HTTP-Referer": REPO, "X-Title": "Cyber Defense Agent" });
   const body = { model, messages: [{ role: "system", content: system }, ...messages] };
-  if (provider === "openai") body.max_completion_tokens = 16000; else body.max_tokens = 16000;
+  if (provider === "openai") body.max_completion_tokens = 16000; else body.max_tokens = provider==="local-openai"?2048:16000;
   return {
     headers,
     body,
@@ -380,15 +409,16 @@ function httpRequest(provider, model, system, messages, key) {
   };
 }
 
-async function callHttp(provider, model, system, messages, { env, fetchImpl, timeoutMs }) {
+async function callHttp(provider, model, system, messages, { env, fetchImpl, timeoutMs, rootDir }) {
   const spec = PROVIDERS[provider];
-  if (!ALLOWED_URLS.has(spec.url)) fail("HOST_NOT_ALLOWED");
+  const url=spec.local?localUrl(provider,localPort(provider,rootDir)):spec.url;
+  if (!spec.local&&!ALLOWED_URLS.has(url)) fail("HOST_NOT_ALLOWED");
   const { key } = apiKeyFor(provider, env);
   if (spec.env && !key) fail("API_KEY_MISSING", spec.env);
   const req = httpRequest(provider, model, system, messages, key);
   let response;
   try {
-    response = await fetchImpl(spec.url, { method: "POST", headers: req.headers, body: JSON.stringify(req.body), redirect: "error", signal: AbortSignal.timeout(timeoutMs) });
+    response = await fetchImpl(url, { method: "POST", headers: req.headers, body: JSON.stringify(req.body), redirect: "error", signal: AbortSignal.timeout(timeoutMs) });
   } catch (error) {
     if (error instanceof ProviderError) throw error;
     fail(spec.local ? "LOCAL_MODEL_UNREACHABLE" : "PROVIDER_UNREACHABLE", error?.name === "TimeoutError" ? "timeout" : "");
@@ -405,6 +435,25 @@ async function callHttp(provider, model, system, messages, { env, fetchImpl, tim
   return req.parse(json);
 }
 
+/** Explicit operator action: GET model metadata only, never a prompt. */
+export async function discoverLocalModels({provider,port,consent,fetchImpl=globalThis.fetch,rootDir=ROOT}={}){
+  if(consent!==true)fail("CONSENT_REQUIRED");
+  validateProvider(provider);
+  const url=localUrl(provider,port??localPort(provider,rootDir));
+  let response;
+  try{response=await fetchImpl(localUrl(provider,port??localPort(provider,rootDir),true),{method:"GET",redirect:"error",signal:AbortSignal.timeout(8000)});}catch{fail("LOCAL_MODEL_UNREACHABLE");}
+  if(!response.ok){await response.body?.cancel().catch(()=>{});fail("LOCAL_MODEL_UNREACHABLE");}
+  let data;
+  try{data=JSON.parse(await readBounded(response));}catch(error){if(error instanceof ProviderError)throw error;fail("INVALID_PROVIDER_RESPONSE");}
+  const rows=provider==="ollama"?data?.models:data?.data;
+  if(!Array.isArray(rows))fail("INVALID_PROVIDER_RESPONSE");
+  const models=[];
+  for(const row of rows.slice(0,500)){
+    if(provider==="ollama"&&(row?.remote_host||row?.remote_model))continue;
+    try{const id=localModelName(provider,provider==="ollama"?row?.name??row?.model:row?.id);if(id&&!models.includes(id))models.push(id);}catch{/* invalid or cloud identifier */}
+  }
+  return {provider,port:Number(new URL(url).port),models:models.slice(0,100),truncated:rows.length>100};
+}
 function flatten(system, messages) {
   const convo = messages.map((m) => `${m.role === "assistant" ? "ASSISTANT" : "USER"}:\n${m.content}`).join("\n\n");
   return `${system}\n\n${convo}\n\nASSISTANT:`;
@@ -499,7 +548,8 @@ export async function callModel({
   if (consent !== true) fail("CONSENT_REQUIRED");
   validateProvider(provider);
   const spec = PROVIDERS[provider];
-  const chosen = validateModelName(model) || spec.defaultModel;
+  const chosen = (spec.local?localModelName(provider,model):validateModelName(model)) || spec.defaultModel;
+  if(spec.local&&!chosen)fail("LOCAL_MODEL_REQUIRED");
   if (!Array.isArray(messages) || !messages.length || messages.length > 40) fail("INVALID_MESSAGES");
   const clean = messages.map((m) => ({ role: m.role === "assistant" ? "assistant" : "user", content: String(m.content ?? "") }));
   const size = clean.reduce((n, m) => n + m.content.length, String(system).length);
@@ -507,7 +557,7 @@ export async function callModel({
   const started = Date.now();
   const result = spec.kind === "cli"
     ? await callCli(provider, chosen, system, clean, { spawnImpl, execImpl, timeoutMs })
-    : await callHttp(provider, chosen, system, clean, { env, fetchImpl, timeoutMs });
+    : await callHttp(provider, chosen, system, clean, { env, fetchImpl, timeoutMs, rootDir });
   const text = String(result.text || "").trim();
   if (!text) fail("EMPTY_MODEL_RESPONSE");
   return {
