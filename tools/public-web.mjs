@@ -7,6 +7,7 @@ import http from "node:http";
 import https from "node:https";
 import dns from "node:dns/promises";
 import { Readable } from "node:stream";
+import { deny } from "./scope.mjs";
 
 const blocked4=new net.BlockList();
 for(const [ip,bits] of [["0.0.0.0",8],["10.0.0.0",8],["100.64.0.0",10],["127.0.0.0",8],["169.254.0.0",16],["172.16.0.0",12],["192.0.0.0",24],["192.0.2.0",24],["192.88.99.0",24],["192.168.0.0",16],["198.18.0.0",15],["198.51.100.0",24],["203.0.113.0",24],["224.0.0.0",3],["168.63.129.16",32]])blocked4.addSubnet(ip,bits,"ipv4");
@@ -23,8 +24,8 @@ export function isPublicAddress(address){
 }
 export function assertPublicHost(value){
  const host=hostnameOf(value);
- if(!host||(!net.isIP(host)&&(!host.includes(".")||/(?:^|\.)(?:localhost|local|internal|lan|home|corp|onion|invalid|home\.arpa)$/.test(host))))throw new Error("WEB_PRIVATE_TARGET_BLOCKED");
- if(net.isIP(host)&&!isPublicAddress(host))throw new Error("WEB_PRIVATE_TARGET_BLOCKED");
+ if(!host||(!net.isIP(host)&&(!host.includes(".")||/(?:^|\.)(?:localhost|local|internal|lan|home|corp|onion|invalid|home\.arpa)$/.test(host))))deny("WEB_PRIVATE_TARGET_BLOCKED");
+ if(net.isIP(host)&&!isPublicAddress(host))deny("WEB_PRIVATE_TARGET_BLOCKED");
  return host;
 }
 export async function resolvePublicHost(host,{lookup=dns.lookup}={}){
@@ -33,7 +34,7 @@ export async function resolvePublicHost(host,{lookup=dns.lookup}={}){
  let timer;
  try{
   const records=await Promise.race([lookup(host,{all:true,verbatim:true}),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("WEB_DNS_TIMEOUT")),5000);timer.unref?.();})]);
-  if(!Array.isArray(records)||!records.length||records.some(r=>!isPublicAddress(r.address)||net.isIP(r.address)!==r.family))throw new Error("WEB_PRIVATE_TARGET_BLOCKED");
+  if(!Array.isArray(records)||!records.length||records.some(r=>!isPublicAddress(r.address)||net.isIP(r.address)!==r.family))deny("WEB_PRIVATE_TARGET_BLOCKED");
   return records[0];
  }finally{clearTimeout(timer);}
 }
@@ -45,8 +46,8 @@ export function pinnedLookup(record){
 }
 export function assertWebRedirect(start,next){
  assertPublicHost(next.hostname);
- if(next.username||next.password||!["http:","https:"].includes(next.protocol)||hostnameOf(start.hostname)!==hostnameOf(next.hostname)||start.port!==next.port)throw new Error("WEB_REDIRECT_OUTSIDE_SCOPE");
- if(start.protocol==="https:"&&next.protocol==="http:")throw new Error("WEB_REDIRECT_OUTSIDE_SCOPE");
+ if(next.username||next.password||!["http:","https:"].includes(next.protocol)||hostnameOf(start.hostname)!==hostnameOf(next.hostname)||start.port!==next.port)deny("WEB_REDIRECT_OUTSIDE_SCOPE");
+ if(start.protocol==="https:"&&next.protocol==="http:")deny("WEB_REDIRECT_OUTSIDE_SCOPE");
 }
 export async function publicWebFetch(value,{headers={},signal}={}){
  const url=new URL(value);
