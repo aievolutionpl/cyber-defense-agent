@@ -68,8 +68,8 @@
     };
     return map[code] || t('Nie udało się wykonać działania. Sprawdź połączenie z panelem i spróbuj ponownie.', 'The action could not be completed. Check the panel connection and try again.');
   };
-  async function request(url, data) {
-    const response = await fetch(url, data === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CDA-Token': token }, body: JSON.stringify(data) });
+  async function request(url, data, signal) {
+    const response = await fetch(url, data === undefined ? { signal } : { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CDA-Token': token }, body: JSON.stringify(data) });
     const body = await response.json();
     if (!response.ok || body.ok === false) throw new Error(body.error || body.session?.error || 'ACTION_FAILED');
     return body;
@@ -145,7 +145,7 @@
     try {
       const data = await request('/api/workflows/start', { workflow: state.workflow, planAdvisories: state.workflow === 'pc', projectId: state.projectId, target, files, consent: $('consent-check').checked, lang });
       state.activeRunId = data.run.runId; sessionStorage.setItem('cda-active-run', data.run.runId); state.runs.unshift(data.run); openRun(data.run);
-      $('active-run-box').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      $('active-run-box').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
       await loadStatus();
     } catch (error) { $('form-error').textContent = errorName(error); $('form-error').hidden = false; }
     finally { state.busy = false; updateStartButton(); }
@@ -165,35 +165,122 @@
     animated.add(runId);
     try { const runtime = await import('/assets/vendor/ui-generation.js'); await document.fonts.ready; if (!card.isConnected || !card.getClientRects().length) return; generation?.cancel(); generation = runtime.generate(card, { mode: 'skeleton', variant: 'ui' }); } catch { /* The finished result stays usable when optional animation is unavailable. */ }
   }
+  function reviewAdvice(summary) {
+    const counts = summary?.counts;
+    const advice = [];
+    if (summary?.verdict === 'incomplete') {
+      advice.push(t('Niepełny zakres. Sprawdź w raporcie, które obszary pominięto.', 'Incomplete coverage. Check which areas were skipped in the report.'));
+    }
+    const levels = ['P0', 'P1', 'P2', 'P3'];
+    const first = levels.find(key => Number.isInteger(counts?.[key]) && counts[key] > 0);
+    if (first) {
+      advice.push(t('Zacznij od ', 'Start with ') + first + ' (' + counts[first] + '). ' +
+        t('Zweryfikuj dowody i powtórz sprawdzenie po poprawce.', 'Verify the evidence and repeat the review after remediation.'));
+    }
+    if (!levels.every(key => Number.isInteger(counts?.[key]) && counts[key] >= 0)) {
+      advice.push(t('Brak pełnych danych o priorytetach.', 'Priority counts are incomplete.'));
+    }
+    return advice;
+  }
+
+  function scanSnapshot(run, offline, now) {
+    const steps = run.steps || [];
+    const done = steps.filter(step => step.status === 'completed').length;
+    const live = run.status === 'running' && !offline;
+    const current = live && steps.find(step => step.status === 'running');
+    const start = Date.parse(current?.startedAt);
+    const seconds = Number.isFinite(start) ? Math.max(0, Math.floor((now - start) / 1000)) : null;
+    return { done, total: steps.length, live, current, seconds };
+  }
+
+  function scanClock(seconds) {
+    return [Math.floor(seconds / 60), seconds % 60].map(n => String(n).padStart(2, '0')).join(':');
+  }
+
+  function scanMonitor(run) {
+    const { done, total, live, current, seconds } = scanSnapshot(run, state.offline, Date.now());
+    const panel = node('div', undefined, 'scan-monitor' + (live ? ' is-live' : ''));
+    const dial = node('div', undefined, 'scan-dial');
+    dial.setAttribute('aria-hidden', 'true');
+    const info = node('div', undefined, 'scan-info');
+    const label = state.offline ? t('Ostatni znany stan', 'Last known status')
+      : current ? stepName(current) : live ? t('Przygotowanie kroku', 'Preparing step') : statusName(run.status);
+    const title = node('strong', label);
+    title.setAttribute('role', 'status');
+    info.append(title);
+    if (total) {
+      const meter = node('progress');
+      meter.max = total;
+      meter.value = done;
+      meter.setAttribute('aria-label', t('Ukończone kroki', 'Completed steps'));
+      info.append(meter);
+    }
+    const meta = node('div', undefined, 'scan-meta');
+    meta.append(node('span', total ? t('Ukończono ', 'Completed ') + done + ' / ' + total : t('Brak listy kroków', 'No steps available')));
+    if (seconds !== null) {
+      const clock = node('span', scanClock(seconds));
+      clock.id = 'scan-clock';
+      clock.setAttribute('role', 'timer');
+      clock.setAttribute('aria-label', t('Czas kroku', 'Step time'));
+      meta.append(clock);
+    }
+    info.append(meta);
+    panel.append(dial, info);
+    return panel;
+  }
+
   function renderActiveRun() {
     const id = state.view === 'terminal' ? conversationContext().reviewId : state.activeRunId;
     const run = state.runs.find(item => item.runId === id) || (retainedRun?.runId === id ? retainedRun : null);
     if (!run) { $('active-run-box').hidden = true; signatures.active = null; return; }
-    const signature = JSON.stringify(run); if (signatures.active === signature) return; signatures.active = signature;
+    const signature = JSON.stringify([run, state.offline]);
+    if (signatures.active === signature) {
+      const clock = $('scan-clock');
+      if (clock) clock.textContent = scanClock(scanSnapshot(run, state.offline, Date.now()).seconds);
+      return;
+    }
+    signatures.active = signature;
     generation?.cancel();
     const box = $('active-run-box'); box.hidden = false; box.replaceChildren();
-    const header = node('div', undefined, 'result-header'); const heading = node('div'); const title = node('h2', t('Twoje sprawdzenie', 'Your review')); title.id = 'result-title'; heading.append(title, node('span', workflowName(run.workflow) + ' · ' + date(run.createdAt), 'quiet')); header.append(heading, node('span', statusName(run.status), 'status ' + run.status)); box.append(header);
+    const header = node('div', undefined, 'result-header'); const heading = node('div'); const title = node('h2', t('Twoje sprawdzenie', 'Your review')); title.id = 'result-title'; heading.append(title, node('span', workflowName(run.workflow) + ' · ' + date(run.createdAt), 'quiet')); header.append(heading, node('span', state.offline ? t('Brak połączenia', 'Offline') : statusName(run.status), 'status ' + (state.offline ? 'offline' : run.status))); box.append(header);
     const card = node('div', undefined, 'result-card'); const completed = run.status === 'completed';
-    card.append(node('h3', completed ? t('Raport jest gotowy.', 'Your report is ready.') : run.status === 'awaiting_approval' ? t('Następny krok należy do Ciebie.', 'The next step is yours.') : run.status === 'running' ? t('Sprawdzamy wybrany zakres.', 'Reviewing the selected scope.') : t('Zatrzymaliśmy się na tym kroku.', 'We stopped at this step.')));
+    card.append(node('h3', completed ? (reportNames(run).length ? t('Raport jest gotowy.', 'Your report is ready.') : t('Sprawdzenie zakończone.', 'Review complete.')) : state.offline ? t('Brak połączenia z panelem.', 'Panel disconnected.') : run.status === 'awaiting_approval' ? t('Następny krok należy do Ciebie.', 'The next step is yours.') : run.status === 'running' ? t('Sprawdzamy wybrany zakres.', 'Reviewing the selected scope.') : t('Zatrzymaliśmy się na tym kroku.', 'We stopped at this step.')));
+    card.append(scanMonitor(run));
+    if (state.offline) {
+      card.append(node('p', t('Dane mogą być nieaktualne. Automatycznie ponawiamy połączenie.', 'Data may be stale. Reconnecting automatically.')));
+      card.append(button(t('Odśwież teraz', 'Refresh now'), loadStatus));
+    }
     if (completed) {
       card.append(button(t('Omów wynik z agentem', 'Discuss this review'), () => startConversation(run.projectId || '', run.runId)));
-      card.append(node('p', run.workflow === 'demo' ? t('To przykład: wykryliśmy starą wersję biblioteki, a potem potwierdziliśmy poprawkę. Twoje pliki pozostały bez zmian.', 'This is a sample: an outdated library was detected and the fix was verified. Your own files were not changed.') : t('Otwórz raport, żeby zobaczyć ustalenia, zakres sprawdzenia i zalecane działania.', 'Open the report to see findings, coverage and recommended actions.')));
-      if (run.workflow !== 'demo' && run.findingsSummary?.counts) { const metrics = node('div', undefined, 'result-metrics'); const counts = run.findingsSummary.counts; for (const [value, label] of [[(counts.P0 || 0) + (counts.P1 || 0), t('Pilne ustalenia', 'High priority')], [(counts.P2 || 0) + (counts.P3 || 0), t('Pozostałe ustalenia', 'Other findings')]]) { const metric = node('div'); metric.append(node('strong', String(value)), node('span', label)); metrics.append(metric); } card.append(metrics); }
+      card.append(node('p', run.workflow === 'demo' ? t('To przykład: wykryliśmy starą wersję biblioteki, a potem potwierdziliśmy poprawkę. Twoje pliki pozostały bez zmian.', 'This is a sample: an outdated library was detected and the fix was verified. Your own files were not changed.') : !reportNames(run).length ? t('Poniżej znajdziesz przebieg kontroli.', 'Review the steps below.') : t('Otwórz raport, żeby zobaczyć ustalenia, zakres sprawdzenia i zalecane działania.', 'Open the report to see findings, coverage and recommended actions.')));
+      if (run.workflow !== 'demo') {
+        for (const tip of reviewAdvice(run.findingsSummary)) card.append(node('p', tip, 'review-advice'));
+      }
+      if (run.workflow !== 'demo' && ['P0','P1','P2','P3'].every(key => Number.isInteger(run.findingsSummary?.counts?.[key]) && run.findingsSummary.counts[key] >= 0)) { const metrics = node('div', undefined, 'result-metrics'); const counts = run.findingsSummary.counts; for (const [value, label] of [[(counts.P0 || 0) + (counts.P1 || 0), t('Pilne ustalenia', 'High priority')], [(counts.P2 || 0) + (counts.P3 || 0), t('Pozostałe ustalenia', 'Other findings')]]) { const metric = node('div'); metric.append(node('strong', String(value)), node('span', label)); metrics.append(metric); } card.append(metrics); }
       for (const name of reportNames(run)) card.append(reportActions(name, name.includes('after-report') ? t('Raport po poprawce', 'Report after the fix') : run.workflow === 'demo' ? t('Raport przed poprawką', 'Report before the fix') : t('Otwórz raport', 'Open report')));
       if (!reportNames(run).length) card.append(node('p', t('Nie ma jeszcze raportu do pobrania. Sprawdź szczegóły poniżej.', 'No downloadable report is available yet. Check the details below.')));
       card.append(node('p', t('Brak ustaleń nie jest gwarancją bezpieczeństwa. Raport pokazuje też obszary niesprawdzone.', 'No findings is not a guarantee of security. The report also lists unchecked areas.'), 'quiet'));
     }
     const steps = node('ol', undefined, 'progress-list');
-    for (const step of run.steps || []) { const row = node('li', undefined, step.status); row.append(node('span', step.status === 'completed' ? '✓' : step.status === 'running' ? '•' : '−', 'step-symbol'), node('span', stepName(step), 'step-copy'), node('span', statusName(step.status), 'step-label')); steps.append(row); }
-    if (!completed) card.append(steps);
-    if (run.pendingApproval) {
+    for (const step of run.steps || []) { const row = node('li', undefined, step.status); row.append(node('span', step.status === 'completed' ? '✓' : step.status === 'running' ? '•' : '−', 'step-symbol'), node('span', stepName(step), 'step-copy'), node('span', statusName(step.status), 'step-label')); const ms = Date.parse(step.finishedAt) - Date.parse(step.startedAt);
+      if (Number.isFinite(ms) && ms >= 0 && step.status !== 'running') {
+        row.lastChild.append(' · ' + (ms < 1000 ? '<1 s' : scanClock(Math.floor(ms / 1000))));
+      }
+      steps.append(row); }
+    if (!completed || !reportNames(run).length) card.append(steps);
+    else {
+      const timeline = node('details', undefined, 'scan-timeline');
+      timeline.append(node('summary', t('Przebieg sprawdzenia', 'Review timeline')), steps);
+      card.append(timeline);
+    }
+    if (!state.offline && run.pendingApproval) {
       const approval = run.pendingApproval; const area = node('div', undefined, 'approval');
       area.append(node('p', approval.kind === 'scope' ? t('Zatwierdź odczyt dokładnie tych plików:', 'Approve reading exactly these files:') : t('Czy możemy wysłać nazwy, wersje i ekosystemy pakietów do OSV.dev oraz pobrać publiczną listę CISA KEV?', 'May we send package names, versions and ecosystems to OSV.dev and download the public CISA KEV list?')));
       if (approval.kind === 'scope') area.append(node('pre', approval.root + '\n' + approval.files.join('\n')));
       area.append(button(t('Zatwierdź ten krok', 'Approve this step'), () => runAction('approve', run, { approvalToken: approval.token }), 'primary')); card.append(area);
     }
-    if (['failed', 'cancelled'].includes(run.status)) { card.append(node('p', run.error ? errorName(run.error) : t('Możesz kontynuować od przerwanego kroku.', 'You can continue from the interrupted step.'))); card.append(button(t('Spróbuj ponownie', 'Try again'), () => runAction('resume', run), 'primary')); }
-    if (['running', 'awaiting_approval'].includes(run.status)) card.append(button(t('Zatrzymaj sprawdzenie', 'Stop review'), () => runAction('cancel', run), 'secondary'));
+    if (!state.offline && ['failed', 'cancelled'].includes(run.status)) { card.append(node('p', run.error ? errorName(run.error) : t('Możesz kontynuować od przerwanego kroku.', 'You can continue from the interrupted step.'))); card.append(button(t('Spróbuj ponownie', 'Try again'), () => runAction('resume', run), 'primary')); }
+    if (!state.offline && ['running', 'awaiting_approval'].includes(run.status)) card.append(button(t('Zatrzymaj sprawdzenie', 'Stop review'), () => runAction('cancel', run), 'secondary'));
     box.append(card, technical(run)); if (completed) reveal(card, run.runId);
     document.querySelectorAll('.journey li').forEach((el, i) => el.classList.toggle('current', i === (completed ? 2 : 1)));
   }
@@ -300,9 +387,9 @@
     return statusFlight;
   }
   async function readStatus() {
-    try { const data = await request('/api/workspace-status?session=' + encodeURIComponent(chatSessionId || '')); Object.assign(state, { projects: data.projects || [], runs: data.runs || [], reports: data.reports || [], agents: data.agents || {}, sessions: data.sessions || [], offline: false }); $('connection').textContent = t('Połączono lokalnie', 'Connected locally'); $('connection').classList.remove('offline');
+    try { const data = await request('/api/workspace-status?session=' + encodeURIComponent(chatSessionId || ''), undefined, AbortSignal.timeout(12000)); Object.assign(state, { projects: data.projects || [], runs: data.runs || [], reports: data.reports || [], agents: data.agents || {}, sessions: data.sessions || [], offline: false }); $('connection').textContent = t('Połączono lokalnie', 'Connected locally'); $('connection').classList.remove('offline');
       renderProjects(); renderActiveRun(); renderReports(); renderOverview(); renderSessions(); updateAgentState(); renderChat();
-    } catch { state.offline = true; $('connection').textContent = t('Brak połączenia · ponawiamy', 'Disconnected · retrying'); $('connection').classList.add('offline'); }
+    } catch { state.offline = true; $('connection').textContent = t('Brak połączenia · ponawiamy', 'Disconnected · retrying'); $('connection').classList.add('offline'); renderActiveRun(); }
     finally {
       updateStartButton();
       renderChat();

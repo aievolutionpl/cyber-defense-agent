@@ -348,3 +348,9 @@ The reference was the static export served by GitHub Pages from `codex/node-v01-
 - Checked the local Polish and English overview in Chromium at 320, 390, 768 and 1440 pixels. The displayed total matched the four priority counts. All four counts remain available when the shortlist omits repeated recommendations.
 - Checked priority filtering, keyboard navigation to a finding, the coverage disclosure and the reduced-motion version. On a completed review the first recommendation opened by default; another recommendation opened with Enter and stayed open through refresh.
 - Tested absent reports, a clear scope and incomplete coverage with synthetic status data. Each produced distinct text in both languages. The repository checks, offline demo and static-site browser acceptance passed.
+
+## Local review monitor (2026-12-11)
+
+- Node 26.12.1 on Windows. The panel script passed node --check. All seven tests in tests/scan-monitor.test.mjs passed using synthetic states and a minimal DOM stub.
+- Covered elapsed time, step counts, paused and terminal states, disconnected presentation, priority order and missing counts. No live inventory, website or model requests.
+- Headless Chrome exited before rendering. Visual PL/EN checks at 320/390/768/1440, keyboard, reduced motion, clipboard and policy links remain unverified for this change. Full repository checks and the offline demo were not run locally.
