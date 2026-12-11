@@ -47,20 +47,20 @@ export function Landing({ locale }: { locale: Locale }) {
               data-agent-label={pl ? "Budowanie systemu obrony" : "Building your defense"}
             >
               <div className="eyebrow hero-eyebrow">
-                {pl ? "LOKALNY PRZEGLĄD BEZPIECZEŃSTWA" : "LOCAL SECURITY REVIEW"}
+                {pl ? "AI SECURITY · LOKALNIE · OPEN SOURCE" : "AI SECURITY · LOCAL FIRST · OPEN SOURCE"}
               </div>
               <h1 id="hero-title">
-                {pl ? "Co naprawić" : "What should you"}<br />
-                <span>{pl ? "najpierw?" : "fix first?"}</span>
+                {pl ? "Zobacz zagrożenia." : "See your risks."}<br />
+                <span>{pl ? "Działaj z dowodami." : "Act on evidence."}</span>
               </h1>
               <p className="hero-description">
                 {pl
-                  ? "Cyber Defense Agent pomaga sprawdzić bezpieczeństwo Twojego projektu. Wybierasz zakres, a w raporcie dostajesz dowody, priorytety i sposób sprawdzenia poprawek."
-                  : "Review your project’s security with Cyber Defense Agent. Choose what to check, then use the report to see the evidence, prioritise fixes and verify the changes."}
+                  ? "Sprawdź kod, komputer i własną stronę w jednym lokalnym narzędziu. Zobacz konkretne ustalenia, priorytety i plan naprawy. Podłącz agenta AI, jeśli potrzebujesz wyjaśnienia."
+                  : "Review your code, computer and authorised website in one local toolkit. See findings, priorities and a repair plan. Connect an AI agent when you need an explanation."}
               </p>
               <div className="hero-ctas">
-                <a href={samplePdf(locale)} className="button button-primary">{pl ? "Otwórz raport PDF" : "Open sample PDF"}<ArrowUpRight size={17} /></a>
-                <a href="#install" className="button button-secondary">{pl ? "Uruchom lokalnie" : "Run it locally"}<ArrowRight size={16} /></a>
+                <a href="#install" className="button button-primary">{pl ? "Uruchom lokalnie" : "Run it locally"}<ArrowRight size={16} /></a>
+                <a href={samplePdf(locale)} className="button button-secondary">{pl ? "Przykładowy raport PDF" : "Sample PDF report"}<ArrowUpRight size={17} /></a>
               </div>
               <a href="#agents" className="hero-host-link">{pl ? "Z jakim agentem mogę pracować?" : "Which AI agents can I use?"}<ChevronDown size={15} aria-hidden="true" /></a>
             </div>
@@ -70,6 +70,24 @@ export function Landing({ locale }: { locale: Locale }) {
           </div>
         </section>
 
+        <section className="defense-intro section-shell" aria-labelledby="defense-intro-title">
+          <div className="defense-intro-copy">
+            <span className="eyebrow">CYBER DEFENSE / WORKFLOW</span>
+            <h2 id="defense-intro-title">{pl ? "Od zakresu do zweryfikowanej poprawki." : "From scope to a verified fix."}</h2>
+            <p>{pl ? "Zacznij bez konta i bez klucza API. Obejrzyj demo, a następnie wybierz własny zakres. AI pomaga zrozumieć wyniki, ale nie otrzymuje prawa do samodzielnej naprawy." : "Start without an account or API key. Explore the demo, then choose your own scope. AI helps explain results but is not authorised to make repairs on its own."}</p>
+            <ol className="defense-steps">
+              {(pl ? ["Wybierz audyt", "Zatwierdź dostęp", "Przejrzyj dowody", "Wykonaj retest"] : ["Choose a review", "Approve access", "Review evidence", "Run a retest"]).map((step, index) => <li key={step}><span>{String(index + 1).padStart(2, "0")}</span>{step}</li>)}
+            </ol>
+            <a className="subtle-link" href="#install">{pl ? "Przejdź do pierwszego uruchomienia" : "Start your first review"}<ArrowRight size={15}/></a>
+          </div>
+          <div className="defense-visual">
+            {/* Local vector illustration, not a screenshot or live telemetry. */}
+            <svg role="img" aria-label={pl ? "Schemat modułów Cyber Defense: komputer, kod, WWW i raport" : "Cyber Defense modules: endpoint, code, web and report"} viewBox="0 0 960 540">
+              <image href={asset("/cyber-defense-evidence.svg")} width="960" height="540" />
+            </svg>
+            <p className="fine-print">{pl ? "Ilustracja przepływu, nie dane na żywo. Monitoring ciągły jest w roadmapie." : "Workflow illustration, not live telemetry. Continuous monitoring is on the roadmap."}</p>
+          </div>
+        </section>
         <HostWorkflows locale={locale} />
         <Missions locale={locale} />
         <ScanTheater locale={locale} />
