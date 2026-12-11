@@ -8,6 +8,9 @@ import {
   briefPrompt,
   renderExplanation,
   validateProvider,
+  validateModelName,
+  storeApiKey,
+  PROVIDERS,
 } from "./providers.mjs";
 import { buildOverview, chatWithModel, readStoredReports } from "./panel-api.mjs";
 import { runDoctor } from "./doctor.mjs";
@@ -214,7 +217,7 @@ export async function exportReportPdf(params, { rootDir = ROOT, pdfCreator = cre
   return job;
 }
 
-const PANEL_ASSETS = new Set(["command-center.css", "command-center.js", "glass.css", "panel.css", "panel.js", "projects.js", "globe.js", "vendor/ui-generation.js", "vendor/text-image-generation.js", "vendor/ui-generation.css", "vendor/text-image-generation.css"]);
+const PANEL_ASSETS = new Set(["setup.css", "setup.js", "command-center.css", "command-center.js", "glass.css", "panel.css", "panel.js", "projects.js", "globe.js", "vendor/ui-generation.js", "vendor/text-image-generation.js", "vendor/ui-generation.css", "vendor/text-image-generation.css"]);
 
 export async function explainReportsWithModel(payload = {}, { rootDir = ROOT, call = callModel } = {}) {
   if (payload.consent !== true) throw Object.assign(new Error("CONSENT_REQUIRED"), { code: "CONSENT_REQUIRED" });
@@ -286,6 +289,20 @@ export async function startMiniUi({ port = 3109, lang = "pl", openBrowser = true
         const file = resolveContainedPath(ROOT, "tools", "workspace-panel", asset);
         res.writeHead(200, { "Content-Type": asset.endsWith(".css") ? "text/css; charset=utf-8" : "text/javascript; charset=utf-8" });
         res.end(fs.readFileSync(file));
+        return;
+      }
+      if (req.method === "GET" && url.pathname === "/setup") {
+        const language = (url.searchParams.get("lang") ?? lang) === "en" ? "en" : "pl";
+        const file = resolveContainedPath(ROOT, "tools", "workspace-panel", "setup.html");
+        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", ...secure });
+        res.end(fs.readFileSync(file, "utf8").replaceAll("__CDA_LANG__", language).replace("__CDA_TOKEN__", token));
+        return;
+      }
+      if (req.method === "GET" && url.pathname === "/api/setup/providers") {
+        verifyLocalRequest(req, actualPort, { token, requireToken: true });
+        const status = detectProviders({ rootDir });
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", ...secure });
+        res.end(JSON.stringify({ config: status.config, providers: status.providers.map(({id,kind,label,labelPl,defaultModel,installed,ready,local,login,install,keyUrl,variable}) => ({id,kind,label,labelPl,defaultModel,installed,ready,local,login,install,keyUrl,variable})) }));
         return;
       }
       if (req.method === "GET" && url.pathname === "/command-center") {
@@ -551,6 +568,18 @@ export async function startMiniUi({ port = 3109, lang = "pl", openBrowser = true
           const run = await approveGuidedAudit(payload.runId, { rootDir, approvalToken: payload.approvalToken });
           res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
           res.end(JSON.stringify({ ok: true, run }));
+          return;
+        }
+        if (url.pathname === "/api/setup/save") {
+          const provider = validateProvider(payload.provider);
+          const model = validateModelName(payload.model);
+          if (payload.key !== undefined && payload.key !== "") {
+            if (payload.storeKey !== true || typeof payload.key !== "string" || !PROVIDERS[provider].env) throw new Error("CONSENT_REQUIRED");
+            storeApiKey(provider, payload.key);
+          }
+          const config = saveModelConfig({ provider, model, lang: payload.lang }, rootDir);
+          res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", ...secure });
+          res.end(JSON.stringify({ ok: true, config }));
           return;
         }
         if (url.pathname === "/api/model/config") {
