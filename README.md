@@ -50,7 +50,7 @@ node tools/cda.mjs ui --lang pl
 4. Wybierz komputer, kod lub autoryzowaną stronę. Każda operacja wymaga odpowiedniej zgody.
 5. Opcjonalnie podłącz AI w istniejącym panelu, aby omówić wyniki.
 
-Panel Next korzysta wyłącznie z zapisanych raportów. Oznaczone demo jest domyślnie ukryte, a inne raporty nie mają automatycznie potwierdzonego pochodzenia. Nie jest to aktywny monitoring ani system automatycznej instalacji aktualizacji.
+Panel Next korzysta wyłącznie z zapisanych raportów. Oznaczone demo jest domyślnie ukryte, a inne raporty nie mają automatycznie potwierdzonego pochodzenia. Opcjonalny Threat Radar pobiera publiczny katalog CISA KEV co godzinę, tylko po zgodzie i podczas działania lokalnego serwera. Dopasowuje zapisane CVE, nie monitoruje aktywności urządzeń i nie instaluje aktualizacji.
 
 **English:** Run `node tools/cda.mjs ui --lang en`, open Command Center Next, select Get started and choose Demo. No AI account is required. See the [getting started guide](docs/GETTING_STARTED.md) and [implementation roadmap](docs/COMMAND_CENTER_NEXT.md).
 
