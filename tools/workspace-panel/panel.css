@@ -116,3 +116,71 @@ body { background-image: radial-gradient(ellipse at 72% 8%, #17303855, transpare
 
 .agent-context summary { cursor: pointer; font-weight: 650; color: #e3eef3; }
 .agent-context[open] summary { margin-bottom: 12px; }
+
+/* Only the decorative sweep moves. The meter counts recorded completions. */
+.scan-monitor {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr);
+  align-items: center;
+  gap: clamp(12px, 3vw, 26px);
+  margin: 18px 0 24px;
+  padding: clamp(12px, 2vw, 22px);
+  color: #e6f8f7;
+  border: 1px solid #38535b;
+  border-radius: 16px;
+  background: radial-gradient(ellipse at left, #14353e, #0b1823 72%);
+}
+.scan-dial {
+  width: clamp(64px, 10vw, 112px);
+  aspect-ratio: 1;
+  position: relative;
+  border-radius: 50%;
+  border: 1px solid #609e9f;
+  background: radial-gradient(circle, #a4ffed 3%, transparent 4%),
+    repeating-radial-gradient(circle, transparent 0 21%, #80dfcd42 22% 23%, transparent 24%),
+    linear-gradient(90deg, transparent 49%, #81caca40 50%, transparent 51%),
+    linear-gradient(transparent 49%, #81caca40 50%, transparent 51%);
+  box-shadow: inset 0 0 18px #67ffe624;
+}
+.is-live .scan-dial::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: conic-gradient(transparent 68%, #50e5cb66 98%, #b5fff2 99.8%, transparent);
+  animation: scan-sweep 2.6s linear infinite;
+}
+@keyframes scan-sweep { to { transform: rotate(1turn); } }
+.scan-info { min-width: 0; overflow-wrap: anywhere; }
+.scan-info strong { font-size: clamp(15px, 1.5vw, 20px); }
+.scan-info progress {
+  display: block; width: 100%; height: 7px; margin: 13px 0 9px;
+  border: 0; border-radius: 6px; background: #304554; overflow: hidden;
+  accent-color: #89e7d8;
+}
+.scan-info progress::-webkit-progress-bar { background: #304554; }
+.scan-info progress::-webkit-progress-value { background: linear-gradient(90deg,#4ca4c3,#89e7d8); }
+.scan-info progress::-moz-progress-bar { background: #89e7d8; }
+.scan-meta {
+  display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+  font-size: 13px; color: #b7d6de; font-variant-numeric: tabular-nums;
+}
+#scan-clock { color: #9cf9e7; font-weight: 700; }
+.scan-timeline { margin-top: 16px; }
+.scan-timeline summary { cursor: pointer; padding: 10px 0; }
+.progress-list .step-label { font-variant-numeric: tabular-nums; }
+@media (max-width: 480px) {
+  .scan-monitor { grid-template-columns: minmax(0,1fr); }
+  .scan-dial { justify-self: center; }
+  .progress-list li { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 4px 10px; }
+  .progress-list .step-label { grid-column: 2; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .is-live .scan-dial::before { animation: none; }
+}
+.result-card > .review-advice {
+  border-inline-start: 3px solid #efbd70;
+  padding: 8px 14px;
+  color: #ffe5ba;
+  background: #edb1620d;
+}
