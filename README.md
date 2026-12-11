@@ -173,3 +173,7 @@ Projekt rozwijany przez **AI Evolution Polska**. Licencja [MIT](LICENSE). Inform
 ## English documentation
 
 Read the complete [English README](README.en.md).
+
+## Rdzeń bezpieczeństwa
+
+Wspólny runner wbudowanych modułów, wersjonowana paczka reguł, lokalny dziennik uruchomień i ograniczona historia ustaleń kodu. Audyt web jest ograniczony do publicznych adresów i zatwierdzonego hosta. Nowe API normalizuje zapisane raporty; nie zastępuje jeszcze oryginalnych dowodów. [Decyzje architektoniczne i ograniczenia](docs/SECURITY_CORE_MIGRATION.md).
