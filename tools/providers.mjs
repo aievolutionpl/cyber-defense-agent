@@ -17,6 +17,8 @@
  * repository (created with `connect --key-stdin`, mode 0600). Keys never enter reports or logs.
  */
 import fs from "node:fs";
+import http from "node:http";
+import { Readable } from "node:stream";
 import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
@@ -409,6 +411,26 @@ function httpRequest(provider, model, system, messages, key) {
   };
 }
 
+/** Direct numeric loopback socket; independent of environment proxy configuration. */
+function directLocalFetch(value,options){
+  const url=new URL(value);
+  if(url.protocol!=="http:"||url.hostname!=="127.0.0.1"||url.username||url.password)fail("HOST_NOT_ALLOWED");
+  return new Promise((resolve,reject)=>{
+    const req=http.request({hostname:"127.0.0.1",port:Number(url.port),path:url.pathname,method:options.method,headers:options.headers,agent:false,signal:options.signal},res=>{
+      try{
+        const status=res.statusCode;
+        if(status>=300&&status<400){res.destroy();reject(new ProviderError("LOCAL_REDIRECT_BLOCKED"));return;}
+        const headers=new Headers();
+        for(let i=0;i<res.rawHeaders.length;i+=2)headers.append(res.rawHeaders[i],res.rawHeaders[i+1]);
+        if(headers.has("content-encoding")&&headers.get("content-encoding")!=="identity"){res.destroy();reject(new ProviderError("INVALID_PROVIDER_RESPONSE"));return;}
+        const empty=[204,205,304].includes(status);
+        if(empty)res.resume();
+        resolve(new Response(empty?null:Readable.toWeb(res),{status,headers}));
+      }catch(error){res.destroy();reject(error);}
+    });
+    req.on("error",reject);req.end(options.body);
+  });
+}
 async function callHttp(provider, model, system, messages, { env, fetchImpl, timeoutMs, rootDir }) {
   const spec = PROVIDERS[provider];
   const url=spec.local?localUrl(provider,localPort(provider,rootDir)):spec.url;
@@ -418,7 +440,7 @@ async function callHttp(provider, model, system, messages, { env, fetchImpl, tim
   const req = httpRequest(provider, model, system, messages, key);
   let response;
   try {
-    response = await fetchImpl(url, { method: "POST", headers: req.headers, body: JSON.stringify(req.body), redirect: "error", signal: AbortSignal.timeout(timeoutMs) });
+    response = await (spec.local&&fetchImpl===globalThis.fetch?directLocalFetch:fetchImpl)(url, { method: "POST", headers: req.headers, body: JSON.stringify(req.body), redirect: "error", signal: AbortSignal.timeout(timeoutMs) });
   } catch (error) {
     if (error instanceof ProviderError) throw error;
     fail(spec.local ? "LOCAL_MODEL_UNREACHABLE" : "PROVIDER_UNREACHABLE", error?.name === "TimeoutError" ? "timeout" : "");
@@ -441,7 +463,7 @@ export async function discoverLocalModels({provider,port,consent,fetchImpl=globa
   validateProvider(provider);
   const url=localUrl(provider,port??localPort(provider,rootDir));
   let response;
-  try{response=await fetchImpl(localUrl(provider,port??localPort(provider,rootDir),true),{method:"GET",redirect:"error",signal:AbortSignal.timeout(8000)});}catch{fail("LOCAL_MODEL_UNREACHABLE");}
+  try{response=await (fetchImpl===globalThis.fetch?directLocalFetch:fetchImpl)(localUrl(provider,port??localPort(provider,rootDir),true),{method:"GET",redirect:"error",signal:AbortSignal.timeout(8000)});}catch{fail("LOCAL_MODEL_UNREACHABLE");}
   if(!response.ok){await response.body?.cancel().catch(()=>{});fail("LOCAL_MODEL_UNREACHABLE");}
   let data;
   try{data=JSON.parse(await readBounded(response));}catch(error){if(error instanceof ProviderError)throw error;fail("INVALID_PROVIDER_RESPONSE");}
