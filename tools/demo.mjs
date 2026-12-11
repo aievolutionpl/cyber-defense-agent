@@ -25,7 +25,7 @@ for (const file of files) {
 const scope = approve(propose(scratch, files), scratch, true);
 store.write("scopes", nameOf("demo"), scope);
 const save = (name, data) => {
-  store.write("reports", nameOf(name), data);
+  store.write("reports", nameOf(name), { ...data, demo: true });
   store.write("reports", nameOf(name), render(data), "md");
   return data;
 };
