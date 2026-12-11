@@ -26,6 +26,10 @@ Otwórz lokalny adres podany w terminalu. W panelu wybierz **Command Center Next
 ### 3. Przeczytaj wyniki
 Sprawdź dowody, zakres, priorytet oraz ograniczenia. Historyczne obserwacje CVE nie są telemetrią na żywo ani dowodem wykorzystania podatności na konkretnym urządzeniu. Brak wyników nie dowodzi bezpieczeństwa. Oznaczone raporty demo są domyślnie wykluczone z Command Center Next; pozostałe dane mogą mieć nieznane pochodzenie.
 
+### Opcjonalny monitoring katalogu KEV
+
+W Threat Radar zaznacz zgodę na pobieranie publicznego katalogu CISA i kliknij Włącz monitoring katalogu. Aktualizacja odbywa się co godzinę podczas działania serwera. Lista urządzeń ani CVE nie jest wysyłana do CISA; dopasowanie odbywa się lokalnie na zapisanych obserwacjach (maks. 300). Zatrzymaj monitoring przyciskiem Stop lub zamknij serwer. Wynik nie potwierdza, że dana podatność nadal dotyczy komputera.
+
 ### 4. Naprawa
 Zweryfikuj zalecenie, zaplanuj kopię zapasową i kontrolowaną zmianę. Po wykonaniu przez uprawnionego operatora sprawdź ponownie wynik. Nie traktuj samej rekomendacji AI jako potwierdzenia naprawy.
 
