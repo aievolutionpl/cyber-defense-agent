@@ -11,7 +11,7 @@ const moreLabels={
   startNote:t("Otworzymy formularz istniejącego audytu. Nic nie uruchomi się automatycznie.","Open the existing review form. Nothing starts automatically."),
   flowHeading:t("Jak działa Cyber Defense","How Cyber Defense works"),
   flowNote:t("Model AI doradza. Odczyt, wysyłanie danych i naprawy podlegają odrębnym zgodom.","AI advises. Reading, sending data and remediation have separate approval boundaries."),
-  searchLabel:t("Znajdź CVE lub źródło","Find CVE or source")
+  searchLabel:t("Znajdź CVE lub źródło","Find CVE or source"),monitorTitle:t("Publiczny katalog zagrożeń","Public threat feed"),monitorNote:t("Opcjonalnie pobieraj publiczny katalog CISA KEV co godzinę, tylko podczas działania lokalnego serwera. Nie wysyłamy listy urządzeń ani CVE. Dopasowania dotyczą maks. 300 zapisanych obserwacji, nie bieżącego stanu urządzeń.","Optionally download the public CISA KEV catalogue hourly while the local server runs. No device inventory or CVE list is sent. Matches cover up to 300 saved observations, not current device state."),monitorConsentLabel:t("Zgadzam się na połączenia z CISA.gov w tej sesji","I approve connections to CISA.gov during this session"),monitorStart:t("Włącz monitoring katalogu","Start catalogue monitor"),monitorStop:t("Zatrzymaj","Stop")
 };
 for(const [k,v] of Object.entries(moreLabels)) $(k).textContent=v;
 const token=document.querySelector('meta[name="cda-token"]').content;
@@ -36,6 +36,7 @@ function list(id,rows){$(id).replaceChildren(...(rows.length?rows:[el("p",t("Bra
 let latest=null;
 function render(d){
 latest=d;
+renderMonitor(d.monitor);
 $("notice").textContent=t("TRYB LOKALNY · maks. 200 raportów · brak monitoringu na żywo","LOCAL MODE · max. 200 reports · no live monitoring") + " · " + (d.includeDemo?t("demo włączone","demo included"):t("pominięte oznaczone demo: ","labelled demos excluded: ")+d.demoExcluded);
 $("metrics").replaceChildren(metric(t("Migawki dowodów","Evidence snapshots"),d.snapshots.length),metric(t("Obserwacje CVE","CVE observations"),d.radarTotal+(d.radarTruncated?"+*":"")),metric(t("Raporty aktualizacji","Update reports"),d.patches.length),metric(t("Nieaktualne / bez daty","Stale / undated"),d.snapshots.filter(x=>x.stale).length));
 $("radarSummary").textContent=t("Zapisane obserwacje CVE: ","Saved CVE observations: ")+d.radarTotal+". "+t("Radar jest ilustracją, nie widokiem sieci.","Radar is illustrative, not network telemetry.")+(d.radarTruncated?" "+t("Lista ograniczona do 300 obserwacji; dane mogą być niepełne.","List limited to 300 observations; data may be incomplete."):"");
@@ -48,6 +49,30 @@ function renderRadar(d){const query=$("radarFilter").value.trim().toLowerCase();
 list("radarList",d.radar.filter(s=>!query||s.id.toLowerCase().includes(query)||s.source.toLowerCase().includes(query)).map(s=>entry(s.id,(s.provenance==="demo"?"DEMO · ":"")+s.source+" · "+when(s.observed)+(s.stale?t(" · nieaktualne"," · stale"):""),(s.priority||"—")+" · "+(s.knownExploited===true?"KEV":s.knownExploited===false?t("Poza KEV (w audycie)","Not in KEV (at review)"):t("KEV nieznane","KEV unknown")),s.knownExploited===true)));
 
 }
+let monitorActionPending=false;
+function renderMonitor(m){
+ if(!m)return;
+ $("monitorStatus").textContent=(m.active?t("Włączony","Running"):t("Wyłączony","Stopped"))+" · "+(m.busy?t("Pobieranie…","Fetching…"):m.error?t("Błąd źródła","Source error"):m.checkedAt?when(m.checkedAt):t("Jeszcze nie pobrano","Not fetched"))+(m.stale?t(" · dane nieaktualne lub niedostępne"," · stale or unavailable"):"");
+ $("monitorStart").disabled=m.active||monitorActionPending||!$("monitorConsent").checked;
+ $("monitorStop").disabled=!m.active||monitorActionPending;
+ $("monitorConsent").disabled=m.active||monitorActionPending;
+ $("monitorMatches").replaceChildren(el("p",m.catalogCount===null?t("Brak katalogu","No catalogue"):t("Wpisy w ostatnim katalogu: ","Last catalogue entries: ")+m.catalogCount,"muted"),...m.matches.map(x=>entry(x.id,x.source+" · "+when(x.observed)+(x.stale?t(" · nieaktualny raport"," · stale report"):""),t("W katalogu KEV","In KEV catalogue"),true)));
+}
+async function monitorAction(action){
+ if(monitorActionPending)return;
+ monitorActionPending=true;
+ $("monitorStart").disabled=true;$("monitorStop").disabled=true;$("monitorConsent").disabled=true;
+ try {
+  const res=await fetch("/api/command-center/monitor",{method:"POST",headers:{"content-type":"application/json","x-cda-token":token},body:JSON.stringify({action,consent:$("monitorConsent").checked})});
+  if(!res.ok)throw Error("Unavailable");
+  if(action==="stop")$("monitorConsent").checked=false;
+ }catch{$("monitorStatus").textContent=t("Nie udało się zmienić stanu monitoringu","Could not change monitor state");}
+ finally{monitorActionPending=false;await load();}
+}
+$("monitorConsent").addEventListener("change",()=>{if(latest)renderMonitor(latest.monitor);});
+$("monitorStart").addEventListener("click",()=>monitorAction("start"));
+$("monitorStop").addEventListener("click",()=>monitorAction("stop"));
+setInterval(()=>{if(latest?.monitor?.active&&!document.hidden)void load();},15000);
 async function load(){const b=$("refresh"),toggle=$("includeDemo");if(b.disabled)return;b.disabled=true;toggle.disabled=true;try{const res=await fetch("/api/command-center?demo="+(toggle.checked?"1":"0"),{cache:"no-store",headers:{"x-cda-token":token}});if(!res.ok)throw new Error("Unavailable");render(await res.json());}catch{latest=null;for(const id of ["metrics","snapshotList","radarList","patchList","radarSummary"])$(id).replaceChildren();$("notice").textContent=t("Nie udało się wczytać raportów. Spróbuj ponownie.","Could not load reports. Try again.");}finally{b.disabled=false;toggle.disabled=false;}}
 $("refresh").addEventListener("click",load);$("includeDemo").addEventListener("change",load);$("radarFilter").addEventListener("input",()=>{if(latest)renderRadar(latest);});load();
 })();
