@@ -23,12 +23,13 @@ export function normalizeReport(name,report){
 }
 export function projectFindings(named,{limit=1000}={}){
  const max=Math.min(2000,Math.max(1,Number.isInteger(limit)?limit:1000));
- const findings=[];let truncated=false;
+ const findings=[];let truncated=named.length>200;const invalidReports=[];
  for(const [name,report] of named.slice(0,200)){
-  const rows=normalizeReport(name,report);
+  let rows;
+  try{rows=normalizeReport(name,report);}catch{invalidReports.push(name);continue;}
   if(findings.length+rows.length>max)truncated=true;
   findings.push(...rows.slice(0,Math.max(0,max-findings.length)));
   if(findings.length>=max){truncated=true;break;}
  }
- return {format:"cda.findings.v2",findings,truncated,sourceLimit:200,limits:["Read-only projection of saved reports; not live coverage.","Observation status is not a verified remediation state; consult the original retest.","No identity correlation across machines without a stable approved asset identity."]};
+ return {format:"cda.findings.v2",findings,truncated,invalidReports,sourceLimit:200,limits:["Read-only projection of saved reports; not live coverage.","Observation status is not a verified remediation state; consult the original retest.","No identity correlation across machines without a stable approved asset identity."]};
 }
