@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { propose, approve } from "../tools/scope.mjs";
 import { listModules, modulePolicy, runModule, verifyRunJournal } from "../tools/module-runner.mjs";
-import { normalizeReport, projectFindings } from "../tools/finding-v2.mjs";
+import { normalizeReport, projectFindings, projectLocalHistory } from "../tools/finding-v2.mjs";
 
 test("built-in manifest registry rejects unknown modules and missing consent",async()=>{
  const rows=listModules();assert.equal(rows.length,9);assert.equal(new Set(rows.map(r=>r.id)).size,9);
@@ -35,4 +35,18 @@ test("v2 migration preserves source trust and never links different unknown asse
  const result=projectFindings([["first",report],["second",report],["demo-web",report]]);
  assert.equal(result.findings.length,3);assert.ok(result.findings.every(f=>f.correlationKey===null));assert.equal(result.findings[2].source.provenance,"demo");assert.notEqual(result.findings[0].id,result.findings[1].id);
  assert.equal(projectFindings([["first",report],["second",report]],{limit:1}).truncated,true);
+});
+
+test("history does not close absent findings and distinguishes saved retest and reappearance",()=>{
+ const scope={rootKey:"a".repeat(64)};
+ const report=(createdAt,findings)=>({format:"cda.report.v1",source:"local-review",scope,createdAt,findings});
+ const item={ruleId:"CDA-EVAL-001",path:"file.js"};
+ const before=report("2026-12-01T00:00:00Z",[item]);
+ const empty=report("2026-12-02T00:00:00Z",[]);
+ const retest={format:"cda.retest.v1",scope,createdAt:"2026-12-03T00:00:00Z",results:[{...item,status:"confirmed_fixed"}]};
+ const last=report("2026-12-04T00:00:00Z",[item]);
+ assert.equal(projectLocalHistory([["before",before],["empty",empty]]).findings[0].status,"observed");
+ assert.equal(projectLocalHistory([["before",before],["retest",retest]]).findings[0].status,"confirmed_in_saved_retest");
+ const group=projectLocalHistory([["before",before],["retest",retest],["last",last]]).findings[0];
+ assert.equal(group.status,"reopened");assert.equal(group.firstSeen,"2026-12-01T00:00:00.000Z");assert.equal(group.lastSeen,"2026-12-04T00:00:00.000Z");
 });
