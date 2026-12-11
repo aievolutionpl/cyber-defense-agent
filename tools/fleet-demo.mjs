@@ -6,7 +6,7 @@ export function demo(now = Date.now()) {
   function register(category, names, os = '') {
     return names.map((name, i) => {
       const id = 'demo-' + category + '-' + (i + 1);
-      assets.push({ id, name: 'DEMO � ' + name, category, os, project: 'Juniper Studio', notes: 'Synthetic / Symulacja' });
+      assets.push({ id, name: 'DEMO · ' + name, category, os, project: 'Juniper Studio', notes: 'Synthetic / Symulacja' });
       return id;
     });
   }

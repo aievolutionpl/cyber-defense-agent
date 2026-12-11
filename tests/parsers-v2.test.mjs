@@ -51,7 +51,7 @@ test('AdGuard extracts aggregate counts only and preserves unknowns', () => {
 });
 test('All formats reject unsupported shape, invalid timestamps and oversize data without leaking input', () => {
   for (const source of ['wazuh', 'clamav', 'restic', 'adguard', 'other']) {
-    for (const text of ['', '[]', '{}', 'null', secret, 'a'.repeat(MAX_REPORT_BYTES / 2 + 1)]) {
+    for (const text of ['', '[]', '{}', 'null', secret, 'ą'.repeat(MAX_REPORT_BYTES / 2 + 1)]) {
       assert.throws(() => parseReport(source, text), error => error.message.startsWith('Invalid') && !error.message.includes(secret));
     }
   }
