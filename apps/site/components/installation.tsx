@@ -160,8 +160,8 @@ export function Installation({ locale }: { locale: Locale }) {
               <div className="install-status">
                 <strong>{pl ? 'Pierwszy raport' : 'Your first report'}</strong>
                 <p>{pl
-                  ? 'W Command Center otwórz Projekty i raporty. Wybierz Projekty, dodaj nazwę i kliknij Nowe sprawdzenie. Uruchom demo. Przy gotowym wyniku wybierz Pobierz PDF lub Wyjaśnij mi to.'
-                  : 'In Command Center, open Projects & reports. Choose Projects, add a name and choose New review. Run the demo. When the result is ready, choose Download PDF or Explain this.'}</p>
+                  ? '1. Otwórz adres lokalny z terminala. 2. Wybierz Command Center Next i Pierwsze kroki. 3. Wybierz Demo i zatwierdź uruchomienie. Nie potrzebujesz konta AI. Po zakończeniu otwórz raport lub opcjonalnie omów wynik z modelem.'
+                  : '1. Open the local address printed in the terminal. 2. Choose Command Center Next and Get started. 3. Choose Demo and confirm the run. No AI account needed. Open the result or optionally discuss it with a model.'}</p>
               </div>
             ) : (<>
             <div className="command-caption">
@@ -192,7 +192,7 @@ export function Installation({ locale }: { locale: Locale }) {
                 : 'The local CLI and panel need no npm package installation. An AI session requires an installed, authenticated Codex or Claude Code host, with its provider’s terms and limits.'}
             </p>
             <div className="install-footer">
-              <span>Node.js 22+ · Git · MIT · AI Evolution Polska</span>
+              <span>Node.js 22+ · Git · MIT · No API key for demo</span>
               <a href={github(`/blob/main/README.md${host.anchor}`)}>
                 {pl ? 'Pełna instrukcja' : 'Full instructions'}
                 <ArrowUpRight size={14} />
