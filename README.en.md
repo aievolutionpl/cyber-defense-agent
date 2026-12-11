@@ -101,7 +101,7 @@ For code reviews, use the guided form or the `scope`, `approve`, `review` and `r
 
 ## Optional AI integration
 
-No AI account is needed for the local demo. Connect Codex, Claude Code, OpenRouter, Anthropic, OpenAI, Google Gemini (API) or Ollama if desired. Availability and costs depend on the provider and configuration.
+No AI account is needed for the local demo. Connect Codex, Claude Code, OpenRouter, Anthropic, OpenAI, Google Gemini (API), Ollama or a local OpenAI-compatible server if desired. Availability and costs depend on the provider and configuration.
 
 ```bash
 node tools/cda.mjs providers
@@ -164,3 +164,7 @@ Developed by **AI Evolution Polska**. Released under the [MIT licence](LICENSE).
 ## Security core
 
 A shared built-in module runner, versioned rule pack, local run journals and bounded code finding history. Web reviews are restricted to public addresses and the authorised hostname. The new API projects saved reports into a normalized format without replacing the original evidence. [Architecture decisions and limitations](docs/SECURITY_CORE_MIGRATION.md).
+
+### Local models / BYOM
+
+In **Connect AI**, select Ollama (port 11434) or **Local OpenAI-compatible server** (default 1234, e.g. LM Studio). Start a trusted local server, discover models, choose an identifier, save and test the connection. Custom ports are supported. Connections go directly to 127.0.0.1 without redirects or automatic cloud fallback. The selected server must actually perform offline inference; loopback alone cannot guarantee this. [Local model guide (EN/PL)](docs/LOCAL_MODELS.md).
