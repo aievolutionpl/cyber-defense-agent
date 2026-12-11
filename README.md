@@ -1,4 +1,5 @@
-<p align="center"><img src="docs/assets/cyber-defense-evidence.svg" alt="Cyber Defense Agent · AI Evolution Polska" width="720" /></p>
+<p align="center"><img src="docs/assets/cyber-defense-banner.png" alt="Cyber Defense Agent — Detect, Analyse, Fix, Verify" width="1200" /></p>
+<p align="center"><sub>Wizualizacja koncepcyjna: przykładowe dane, nie rzeczywisty dashboard. Naprawy wykonuje uprawniony operator, a retest potwierdza wynik wyłącznie w sprawdzonym zakresie. Threat Radar nie jest monitoringiem ataków na żywo.</sub></p>
 
 # Cyber Defense Agent
 
