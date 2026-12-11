@@ -1,0 +1,159 @@
+<p align="center"><img src="docs/assets/cyber-defense-evidence.svg" alt="Cyber Defense Agent · AI Evolution Polska" width="720" /></p>
+
+# Cyber Defense Agent
+
+**Local-first defensive security review and evidence management.**
+
+Cyber Defense Agent is an open-source security program developed by [AI Evolution Polska](https://github.com/aievolutionpl). It helps developers and IT professionals identify security issues in code, computers and authorised websites, prioritise remediation and verify changes. The local program runs independently; AI integration is optional.
+
+![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-84CCCF?style=flat-square) ![Local first](https://img.shields.io/badge/Architecture-local--first-84CCCF?style=flat-square) ![License MIT](https://img.shields.io/badge/License-MIT-84CCCF?style=flat-square)
+
+[English](README.en.md) · [Polski](README.md) · [Quick start](#quick-start) · [Sample PDF report](examples/sample-audit-report.pdf)
+
+[Website / Strona WWW](https://aievolutionpl.github.io/cyber-defense-agent/) · [English website](https://aievolutionpl.github.io/cyber-defense-agent/en/) · [GitHub Actions](https://github.com/aievolutionpl/cyber-defense-agent/actions) · [MIT](LICENSE)
+
+## Capabilities
+
+| Module | What it provides |
+| --- | --- |
+| Command Center Next | Bilingual local dashboard, guided onboarding, saved evidence, historical CVE search and update observations |
+| Computer Security | Software and port inventory, OS security posture, firewall, encryption and available update information |
+| Code & Dependency Review | Bounded review of approved files and dependencies; JSON/SARIF scanner report imports |
+| Website Security | Passive checks of authorised websites, TLS, headers, cookies and selected configuration |
+| Threat Radar | Optional hourly CISA KEV public catalogue refresh while the local server runs; correlation with saved CVE observations |
+| Patch Planning | Update observations and proposed actions; installation remains with the authorised operator |
+| AI Security Review | Expert playbooks for agents, skills, MCP, databases, networks and incident response; not automatic scanners for those areas |
+| AI Analyst | Optional model-assisted explanation of findings and remediation planning |
+| Reports & Retest | Local HTML, Markdown, JSON and optional PDF reports, comparison and verification within comparable checks |
+
+## Quick start
+
+**Requirements:** Git and Node.js 22 or later. The local CLI and demo require no npm dependency installation or AI API key.
+
+```bash
+git clone --branch codex/node-v0.1 https://github.com/aievolutionpl/cyber-defense-agent.git
+cd cyber-defense-agent
+node tools/cda.mjs ui --lang en
+```
+
+1. Open the address printed in the terminal (default `http://127.0.0.1:3109/`).
+2. Choose **Command Center Next → Get started**.
+3. Choose **Explore the system** and confirm the synthetic demo. It does not review your own files.
+4. Open the report and retest result in the existing audit workspace. Enable demo visibility in Command Center Next to view labelled demo snapshots.
+5. Choose a computer, code project or website you are authorised to assess. Review and approve the scope before execution.
+
+Stop the server with **Ctrl+C**. If the default port is occupied, use e.g. `node tools/cda.mjs ui --lang en --port 3111`.
+
+[Detailed getting-started guide](docs/GETTING_STARTED.md)
+
+## How it works
+
+```text
+Choose target → approve scope → collect evidence
+    → report and prioritise → remediation plan → retest
+```
+
+The program separates tool observations from model judgment. Reports provide findings, evidence, limitations, recommendations and verification steps. An absence of findings is not proof of security. Confirmation of a fix applies only to the relevant, comparable retest.
+
+### Operating the Command Center
+
+- **Overview:** saved-report summary and first-review entry point.
+- **Get started:** demo, computer, project or authorised website. Selecting a mission opens a form without automatically executing a scan.
+- **Evidence & assets:** report snapshots, types and freshness. Report counts are not unique device counts.
+- **Threat Radar:** CVE search and optional public CISA KEV monitoring.
+- **Patch Management:** updates reported by individual snapshots; no automatic installation.
+- **Audit & findings / AI Analyst & projects:** existing audit, report, conversation and model configuration workflows.
+
+To enable the Threat Radar monitor, approve connections to CISA.gov for this session and select **Start catalogue monitor**. It downloads the public catalogue immediately and hourly while the server is running. Matching against up to 300 displayed historical observations happens locally; no inventory or CVE list is transmitted. Select **Stop** to disable further fetches. A server restart requires fresh consent. A match does not establish that a device is currently affected.
+
+## Terminal usage
+
+```bash
+node tools/cda.mjs --help
+node tools/demo.mjs --lang en
+node tools/cda.mjs doctor --lang en
+node tools/cda.mjs start --lang en
+```
+
+### Example reviews
+
+Only assess assets you own or are authorised to review. Use consent flags only after approving the specific operation.
+
+```bash
+# Local computer review
+node tools/cda.mjs inventory --name pc --yes
+node tools/cda.mjs posture --name pc-posture --yes
+
+# Optional advisory lookup (shares package names and versions with OSV)
+node tools/cda.mjs advisories --inventory pc --name pc-vulns --share-package-names
+
+# Passive authorised website review (replace the address)
+node tools/cda.mjs web --url https://example.com --name site --authorized
+
+# Report from saved observations
+node tools/cda.mjs report --name security-report --from pc-posture --from pc-vulns --lang en
+```
+
+For code reviews, use the guided form or the `scope`, `approve`, `review` and `retest` commands. Approve the exact file list first. Reports are stored in `.cda/reports/`. Create a PDF with `--pdf` after approving local browser execution, or use your browser's print-to-PDF feature.
+
+## Optional AI integration
+
+No AI account is needed for the local demo. Connect Codex, Claude Code, OpenRouter, Anthropic, OpenAI or Ollama if desired. Availability and costs depend on the provider and configuration.
+
+```bash
+node tools/cda.mjs providers
+node tools/cda.mjs connect --provider codex
+node tools/cda.mjs explain --from demo-before --dry-run
+```
+
+Inspect the brief before explicitly allowing transmission with `--send-summary`. The built-in explanation route shares a bounded, redacted brief. External agent hosts have their own permissions and data-handling rules.
+
+### OpenAI Codex
+
+Open the repository in Codex and enter:
+
+```text
+$cyber-defense demo
+```
+
+### Claude Code
+
+Open the repository in Claude Code and enter:
+
+```text
+/cyber-defense demo
+```
+
+Other hosts can read the canonical [SKILL.md](skills/cyber-defense/SKILL.md). Compatibility with Cursor, Antigravity, Hermes and other environments depends on the host; this is not a claim of native integration with every product. See [host compatibility](docs/HOST_COMPATIBILITY.md) and [model providers](docs/MODEL_PROVIDERS.md).
+
+## Security and limitations
+
+- The server binds to loopback. Execution requests and the new evidence API require a session token. Do not expose the local interface directly to the internet.
+- File reads are scoped to approved files. External advisory and model transmissions require the relevant consent.
+- Labelled demo reports are excluded by default from Command Center Next; unlabelled reports are not automatically verified as production evidence.
+- This is not antivirus, EDR, a 24/7 SOC service or automatic patch deployment. The monitor tracks a public KEV catalogue, not fleet telemetry.
+- Use findings as decision support, not as a certification or comprehensive penetration test.
+
+## Development and documentation
+
+```bash
+npm ci
+npm run check
+npm run build
+npm run dev
+```
+
+`npm run check` runs skill checks, tests, lint, type checking and the website build. npm dependencies are required for website development, not the local CLI.
+
+| Document | Purpose |
+| --- | --- |
+| [Getting started](docs/GETTING_STARTED.md) | First-run guide in EN/PL |
+| [Architecture](docs/ARCHITECTURE.md) | Program architecture |
+| [Threat model](docs/THREAT_MODEL.md) | Trust boundaries and threats |
+| [Roadmap](docs/COMMAND_CENTER_NEXT.md) | Implemented capabilities and next stages |
+| [Scanner integrations](docs/SCANNER_INTEGRATIONS.md) | Importing scanner reports |
+| [Security policy](SECURITY.md) / [Privacy](PRIVACY.md) | Vulnerability disclosure and privacy |
+
+## Licence
+
+Developed by **AI Evolution Polska**. Released under the [MIT licence](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) for attribution.
