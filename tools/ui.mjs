@@ -27,6 +27,7 @@ export { resolveContainedPath };
 import { StateStore, scopeDigest } from "./scope.mjs";
 import { renderPanel } from "./panel.mjs";
 import { commandCenterData } from "./command-center.mjs";
+import { createKevMonitor } from "./kev-monitor.mjs";
 import { createPdf, isPdf } from "./pdf.mjs";
 import { reportCatalog, reportBrief, reportSources, reportActions, createComparison, renameConversation } from "./workbench.mjs";
 
@@ -261,6 +262,7 @@ function renderMiniUiHtml(token, initialLang = "pl") {
 /** Start the local Mini Interface server on 127.0.0.1. */
 export async function startMiniUi({ port = 3109, lang = "pl", openBrowser = true, rootDir = ROOT, agentsMap = null, pdfCreator = createPdf } = {}) {
   const token = crypto.randomBytes(24).toString("hex");
+  const kevMonitor = createKevMonitor();
   let agents = agentsMap;
   const getAgents = () => agents ||= detectAgents();
   const server = http.createServer(async (req, res) => {
@@ -296,7 +298,8 @@ export async function startMiniUi({ port = 3109, lang = "pl", openBrowser = true
       if (req.method === "GET" && url.pathname === "/api/command-center") {
         verifyLocalRequest(req, actualPort, { token, requireToken: true });
         res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", ...secure });
-        res.end(JSON.stringify(commandCenterData(rootDir, { includeDemo: url.searchParams.get("demo") === "1" })));
+        const data = commandCenterData(rootDir, { includeDemo: url.searchParams.get("demo") === "1" });
+        res.end(JSON.stringify({ ...data, monitor: kevMonitor.match(data.radar) }));
         return;
       }
       if (req.method === "GET" && url.pathname === "/workspace") {
@@ -459,6 +462,13 @@ export async function startMiniUi({ port = 3109, lang = "pl", openBrowser = true
         const payload = JSON.parse(body || "{}");
         if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new Error("INVALID_PAYLOAD");
 
+        if (url.pathname === "/api/command-center/monitor") {
+          if (payload.action !== "start" && payload.action !== "stop") throw new Error("INVALID_ACTION");
+          const status = payload.action === "start" ? kevMonitor.start(payload.consent) : kevMonitor.stop();
+          res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+          res.end(JSON.stringify(status));
+          return;
+        }
         if (url.pathname === "/api/reports/pdf") {
           const result = await exportReportPdf(payload, { rootDir, pdfCreator });
           res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
@@ -587,6 +597,7 @@ export async function startMiniUi({ port = 3109, lang = "pl", openBrowser = true
     }
   });
 
+  server.once("close", () => kevMonitor.stop());
   await new Promise((resolve, reject) => {
     server.once("error", reject);
     server.listen(port, "127.0.0.1", resolve);
