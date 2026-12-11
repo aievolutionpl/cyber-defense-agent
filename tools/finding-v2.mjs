@@ -33,3 +33,38 @@ export function projectFindings(named,{limit=1000}={}){
  }
  return {format:"cda.findings.v2",findings,truncated,invalidReports,sourceLimit:200,limits:["Read-only projection of saved reports; not live coverage.","Observation status is not a verified remediation state; consult the original retest.","No identity correlation across machines without a stable approved asset identity."]};
 }
+
+/** Bounded history for local code rules only, using recorded observations and saved retests.
+ * Missing observations never close a finding. No association between unidentified hosts.
+ */
+export function projectLocalHistory(named){
+ const groups=new Map();let truncated=named.length>200;
+ const time=r=>{const t=r.updatedAt??r.createdAt??r.observedAt;return typeof t==="string"&&Number.isFinite(Date.parse(t))?new Date(t).toISOString():null;};
+ const eligible=(name,r)=>r&&r.demo!==true&&!/^(?:demo(?:-|$)|run-demo-)/.test(name)&&/^[a-f0-9]{64}$/.test(r.scope?.rootKey??"");
+ for(const [name,r] of named.slice(0,200)){
+  if(!eligible(name,r)||r.format!=="cda.report.v1"||r.source!=="local-review"||!Array.isArray(r.findings))continue;
+  const at=time(r);if(!at)continue;
+  for(const f of r.findings.slice(0,2000)){
+   if(typeof f.ruleId!=="string"||typeof f.path!=="string")continue;
+   const key=hash(`${r.scope.rootKey}:${f.ruleId}:${f.path}`);
+   let group=groups.get(key);
+   if(!group){if(groups.size>=2000){truncated=true;continue;}group={correlationKey:key,firstSeen:at,lastSeen:at,observations:0,lastConfirmedRetest:null,lastInconclusiveRetest:null};groups.set(key,group);}
+   if(at<group.firstSeen)group.firstSeen=at;
+   if(at>group.lastSeen)group.lastSeen=at;
+   group.observations++;
+  }
+ }
+ for(const [name,r] of named.slice(0,200)){
+  if(!eligible(name,r)||r.format!=="cda.retest.v1"||!Array.isArray(r.results))continue;
+  const at=time(r);if(!at)continue;
+  for(const f of r.results.slice(0,2000)){
+   if(typeof f.ruleId!=="string"||typeof f.path!=="string")continue;
+   const group=groups.get(hash(`${r.scope.rootKey}:${f.ruleId}:${f.path}`));if(!group||at<=group.firstSeen)continue;
+   if(f.status==="confirmed_fixed"&&(!group.lastConfirmedRetest||at>group.lastConfirmedRetest))group.lastConfirmedRetest=at;
+   if(f.status==="insufficient_data"&&(!group.lastInconclusiveRetest||at>group.lastInconclusiveRetest))group.lastInconclusiveRetest=at;
+   if(f.status==="still_present"&&at>group.lastSeen)group.lastSeen=at;
+  }
+ }
+ const findings=[...groups.values()].map(g=>({...g,status:g.lastInconclusiveRetest&&g.lastInconclusiveRetest>g.lastSeen&&(!g.lastConfirmedRetest||g.lastInconclusiveRetest>=g.lastConfirmedRetest)?"insufficient_data":g.lastConfirmedRetest&&g.lastConfirmedRetest>g.lastSeen?"confirmed_in_saved_retest":g.lastConfirmedRetest&&g.lastSeen>g.lastConfirmedRetest?"reopened":"observed"}));
+ return {format:"cda.finding-history.v1",findings,truncated,sourceLimit:200,scope:"local-code-only",live:false};
+}
