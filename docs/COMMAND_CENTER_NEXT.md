@@ -8,12 +8,19 @@
 - Aqua Splash (#84CCCF), dark graphite, responsive layout, PL/EN, no external fonts or inline scripts, same local server/CSP.
 - First-run mission cards open the existing review form without triggering execution. New API requires the local session token. CVE search works on bounded historical data.\n- Existing CLI, consent ladder, reports, agent chat and retests remain authoritative. The existing interfaces remain available; this is not yet a unified replacement.
 
+## Public threat catalogue monitor (implemented, session-only)
+
+- Threat Radar includes an explicit opt-in control for the CISA KEV public catalogue. A fixed HTTPS endpoint is fetched immediately and then hourly, while the local server is running. Redirects are refused; responses are bounded and validated. No inventory, CVE list or device identity is sent.
+- The last successful catalogue stays in memory; errors and age are visible. Stop cancels in-flight requests and future fetches. Restarting the server disables monitoring until fresh consent.
+- The monitor compares up to 300 saved CVE observations, excluding marked demos. Matches are not evidence of a current device vulnerability or an active attack. Reports of unknown provenance remain unclassified.
+- This is not fleet monitoring, persistent background scheduling, EPSS enrichment or automated patching.
+
 ## Next releases and acceptance gates
 
 | Stage | Deliverables | Acceptance gate |
 | --- | --- | --- |
 | 0.5 | Stable asset IDs, operator-approved asset registry, project association, explicit demo isolation, findings lifecycle, coverage indicators, unified UI | No duplicate asset identity assumptions; stale and unknown data distinguishable; keyboard and 320/390/768/1440 layouts checked |
-| 0.6 | Opt-in read-only scheduler, source freshness, KEV and EPSS public feeds, CVE matching against approved inventories | Fixed destinations, bounded streaming/parsing, timeout/backoff, persisted scope/expiry/revocation, no silent model calls, offline and malformed-feed tests |
+| 0.6 | Persistent scoped scheduler, EPSS enrichment, approved inventory correlation (session KEV monitor implemented) | Fixed destinations, bounded streaming/parsing, timeout/backoff, persisted scope/expiry/revocation, no silent model calls, offline and malformed-feed tests |
 | 0.7 | Optional GitHub Security, Wazuh, Intune, Action1 adapters; offline scanner imports remain available | Separate least-privilege credentials and data-sharing consent per adapter, no cross-tenant data, rate limits, source provenance and contract tests |
 | 0.8 | Patch queue, policy engine, approval digest, pilot rings, maintenance windows, verification and rollback where supported | No model-to-shell path; independent policy checks; exact target and action; fail closed on expired approvals; post-update evidence and recovery exercises |
 | 0.9 | AI agent/MCP checks, incident correlation, evidence-backed AI analyst, safe model output validation | Test hostile tool outputs/prompt injection, missing evidence, false positives, cancellation and cross-context isolation |
