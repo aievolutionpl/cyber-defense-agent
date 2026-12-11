@@ -4,7 +4,7 @@
 import crypto from "node:crypto";
 import path from "node:path";
 import { authorized } from "./scope.mjs";
-import { writeStateFile, readStateFile } from "./safe-write.mjs";
+import { writeStateFile } from "./safe-write.mjs";
 import { review, importScan, retest } from "./engine.mjs";
 import { collectInventory, depsInventory } from "./inventory.mjs";
 import { checkAdvisories } from "./advisories.mjs";
@@ -32,7 +32,10 @@ export function listModules(){
 export function modulePolicy(id,ctx={}){
  if(!Object.hasOwn(modules,id))throw Error("UNKNOWN_MODULE");
  const m=modules[id].manifest;
- if(m.permissions.includes("approved-files"))authorized(ctx.scope);
+ if(m.permissions.includes("approved-files")){
+  if(!ctx.scope)throw Error("SCOPE_NOT_APPROVED");
+  authorized(ctx.scope);
+ }
  if(m.permissions.some(p=>["local-inventory","package-disclosure","authorized-public-web"].includes(p))&&ctx.consent!==true)throw Error(id==="web"?"EXPLICIT_AUTHORIZATION_REQUIRED":"CONSENT_REQUIRED");
  if(id==="web")parseTarget(ctx.url);
  // Fixed destinations of the existing advisory adapter; OS vendor endpoints are controlled
