@@ -27,7 +27,7 @@ export function projectFindings(named,{limit=1000}={}){
  for(const [name,report] of named.slice(0,200)){
   let rows;
   try{rows=normalizeReport(name,report);}catch{invalidReports.push(name);continue;}
-  if(findings.length+rows.length>max)truncated=true;
+  if(rows.length>=400||findings.length+rows.length>max)truncated=true;
   findings.push(...rows.slice(0,Math.max(0,max-findings.length)));
   if(findings.length>=max){truncated=true;break;}
  }
@@ -44,8 +44,9 @@ export function projectLocalHistory(named){
  for(const [name,r] of named.slice(0,200)){
   if(!eligible(name,r)||r.format!=="cda.report.v1"||r.source!=="local-review"||!Array.isArray(r.findings))continue;
   const at=time(r);if(!at)continue;
+  if(r.findings.length>2000)truncated=true;
   for(const f of r.findings.slice(0,2000)){
-   if(typeof f.ruleId!=="string"||typeof f.path!=="string")continue;
+   if(typeof f?.ruleId!=="string"||typeof f?.path!=="string")continue;
    const key=hash(`${r.scope.rootKey}:${f.ruleId}:${f.path}`);
    let group=groups.get(key);
    if(!group){if(groups.size>=2000){truncated=true;continue;}group={correlationKey:key,firstSeen:at,lastSeen:at,observations:0,lastConfirmedRetest:null,lastInconclusiveRetest:null};groups.set(key,group);}
@@ -57,8 +58,9 @@ export function projectLocalHistory(named){
  for(const [name,r] of named.slice(0,200)){
   if(!eligible(name,r)||r.format!=="cda.retest.v1"||!Array.isArray(r.results))continue;
   const at=time(r);if(!at)continue;
+  if(r.results.length>2000)truncated=true;
   for(const f of r.results.slice(0,2000)){
-   if(typeof f.ruleId!=="string"||typeof f.path!=="string")continue;
+   if(typeof f?.ruleId!=="string"||typeof f?.path!=="string")continue;
    const group=groups.get(hash(`${r.scope.rootKey}:${f.ruleId}:${f.path}`));if(!group||at<=group.firstSeen)continue;
    if(f.status==="confirmed_fixed"&&(!group.lastConfirmedRetest||at>group.lastConfirmedRetest))group.lastConfirmedRetest=at;
    if(f.status==="insufficient_data"&&(!group.lastInconclusiveRetest||at>group.lastInconclusiveRetest))group.lastInconclusiveRetest=at;
