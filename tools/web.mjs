@@ -228,7 +228,7 @@ export async function checkWebsite(target, {
   let url = start;
   let response;
   for (let hop = 0; hop <= MAX_HOPS; hop += 1) {
-    try { response = await request(fetchImpl, url, { origin: PROBE_ORIGIN }); requests += 1; } catch (error) { if (["WEB_PRIVATE_TARGET_BLOCKED","WEB_DNS_TIMEOUT"].includes(error?.message)) throw error; deny("TARGET_UNREACHABLE"); }
+    try { response = await request(fetchImpl, url, { origin: PROBE_ORIGIN }); requests += 1; } catch (error) { if (error?.code === "WEB_PRIVATE_TARGET_BLOCKED") throw error; if (error?.message === "WEB_DNS_TIMEOUT") deny("WEB_DNS_TIMEOUT"); deny("TARGET_UNREACHABLE"); }
     chain.push({ url: `${url.origin}${url.pathname}`, status: response.status });
     const location = response.status >= 300 && response.status < 400 ? response.headers.get("location") : null;
     if (!location) break;
@@ -236,7 +236,7 @@ export async function checkWebsite(target, {
     if (hop === MAX_HOPS) deny("TOO_MANY_REDIRECTS");
     const next = new URL(location, url);
     assertWebRedirect(start, next);
-    if (url.protocol === "https:" && next.protocol === "http:") throw new Error("WEB_REDIRECT_OUTSIDE_SCOPE");
+    if (url.protocol === "https:" && next.protocol === "http:") deny("WEB_REDIRECT_OUTSIDE_SCOPE");
     url = next;
   }
   const final = url;
