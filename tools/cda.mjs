@@ -92,13 +92,13 @@ Interactive Command Center & Agent Bridge
 Connect a model (optional; the model gets no tools, files or shell)
   node tools/cda.mjs doctor [--lang pl|en]
   node tools/cda.mjs providers
-  node tools/cda.mjs connect --provider claude-code|codex|openrouter|anthropic|openai|ollama [--model <id>] [--key-stdin|--forget-key]
+  node tools/cda.mjs connect --provider claude-code|codex|openrouter|anthropic|openai|gemini|ollama [--model <id>] [--key-stdin|--forget-key]
   node tools/cda.mjs explain --from <report> [--from <report>] [--scope <scope>] [--question <text>] [--provider <id>] [--model <id>] [--name <out>] [--lang pl|en] (--dry-run | --send-summary)
   node tools/cda.mjs ask --question <text> [--provider <id>] [--model <id>] [--lang pl|en] --send-question
   node tools/cda.mjs chat [--provider <id>] [--model <id>] [--lang pl|en]
   explain sends only a bounded, redacted brief (priority, area, title, fix hint) after --send-summary;
   --dry-run prints exactly what would be sent and sends nothing. API keys come from the environment
-  (OPENROUTER_API_KEY, ANTHROPIC_API_KEY, OPENAI_API_KEY) or a user-level file outside the repository.
+  (OPENROUTER_API_KEY, ANTHROPIC_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY) or a user-level file outside the repository.
 
 Files you approve (read-only, exact allowlist, 24 h)
   node tools/cda.mjs scope --root <directory> (--allow <file> [--allow <file>] | --git-staged) --name <scope>

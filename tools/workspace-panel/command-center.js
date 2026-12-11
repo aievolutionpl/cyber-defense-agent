@@ -17,7 +17,7 @@ for(const [k,v] of Object.entries(moreLabels)) $(k).textContent=v;
 const token=document.querySelector('meta[name="cda-token"]').content;
 const navLabels={start:t("Pierwsze kroki","Get started"),overview:t("Przegląd","Overview"),assets:t("Zasoby i dowody","Evidence & assets"),radar:"Threat Radar",patches:t("Aktualizacje","Patch Management")};
 document.querySelectorAll("nav button[data-view]").forEach(b=>b.textContent=navLabels[b.dataset.view]);
-const navLinks=document.querySelectorAll("nav a");navLinks[0].textContent=t("Audyt i ustalenia ↗","Audit & findings ↗");navLinks[1].textContent=t("Agent AI i projekty ↗","AI Analyst & projects ↗");
+const navLinks=document.querySelectorAll("nav a:not(#setupLink)");$("setupLink").textContent=t("Podłącz AI","Connect AI");navLinks[0].textContent=t("Audyt i ustalenia ↗","Audit & findings ↗");navLinks[1].textContent=t("Agent AI i projekty ↗","AI Analyst & projects ↗");
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
 const when=x=>x?new Date(x).toLocaleString(pl?"pl-PL":"en-GB"):t("Nieznana data","Unknown date");
 function select(view){if(!Object.hasOwn(navLabels,view))return;document.querySelectorAll(".view").forEach(s=>s.hidden=s.id!==view);document.querySelectorAll("nav button").forEach(b=>b.dataset.view===view?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));}

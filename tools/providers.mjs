@@ -75,6 +75,15 @@ export const PROVIDERS = Object.freeze({
     defaultModel: "gpt-5",
     keyUrl: "https://platform.openai.com/api-keys",
   },
+  gemini: {
+    kind: "http",
+    label: "Google Gemini API",
+    labelPl: "Google Gemini API",
+    env: "GEMINI_API_KEY",
+    url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+    defaultModel: "gemini-4-hydrogen",
+    keyUrl: "https://aistudio.google.com/apikey",
+  },
   ollama: {
     kind: "http",
     label: "Ollama (local model on 127.0.0.1, nothing leaves the machine)",
@@ -237,7 +246,7 @@ export function resolveProvider(requested, { env = process.env, execImpl = execF
   if (requested) return validateProvider(requested);
   const { config, providers } = detectProviders({ env, execImpl, rootDir });
   if (config.provider) return config.provider;
-  const order = ["claude-code", "codex", "anthropic", "openrouter", "openai"];
+  const order = ["claude-code", "codex", "anthropic", "openrouter", "openai", "gemini"];
   const ready = order.find((id) => providers.find((p) => p.id === id)?.ready);
   if (!ready) fail("NO_PROVIDER_CONFIGURED");
   return ready;
