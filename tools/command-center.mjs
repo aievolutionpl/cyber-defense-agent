@@ -12,17 +12,22 @@ const known = new Map([
   ["cda.posture.v1", "host"], ["cda.advisories.v1", "advisory"],
   ["cda.update-plan.v1", "patch"], ["cda.expert.v1", "expert"]
 ]);
-export function projectCommandCenter(stored, now = Date.now()) {
+export function projectCommandCenter(stored, now = Date.now(), { includeDemo = false } = {}) {
   const snapshots = [], radar = [], patches = [];
   const seen = new Map();
   let truncated = false;
+  let demoExcluded = 0;
   for (const [name, report] of stored.slice(0,200)) {
     if (!report || !known.has(report.format) || !/^[A-Za-z0-9_-]{1,64}$/.test(name)) continue;
+    // New demos have explicit provenance; legacy standard demo names are conservative hints.
+    const demo = report.demo === true || /^(?:demo(?:-|$)|run-demo-)/.test(name);
+    if (demo && !includeDemo) { demoExcluded++; continue; }
+    const provenance = demo ? "demo" : "unclassified";
     const kind = known.get(report.format);
     const observed = date(report.updatedAt ?? report.createdAt ?? report.observedAt);
     const stale = !observed || Date.parse(observed) > now + 300000 || now - Date.parse(observed) > 7 * 86400000;
     // Existing reports can be synthetic or historical; do not infer device identities or coverage.
-    snapshots.push({ name, kind, observed, stale, incomplete: report.incomplete === true });
+    snapshots.push({ name, kind, observed, stale, provenance, incomplete: report.incomplete === true });
     if (kind === "advisory" && Array.isArray(report.findings)) {
       if (report.findings.length > 2000) truncated = true;
       for (const finding of report.findings.slice(0,2000)) {
@@ -41,7 +46,7 @@ export function projectCommandCenter(stored, now = Date.now()) {
             continue;
           }
           if (radar.length >= 10000) { truncated = true; continue; }
-          const item = { id, source: name, observed, stale, knownExploited, priority };
+          const item = { id, source: name, observed, stale, provenance, knownExploited, priority };
           seen.set(key, item);
           radar.push(item);
         }
@@ -49,15 +54,15 @@ export function projectCommandCenter(stored, now = Date.now()) {
     }
     if (kind === "patch" && Array.isArray(report.packages)) {
       const count = report.packages.filter(p => p?.status === "update_reported").length;
-      patches.push({ source:name, observed, stale: stale || report.stale === true, count, basis:"operator_inventory" });
+      patches.push({ source:name, provenance, observed, stale: stale || report.stale === true, count, basis:"operator_inventory" });
     }
     if (kind === "host" && Number.isSafeInteger(report.pending?.total) && report.pending.total >= 0) {
-      patches.push({ source:name, observed, stale, count:report.pending.total, basis:"host_posture" });
+      patches.push({ source:name, provenance, observed, stale, count:report.pending.total, basis:"host_posture" });
     }
   }
   radar.sort((a,b) => Number(b.knownExploited === true) - Number(a.knownExploited === true) || (a.priority ?? "P9").localeCompare(b.priority ?? "P9") || a.id.localeCompare(b.id));
-  return { mode:"stored_reports", live:false, limit:200, snapshots, radar:radar.slice(0,300), radarTotal:radar.length, radarTruncated:truncated || radar.length > 300, patches, generatedAt:new Date(now).toISOString() };
+  return { mode:"stored_reports", live:false, limit:200, demoExcluded, includeDemo, snapshots, radar:radar.slice(0,300), radarTotal:radar.length, radarTruncated:truncated || radar.length > 300, patches, generatedAt:new Date(now).toISOString() };
 }
-export function commandCenterData(rootDir) {
-  return projectCommandCenter(readStoredReports(rootDir,200));
+export function commandCenterData(rootDir, options = {}) {
+  return projectCommandCenter(readStoredReports(rootDir,200), Date.now(), options);
 }
