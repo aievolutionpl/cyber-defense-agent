@@ -1,5 +1,138 @@
 # Verification record
 
+## Offline fleet preview · 2026-12-11
+
+- GitHub [run 48878110370](https://github.com/aievolutionpl/cyber-defense-agent/actions/runs/48878110370) passed on Windows, Ubuntu and macOS at c6e72e8. This predates CLI scope filters and the integration status footer.
+- Local Node 26 on Windows passed 16 targeted tests including filters. Original npm run demo passed. The partial source mirror lacked the static workspace and skill tree, blocking local check, lint, typecheck and build. A legacy panel test failed locally with loopback EACCES.
+- Chrome, reduced motion, PL and EN at 320, 390, 768, 1024, 1440 and 1920 px before the footer addition. No document overflow. Keyboard toggling and failure/reset filters passed. [Demo screenshot](assets/fleet-demo.png).
+- No live service, model, portable package or recovery testing.
+
+## Glass workspace integrated with Command Center · 25 November 2026
+
+The v0.3 Command Center remains at `/`. Its bilingual Projects & reports link opens `/workspace` on the same localhost server. Both use the shared glass stylesheet. The project workspace has a separate status projection and shares the existing token and origin checks.
+
+- Windows: the integrated suite reported 147 passing, 5 skipped and 0 failed. Skill checks, lint, type checking, static export and the synthetic CLI demo passed.
+- Chrome: opened both dashboards in PL and EN, switched using the keyboard, and checked widths of 320, 390, 768 and 1440 px. All five project navigation views fit. Ran a synthetic review through the workspace, created the PDF from its result, downloaded it and verified its PDF signature. No browser console errors or uncaught exceptions were observed.
+- Offline computer inventory remains the default. The workspace can plan an optional advisory lookup, which pauses for separate sharing consent; the workflow regression covers that pause.
+
+
+## Project workspace and public onboarding · 25 November 2026
+
+Windows, local review branch. The baseline passed 111 tests. The rebuilt workspace passed 113 tests, skill validation, lint, typecheck and static export. The synthetic CLI demo completed.
+
+- In Chrome, created a named project, ran the bundled example and downloaded the before report through the PDF dialog. PyMuPDF opened the three-page file and extracted its owner summary. The project comparison also downloaded as a two-page PDF with the saved-retest section.
+- Codex CLI `0.171.0-alpha.13.2` reported an authenticated session and answered a synthetic question in Polish. Shared a previewed synthetic report summary through the separate consent dialog and received an explanation. Searched, renamed, archived and restored a conversation. Reopened the project and conversation after restarting the panel.
+- Reviewed one temporary synthetic `package.json` through the project form. The UI displayed the proposed file and directory and waited for approval before continuing to a completed report. The fixture retained just its original file.
+- Tested the five dashboard destinations in PL and EN at 320, 390, 768 and 1440 pixels. Checked keyboard selection and the reduced-motion browser preference. Rechecked renaming followed immediately by archiving after correcting a status refresh race.
+- Served the static site export on localhost. In PL and EN, followed the installation link by keyboard, copied the local panel commands, read the clipboard back, opened the policy page, and checked all four widths after layout settled.
+- Downloaded specimens and screenshots are in ignored `output/workspace-2026-11-25/`. These checks used Windows and synthetic data. Provider availability, print support on other platforms and real asset inventories were outside this pass.
+
+
+## Connected workbench: all six improvements — 15 November 2026
+
+Continues `codex/friendly-dashboard-pdf`; no publication, push or merge.
+
+- Final `npm run check`: **111/111 tests passed**, skill validation, lint, typecheck
+  and static build passed. Synthetic demos passed, including a fresh Polish showcase.
+- Real installed Codex 0.169.0-alpha.11.1 returned responses. The connection control
+  confirmed sign-in. A conversation was named Orion, reloaded and resumed; after a
+  panel restart it again returned Orion. Both turns carried the same captured native
+  thread ID. The final resume sends only the new message plus trusted instructions.
+- A synthetic report was selected from its actual HTML sources, previewed, explicitly
+  shared and explained by Codex. The final preview adds bundled guidance for known
+  local rules. Tests reject absent sharing consent and stale preview digests before
+  spawning a provider process; raw evidence and private paths stay out of the summary.
+- `sprawdz demo` opened the review plan. Approving it ran the synthetic workflow and
+  displayed progress, before/after reports and PDF controls inside the terminal.
+  Real machine, website and project audits were not triggered for this verification.
+- Browser comparison showed a disappeared finding as requiring verification for old
+  unmatched evidence. A new digest-bound retest produced one historical confirmation.
+  Its PDF was created and downloaded through the browser.
+- Final local deliverables: `output/workbench-2026-11-15/Raport-demo.pdf` (3 A4 pages)
+  and `Porownanie.pdf` (2 A4 pages). Decision and comparison pages were visually
+  inspected; source technical text retains its original language where applicable.
+- PL/EN terminal and comparison views fit 320/390/768/1440 without horizontal overflow.
+  No browser console warnings/errors were observed in the final check. Enter submission,
+  naming, reload, history selection and native continuation were exercised.
+- The clipboard controls are implemented with a manual-copy fallback; OS clipboard
+  contents were not independently verified. Reduced-motion guards were inspected in
+  source; this pass did not emulate the browser media preference. The timeout and
+  sign-in-failure paths have bounded handling; no deliberate 10-minute timeout was run.
+- Historical confirmation applies only to the matched recorded retest. It does not
+  claim today's files are unchanged. New reports get the owner page; old HTML is not
+  rewritten. Installed CLI/model access remains dependent on the user's account.
+
+## Glass dashboard, Codex advisory console and PDF — 15 November 2026
+
+Branch `codex/friendly-dashboard-pdf`, Windows, Node 26.12.1. Local changes only.
+
+- `npm run check`: 103 tests passed, skill validation, lint, TypeScript and static build passed.
+  `npm run demo` passed, including the blocked out-of-scope read and conservative retest.
+- Actual installed Codex CLI answered from the canonical skill supplied through stdin.
+  A follow-up recalled the synthetic example name Aurora. The initial file-tool failure
+  prompted direct skill injection; this is not a claim that all host tools work.
+- A Windows EPERM during atomic session replacement was reproduced during live use.
+  Session persistence now retries transient locks without terminating the server;
+  a regression test checks the completed state survives the retry. Interrupted advisory
+  sessions are recognised when their owning server has stopped.
+- Browser review: PL/EN terminal, forms, reports and agent settings at 320/390/768/1440
+  showed no horizontal overflow. Earlier overview checks covered the same widths.
+  Enter submitted a real chat message. The final browser console reported no errors or warnings.
+- Actual PDF creation and browser download succeeded for the synthetic demo. Both pages
+  of the earlier A4 export were visually checked; the final export is saved under
+  ignored `output/dashboard-2026-11-15/Cyber-Defense-raport-demo.pdf`.
+- Desktop and mobile terminal screenshots are in that same ignored directory.
+  Reduced-motion guards were inspected in source; browser media emulation was not run.
+  The updated `scripts/mini-ui-acceptance.js` is provided for future automation and was
+  not executed in this session. Clipboard success feedback was observed earlier, but
+  clipboard contents could not be confirmed through the in-app browser API.
+- The terminal is advisory Codex exec with bounded replayed context, not an unrestricted
+  PTY or a native resumed Codex thread. No real machine/site audit was triggered for QA.
+## Skill audit: pinned approvals, CLI contract checks, CI and container playbooks — 23 November 2026
+
+Linux, Node.js 22.23.5. Skill and CLI changes only; no site files changed, so ESLint, TypeScript and the static export were not re-run in this iteration.
+
+- **Fixed:** `scope` did not print the proposal digest the skill told agents to show, and `approve` accepted a call without `--proposal`, so approval was not pinned to the list the user saw. `scope` now prints `proposal` and the exact approve command; `approve` refuses with `PROPOSAL_REQUIRED` or `SCOPE_PROPOSAL_CHANGED`. The Command Center already passed the digest and is unchanged in behaviour. A CLI test covers both refusals.
+- `node --test tests/*.test.mjs`: 135 passed, one Windows-only test skipped. The synthetic demo passed. A manual scope → refused unpinned approve → pinned approve → review → revoke run against `examples/demo-repo` behaved as documented.
+- `check-skills` now validates, besides links: heading anchors, every documented `cda.mjs` invocation against the CLI's command/flag table (37 spans), and that `references/cli-errors.md` explains every refusal code the tools can raise (82 codes). Deliberately broken flag and anchor edits were rejected.
+- New playbooks `supply-chain-and-ci.md` and `containers-and-cloud.md`; GitHub Actions secure-use, `pull_request_target` and Kubernetes Pod Security Standards pages were retrieved on 23 November as sources. This is document research, not an audit of any asset.
+- Skill text now covers the optional model connection as an L3 data-sharing step (`explain --dry-run` before `--send-summary`), `--git-staged`, `pr-comment`, `benchmark`, a hand-off gate and handling of instructions embedded in reviewed content. Behavioural cases were reviewed against the text; no live host or model session was run.
+
+## Merge of the audit planner and Command Center updates — 18 November 2026
+
+- On Linux with Node 24, `npm run check` passed with 135 passing tests and one Windows-only test skipped. Skill checks, ESLint, TypeScript and the static export passed. The synthetic demo passed without network calls.
+- The static site passed the Chromium motion acceptance suite in both languages at 320, 390, 768 and 1440 px. The local Command Center passed 35 Chromium checks, including history and report filters, prompt preview, exact-file approval, the separate advisory opt-in and the bundled demo.
+- The browser tests used synthetic data and intercepted the computer-inventory request. They exercised no live provider session or advisory request.
+
+## Website planner and agent-security skill — 13 November 2026
+
+Branch `codex/fix-panel-workflows`, Windows, Node.js 26.12.1. This extends the panel repair below; it does not add a scanner, network integration or OS collector.
+
+- `npm run check`: **97/97 tests**, skill contracts, ESLint, TypeScript and static export passed. After the final copy changes, ESLint and production build/type checking passed again. The skill validator accepts the canonical skill; all 15 skill documents have resolving relative links, including the new agent-security and evidence-review references. Host entry points remain thin and retain their explicit invocation settings.
+- Synthetic demo passed: the local fix is `confirmed_fixed`, imported and incomplete evidence remains `insufficient_data`, and the out-of-scope read is rejected with `INVALID_PATH`. No target or fixture code was executed and no evidence network request was made.
+- Static-export Chromium acceptance: **164/164 checks**, zero uncaught browser errors and zero failed local responses. This covers seven scenarios, both host prefixes, complete clipboard content, keyboard selection, changing-copy feedback, visible clipboard-denied fallback, separate consent in setup prompts, PL/EN, policy links, reduced motion and 320/390/768/1440 layouts. Selecting scenarios generated no fetch/XHR audit requests.
+- The existing CI browser runner passed locally against the static export. It now verifies the correct PL/EN routes and includes keyboard/clipboard checks for agent and computer review briefs, plus autoplay, pause and reduced motion. `CDA_SITE_URL` allows the same runner to target the static preview. Clipboard assertions wait for the asynchronous copy confirmation. Run clipboard suites sequentially: different browser processes share the OS clipboard.
+- Desktop and 390 px planner screenshots were visually inspected. The emerald visual language is preserved; the planner uses a readable list/detail layout, real local output and explicit scope limits. Screenshots remain under ignored `output/playwright/`.
+- Public OWASP Agentic 2026, ASVS 5.0.0 and MCP revision 2026-07-28 documentation was retrieved on 13 November. Source URLs and the purpose of each reference are recorded in the knowledge source list. This is research for the playbook, not a live audit of an asset.
+- Skill behavioral cases were reviewed against the instructions: exact scope, changed proposals, offline requests, untrusted candidate instructions, empty scanner imports, reuse of valid consent and urgent incident routing. This is document review, not independent model-session acceptance. Live authenticated Codex/Claude sessions, live MCP servers, real machine inventory, OSV/CISA queries, Firefox/Safari and physical-device testing were not performed in this iteration.
+
+Reproduce the full website suite with `scripts/ui-acceptance.js` through Playwright CLI against the built static export. Run `scripts/site-motion-check.mjs` separately with the installed Playwright module and the same preview URL. GitHub CI status is tracked on PR #17; local results do not establish macOS CI success.
+
+## Local panel and workflow repairs — 12 November 2026
+
+Includes upstream scanner-provenance repair `7b4769b`, on branch `codex/fix-panel-workflows`. Windows, Node.js 26.12.1.
+
+- `npm run check` passes with **97/97 tests**, skill contracts, ESLint, TypeScript and static export. A separate production TypeScript configuration validates freshly generated route types while excluding stale development-cache types. Source checking remains strict.
+- Sixteen focused regression tests cover linked paths and reports, exact listener origins, final cancellation state, streamed-secret redaction, successful configuration advice, Codex print execution, real Windows npm shim resolution, shell metacharacters, approval tokens, serialized resume, explicit project files, legacy coverage and interrupted-run compatibility.
+- The project workflow was exercised through a copied trusted CLI against a separate synthetic project. It paused before approval, displayed the exact scope and generated the expected lodash finding and HTML report after approval. Replacing the saved proposal before approval produced `SCOPE_PROPOSAL_CHANGED` and prevented the review step.
+- The synthetic demo passes with the bounded local fix, separate imported-finding uncertainty, incomplete-data result and out-of-scope rejection. The 16-sample benchmark reports eight true positives, zero false positives and zero missed labelled findings for this corpus.
+- Chromium static-export acceptance passes **58/58** checks across PL and EN, command and prompt clipboard operations, keyboard tabs and menu, policy links, reduced motion and 320/390/768/1440 px layouts. Mini UI acceptance passes **29/29**, including exact-scope approval, a real completed synthetic workflow, keyboard controls, clipboard, both languages, all four widths and inert rendering of injected HTML. Both suites recorded zero uncaught browser errors. Static-export requests recorded zero failing local responses.
+- Desktop and mobile screenshots were visually inspected. The panel now wraps installed CLI paths, keeps diagnostic detail from stretching the agent cards and displays process output as text.
+- Agent lifecycle and authentication tests use simulated child processes. Version discovery, installed CLI help and a synthetic Windows npm shim were exercised locally. Live authenticated provider sessions, live OSV/CISA requests and a real machine inventory remain separate acceptance work. Physical devices, Safari and Firefox require their own verification.
+
+Reproduce browser acceptance with the existing Playwright CLI after `npm run build`. Serve the export using `node scripts/preview.mjs --port 3112`, open that URL and run `scripts/ui-acceptance.js` with `run-code --filename`. For the operator panel, open `http://127.0.0.1:3109/` and run `scripts/mini-ui-acceptance.js`. Screenshots are saved under the ignored `output/playwright/` directory.
+
+
 ## Evidence adapters, comparison and PR review — 10 November 2026
 
 - Based on `e4bc7a4`, including the preceding report-correctness fixes from PR #11.
@@ -172,3 +305,59 @@ Local lint, TypeScript and static export passed before final section tagging. Lo
 Source `d1e5f28faa9a355fa94f91477dd5b163b240b6f5` passed [Website motion acceptance 42887300281](https://github.com/aievolutionpl/cyber-defense-agent/actions/runs/42887300281). Both languages passed 320/390/768/1440 Chromium viewport checks, anchor integrity, automatic stage changes, local pause with readable evidence, left-to-right host motion outside hover, keyboard stage selection, reduced-motion cleanup, cursor movement during construction and completed content restoration. Nine screenshots are attached to that run. Desktop and phone screenshots were visually reviewed; these are Chromium viewport checks, not physical iPhone/Safari tests.
 
 [Cross-platform CI 42887300297](https://github.com/aievolutionpl/cyber-defense-agent/actions/runs/42887300297) passed Windows, macOS and Ubuntu. [Defensive PR review 42887300671](https://github.com/aievolutionpl/cyber-defense-agent/actions/runs/42887300671) passed. Final refinements keep individual grid cards on the cursor timeline and reveal all text when playback stops. Both downloadable GIFs decode and have a six-second loop. The PR has not deployed a Pages artifact.
+
+## v0.3 model connection and restored motion (18 November 2026)
+
+Observed in a Linux container (Node 22.23.5):
+
+- `npm run check`: 118 unit tests pass, ESLint, TypeScript and the static Next.js export succeed.
+- `node tools/demo.mjs` → `explain --from demo-before --dry-run` printed the brief without sending. `explain --send-summary --provider claude-code` through a logged-in Claude Code CLI wrote a Polish plan labelled model judgment (≈28 s). `ask --send-question` returned the expected echo. OpenRouter, Anthropic, OpenAI, Codex and Ollama paths were exercised with network/process doubles only; they were not called live.
+- Mini UI (Playwright, 1440 px): provider card renders six providers, no console errors.
+- Static site (Playwright): at 1440 px the overlay becomes active on load with three cursors on distinct paths and the construction frame tracking the section; the header button sets `data-motion=paused`. At 390 px touch, one cursor, no horizontal overflow. Not verified: Windows/macOS browsers, physical devices, frame rate.
+
+## v0.3 Command Center panel (18 November 2026)
+
+- New panel (`tools/panel/`) served by `ui.mjs` under `default-src 'none'; script-src 'self'; style-src 'self'` with no inline scripts or handlers. Playwright at 1440 px and 390 px (touch): all seven views render, no console errors or CSP violations, no horizontal overflow, bottom tab bar on mobile, PL/EN switch.
+- Live: "Ask the expert" on a demo finding through the logged-in Claude Code CLI returned a formatted Polish answer in about 27 s; without consent the panel refused and showed a notice.
+
+## Control center refresh (2026-11-16)
+
+- `npm run check`: passed, including 85 Node tests, skill consistency, ESLint, TypeScript and static site build.
+- `npm run demo`: passed on bundled synthetic data. Confirmed local fix, insufficient-data paths and out-of-scope rejection observed; no target code or external network used.
+- Added regressions for separately consented advisory lookup, missing exact file scope at the HTTP boundary, generated client syntax, script-termination escaping and planning-only bridge missions.
+- Browser acceptance was attempted with Playwright and system Chromium. Chromium could not start: the environment denied its process-singleton socket (`Operation not permitted`). Therefore viewport, keyboard, clipboard, reduced-motion and visual behavior are **not browser-verified**. These are pending checks, not passes.
+- Existing static marketing site is unchanged. No model-backed Claude/Codex/Hermes session was launched, no OpenCodeReview review executed, and no real asset audited during this change.
+
+## Sample report redesign (2026-11-25)
+
+- Local static export and workspace in Chrome, Polish and English at 320, 390, 768 and 1440 CSS pixels. No horizontal overflow. Verified keyboard switching between report and walkthrough, policy routes, both localized PDF responses and the workspace shortcut to the PDF consent dialog.
+- Read both bundled five-page PDFs. The overview matches 10 open findings, zero confirmed fixes and priority counts of 1, 2, 5 and 2. The sample uses synthetic data.
+- Repository checks, synthetic CLI demo and browser acceptance passed, including mission clipboard, section navigation, playback, keyboard controls and reduced motion.
+- Downloaded the PDF from a completed local demo using the new shortcut and opened its three pages. With an empty status fixture the shortcut was hidden and the existing demo setup was reachable.
+
+## Bilingual landing page and sample report (2026-12-07)
+
+The reference was the static export served by GitHub Pages from `codex/node-v01-preview` at `6aebe64`. Tested the new export in Chromium under the production prefix `/cyber-defense-agent/`.
+
+- Checked the Polish and English pages at 320, 390, 768 and 1440 CSS pixels. All four priority buttons expose their selected state and show a finding from the bundled sample report. Checked the PDF responses, walkthrough, clipboard, motion controls and horizontal fit.
+- Verified Escape returns focus to the mobile menu button. Selecting a section moves focus to its heading. Switching languages from the FAQ retains the fragment. Both localized privacy pages and their return links work.
+- `npm run check` passed on Linux, including lint, types and the static build. The Node suite passed 159 tests and skipped the Windows-only shim test. The bundled offline demo completed.
+
+## Guided audit monitor and follow-up (2026-12-07)
+
+- Checked a completed synthetic review in the local Command Center. The report action opens its source preview in the Codex workspace. Editing the question or changing sources requires a fresh sharing decision.
+- Browser checks in Polish and English at 320, 390, 768 and 1440 pixels covered the completed view and a simulated running website review. The stage count follows the server state, the estimate uses completed runs with matching stages and options, and reduced motion stops the scan animation.
+- Tested keyboard navigation, selected-report dispatch and the provider error state with an intercepted chat request. Local Codex CLI reported a signed-in account. The browser test did not transmit a report to a model or contact a website scan target.
+- Tested source isolation and priority ordering on synthetic website findings. Ran the repository checks, offline CLI demo and the static site's existing browser acceptance suite.
+
+## Compact result overview (2026-12-07)
+
+- Checked the local Polish and English overview in Chromium at 320, 390, 768 and 1440 pixels. The displayed total matched the four priority counts. All four counts remain available when the shortlist omits repeated recommendations.
+- Checked priority filtering, keyboard navigation to a finding, the coverage disclosure and the reduced-motion version. On a completed review the first recommendation opened by default; another recommendation opened with Enter and stayed open through refresh.
+- Tested absent reports, a clear scope and incomplete coverage with synthetic status data. Each produced distinct text in both languages. The repository checks, offline demo and static-site browser acceptance passed.
+
+## Local review monitor (2026-12-11)
+
+- Node 26.12.1 on Windows. The panel script passed node --check. All seven tests in tests/scan-monitor.test.mjs passed using synthetic states and a minimal DOM stub.
+- Covered elapsed time, step counts, paused and terminal states, disconnected presentation, priority order and missing counts. No live inventory, website or model requests.
+- Headless Chrome exited before rendering. Visual PL/EN checks at 320/390/768/1440, keyboard, reduced motion, clipboard and policy links remain unverified for this change. Full repository checks and the offline demo were not run locally.

@@ -8,7 +8,7 @@ import {brief} from './fleet-brief.mjs';
 try {
   const string={type:'string'}, flag={type:'boolean'};
   const {values:v,positionals:files}=parseArgs({allowPositionals:true,options:{
-    demo:flag,approve:flag,manifest:string,root:string,asset:string,
+    demo:flag,approve:flag,manifest:string,root:string,asset:string,source:string,from:string,to:string,search:string,
     lang:{...string,default:'pl'},format:{...string,default:'html'},mode:{...string,default:'executive'}
   }});
   if(!['pl','en'].includes(v.lang)||!['html','json','md','csv'].includes(v.format)||
@@ -20,6 +20,24 @@ try {
     if(!data.assets.length)throw Error();
     data.records=data.records.filter(r=>r.asset===v.asset);
   }
+  if(v.search){
+    const query=v.search.toLowerCase();
+    data.assets=data.assets.filter(a=>Object.values(a).some(val=>String(val).toLowerCase().includes(query)));
+    const selected=new Set(data.assets.map(a=>a.id));
+    data.records=data.records.filter(r=>selected.has(r.asset));
+  }
+  if(v.source){
+    if(!['updates','wazuh','clamav','restic','adguard'].includes(v.source))throw Error();
+    data.records=data.records.filter(r=>r.source===v.source);
+  }
+  if(v.from||v.to){
+    for(const date of [v.from,v.to].filter(Boolean)){
+      if(!/^\d{4}-\d\d-\d\d$/.test(date)||new Date(date).toISOString().slice(0,10)!==date)throw Error();
+    }
+    if(v.from&&v.to&&v.from>v.to)throw Error();
+    data.records=data.records.filter(r=>r.at&&(!v.from||r.at.slice(0,10)>=v.from)&&(!v.to||r.at.slice(0,10)<=v.to));
+  }
+  data.filtered=Boolean(v.source||v.from||v.to||v.asset||v.search);
   const report=assess(data);
   const csv=()=>['demo,asset,score,coverage,freshness',...report.scores.map(s=>
     [report.demo,'asset_'+s.asset,s.score,s.coverage,s.freshness].join(','))].join('\r\n');

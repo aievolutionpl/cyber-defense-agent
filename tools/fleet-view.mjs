@@ -101,10 +101,14 @@ export function render(data, lang='pl') {
     <body><main><header><strong>◈ Cyber Defense Agent</strong> AI Evolution Polska
       ${data.demo?`<mark>DEMO · ${t('Dane syntetyczne','Synthetic data')}</mark>`:''}</header>
     <h1>${title}</h1><p>${t('Raport historyczny. Rozwiń zasób, aby sprawdzić wyniki i źródła.','Historical report. Expand an asset to inspect checks and sources.')}</p>
+    ${data.filtered?'<mark>'+t('Wyniki tylko dla wybranego zakresu','Scores reflect the filtered scope only')+'</mark>':''}
     <section><div>${all}<b>${data.assets.length}</b></div><div>${issues}<b>${risk}</b></div><div>${missing}<b>${gaps}</b></div></section>
     <nav><a id="all" href="#all">${t('Wszystkie','All')}</a>${risk?`<a id="risk" href="#risk">${issues}</a>`:''}
       ${gaps?`<a id="gaps" href="#gaps">${missing}</a>`:''}</nav>
     ${rows || t('Dodaj zasób do rejestru.','Add an asset to the registry.')}
+    <aside><h2>${t('Integracje offline','Offline integrations')}</h2>
+    ${(data.integrations??[]).map(i=>`<p><b>${value(i.source)}</b> · ${i.status==='disabled'?t('Wyłączono','Disabled'):t('Tylko import','Import only')} · ${t('Ostatni import','Last import')} ${value(i.lastImport)}</p>`).join('')}
+    <small>${t('Bez synchronizacji. Portmaster, KeePassXC i Cryptomator są w planach.','No sync. Portmaster, KeePassXC and Cryptomator are planned.')}</small></aside>
     <footer>${t('Sprawdź źródła i daty. Uzupełnij brakujące dane i powtórz ocenę. Wykonanie kopii nie potwierdza możliwości odtworzenia.','Verify sources and dates. Refresh missing evidence and reassess. A completed backup does not verify recovery.')}</footer>
     </main></body></html>`;
 }

@@ -40,3 +40,14 @@ test('missing, stale, failed and limited evidence remain separate',()=>{
   assert.equal(score().score,50);
   assert.equal(assess(demo(now),now).scores.length,29);
 });
+
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+test('CLI filters, invalid ranges and demo isolation',()=>{
+  const run=(...args)=>spawnSync(process.execPath,[fileURLToPath(new URL('../tools/fleet.mjs',import.meta.url)),'--demo','--format','json',...args],{encoding:'utf8'});
+  const data=JSON.parse(run('--source','restic','--from','2000-01-01').stdout);
+  assert.ok(data.filtered&&data.records.length&&data.records.every(r=>r.source==='restic'));
+  assert.equal(JSON.parse(run('--search','demo-desktop-1').stdout).assets.length>0,true);
+  assert.equal(run('--to','2025-02-30').status,1);
+  assert.equal(run('--approve','private.json').status,1);
+});
