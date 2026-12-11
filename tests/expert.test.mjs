@@ -201,13 +201,13 @@ test("website check reports weak headers, cookies, CORS, disclosure and TLS prob
   assert.ok(plain.findings.some((f) => f.id === "WEB-HTTPS-002" || f.id === "WEB-HTTPS-001") || plain.finalUrl.startsWith("https:"));
 });
 
-test("website check follows a bounded redirect chain and flags a host change", async () => {
+test("website check bounds redirect chains and refuses a host change before connecting", async () => {
   let hops = 0;
   const loop = async () => new Response(null, { status: 302, headers: { location: `/next${hops++}` } });
   await assert.rejects(checkWebsite("https://example.test/", { consent: true, fetchImpl: loop, tlsProbe: goodTls, legacyTlsProbe: noLegacy }), /TOO_MANY_REDIRECTS/);
-  const moved = async (url) => new URL(url).hostname === "example.test" ? new Response(null, { status: 301, headers: { location: "https://other.test/" } }) : new Response("ok", { status: 200, headers: hardened });
-  const report = await checkWebsite("https://example.test/", { consent: true, fetchImpl: moved, tlsProbe: goodTls, legacyTlsProbe: noLegacy });
-  assert.equal(report.crossHostRedirect, true);
-  assert.match(renderWeb(report), /different host/);
+  const contacted = [];
+  const moved = async (url) => { contacted.push(new URL(url).hostname); return new Response(null, { status: 301, headers: { location: "https://other.test/" } }); };
+  await assert.rejects(checkWebsite("https://example.test/", { consent: true, fetchImpl: moved, tlsProbe: goodTls, legacyTlsProbe: noLegacy }), /WEB_REDIRECT_OUTSIDE_SCOPE/);
+  assert.deepEqual(contacted, ["example.test"]);
   await assert.rejects(checkWebsite("https://example.test/", { consent: true, fetchImpl: async () => { throw new TypeError("down"); } }), /TARGET_UNREACHABLE/);
 });

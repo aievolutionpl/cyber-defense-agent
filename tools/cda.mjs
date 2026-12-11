@@ -13,17 +13,18 @@ import {
   sha,
   scopeDigest,
 } from "./scope.mjs";
-import { review, importScan, retest, render, validateReport } from "./engine.mjs";
+import { render, validateReport } from "./engine.mjs";
+import { runModule } from "./module-runner.mjs";
 import { compareReports, renderComparison, toSarif } from "./comparison.mjs";
 import { onboarding } from "./onboarding.mjs";
 import { modelSummary } from "./triage.mjs";
 import { welcomeTerminal } from "./welcome.mjs";
 import { detectAgents, buildAgentBridge, startMiniUi } from "./ui.mjs";
-import { reviewUpdates, renderUpdatePlan } from "./updates.mjs";
-import { collectInventory, depsInventory, renderInventory } from "./inventory.mjs";
-import { checkAdvisories, renderAdvisories } from "./advisories.mjs";
-import { checkWebsite, renderWeb } from "./web.mjs";
-import { collectPosture, renderPosture } from "./posture.mjs";
+import { renderUpdatePlan } from "./updates.mjs";
+import { renderInventory } from "./inventory.mjs";
+import { renderAdvisories } from "./advisories.mjs";
+import { renderWeb } from "./web.mjs";
+import { renderPosture } from "./posture.mjs";
 import { collect, renderVisual, expertFinding, printPdf } from "./visual.mjs";
 import { runDetectionBenchmark, renderBenchmarkMarkdown } from "./benchmark.mjs";
 import { markdown } from "./redact.mjs";
@@ -441,7 +442,7 @@ async function main() {
     return;
   }
   if (command === "inventory") {
-    const report = collectInventory({ consent: v.yes });
+    const report = await runModule("inventory", { consent: v.yes }, { rootDir: ROOT });
     store.write("reports", v.name, report);
     const output = store.write("reports", v.name, renderInventory(report), "md");
     process.stdout.write(
@@ -460,7 +461,7 @@ async function main() {
     return;
   }
   if (command === "advisories") {
-    const report = await checkAdvisories(store.read("reports", v.inventory), { consent: v["share-package-names"] });
+    const report = await runModule("advisories", { inventory: store.read("reports", v.inventory), consent: v["share-package-names"] }, { rootDir: ROOT });
     store.write("reports", v.name, report);
     const output = store.write("reports", v.name, renderAdvisories(report), "md");
     process.stdout.write(
@@ -479,7 +480,7 @@ async function main() {
     return;
   }
   if (command === "web") {
-    const report = await checkWebsite(v.url, { consent: v.authorized, dns: v.dns === true });
+    const report = await runModule("web", { url: v.url, consent: v.authorized, dns: v.dns === true }, { rootDir: ROOT });
     store.write("reports", v.name, report);
     const output = store.write("reports", v.name, renderWeb(report), "md");
     process.stdout.write(
@@ -488,7 +489,7 @@ async function main() {
     return;
   }
   if (command === "posture") {
-    const report = collectPosture({ consent: v.yes, online: v.online === true });
+    const report = await runModule("posture", { consent: v.yes, online: v.online === true }, { rootDir: ROOT });
     store.write("reports", v.name, report);
     const output = store.write("reports", v.name, renderPosture(report), "md");
     process.stdout.write(
@@ -537,7 +538,7 @@ async function main() {
     return;
   }
   if (command === "updates") {
-    const plan = reviewUpdates(scope, v.input);
+    const plan = await runModule("updates", { scope, input: v.input }, { rootDir: ROOT });
     store.write("reports", v.name, plan);
     const output = store.write("reports", v.name, renderUpdatePlan(plan), "md");
     process.stdout.write(
@@ -546,7 +547,7 @@ async function main() {
     return;
   }
   if (command === "deps") {
-    const report = depsInventory(scope, v.input);
+    const report = await runModule("deps", { scope, input: v.input }, { rootDir: ROOT });
     store.write("reports", v.name, report);
     const output = store.write("reports", v.name, renderInventory(report), "md");
     process.stdout.write(`${JSON.stringify({ output, packages: report.total, ecosystem: report.packages[0]?.ecosystem ?? null, network: false })}\n`);
@@ -576,16 +577,10 @@ async function main() {
     );
     return;
   }
-  const report =
-    command === "review"
-      ? review(scope)
-      : command === "import"
-        ? importScan(scope, v.input, { format: v.format })
-        : retest(
-            scope,
-            store.read("reports", v.before),
-            store.read("reports", v.after),
-          );
+  const context = command === "retest"
+    ? { scope, before: store.read("reports", v.before), after: store.read("reports", v.after) }
+    : { scope, input: v.input, format: v.format };
+  const report = await runModule(command, context, { rootDir: ROOT });
   store.write("reports", v.name, report);
   const output = store.write("reports", v.name, render(report), "md");
   // Deliberately output only a summary. Never stream imported evidence to a model.

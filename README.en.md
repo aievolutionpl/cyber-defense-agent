@@ -160,3 +160,7 @@ npm run dev
 ## Licence
 
 Developed by **AI Evolution Polska**. Released under the [MIT licence](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) for attribution.
+
+## Security core
+
+A shared built-in module runner, versioned rule pack, local run journals and bounded code finding history. Web reviews are restricted to public addresses and the authorised hostname. The new API projects saved reports into a normalized format without replacing the original evidence. [Architecture decisions and limitations](docs/SECURITY_CORE_MIGRATION.md).

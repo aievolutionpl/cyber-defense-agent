@@ -1,4 +1,6 @@
 import tls from "node:tls";
+import net from "node:net";
+import { publicWebFetch, assertPublicHost, assertWebRedirect, resolvePublicHost, pinnedLookup } from "./public-web.mjs";
 import crypto from "node:crypto";
 import dns from "node:dns/promises";
 import { deny } from "./scope.mjs";
@@ -54,13 +56,17 @@ export function parseTarget(value) {
   let url;
   try { url = new URL(value); } catch { deny("INVALID_URL"); }
   if (!["https:", "http:"].includes(url.protocol) || url.username || url.password || !url.hostname) deny("INVALID_URL");
+  assertPublicHost(url.hostname);
   url.hash = "";
   return url;
 }
 
-function defaultTlsProbe(host, port) {
+async function defaultTlsProbe(host, port) {
+  try { host = assertPublicHost(host); } catch { return null; }
+  let record;
+  try { record = await resolvePublicHost(host); } catch { return null; }
   return new Promise((resolve) => {
-    const socket = tls.connect({ host, port, servername: /^[\d.:]+$/.test(host) ? undefined : host, rejectUnauthorized: false, timeout: 15_000 }, () => {
+    const socket = tls.connect({ host, port, lookup: pinnedLookup(record), family: record.family, autoSelectFamily: false, servername: net.isIP(host) ? undefined : host, rejectUnauthorized: false, timeout: 15_000 }, () => {
       const cert = socket.getPeerCertificate();
       resolve({ protocol: socket.getProtocol(), authorized: socket.authorized, error: socket.authorizationError ? String(socket.authorizationError) : null, validTo: cert?.valid_to ?? null, issuer: cert?.issuer?.O ?? cert?.issuer?.CN ?? null });
       socket.end();
@@ -71,11 +77,14 @@ function defaultTlsProbe(host, port) {
 }
 
 /** One handshake limited to TLS 1.0/1.1. Returns the negotiated legacy protocol, or null when refused. */
-function defaultLegacyTlsProbe(host, port) {
+async function defaultLegacyTlsProbe(host, port) {
+  try { host = assertPublicHost(host); } catch { return null; }
+  let record;
+  try { record = await resolvePublicHost(host); } catch { return null; }
   return new Promise((resolve) => {
     let socket;
     try {
-      socket = tls.connect({ host, port, servername: /^[\d.:]+$/.test(host) ? undefined : host, rejectUnauthorized: false, minVersion: "TLSv1", maxVersion: "TLSv1.1", ciphers: "DEFAULT:@SECLEVEL=0", timeout: 10_000 }, () => {
+      socket = tls.connect({ host, port, lookup: pinnedLookup(record), family: record.family, autoSelectFamily: false, servername: net.isIP(host) ? undefined : host, rejectUnauthorized: false, minVersion: "TLSv1", maxVersion: "TLSv1.1", ciphers: "DEFAULT:@SECLEVEL=0", timeout: 10_000 }, () => {
         const protocol = socket.getProtocol();
         socket.end();
         resolve(/^TLSv1(\.1)?$/.test(protocol ?? "") ? protocol : null);
@@ -93,6 +102,8 @@ const defaultResolver = {
 };
 
 async function request(fetchImpl, url, headers = {}) {
+  assertPublicHost(url.hostname);
+  if (url.username || url.password || !["https:", "http:"].includes(url.protocol)) throw new Error("INVALID_URL");
   return fetchImpl(url, { method: "GET", redirect: "manual", signal: AbortSignal.timeout(20_000), headers: { "user-agent": AGENT, accept: "text/html,*/*;q=0.5", ...headers } });
 }
 async function discard(response) {
@@ -201,7 +212,7 @@ export function scoreWeb(findings, tested) {
  * With `dns: true` (a separate consent) it also reads the domain's public SPF, DMARC, MX and CAA records.
  */
 export async function checkWebsite(target, {
-  consent, dns: dnsConsent = false, fetchImpl = globalThis.fetch, tlsProbe = defaultTlsProbe,
+  consent, dns: dnsConsent = false, fetchImpl = publicWebFetch, tlsProbe = defaultTlsProbe,
   legacyTlsProbe = defaultLegacyTlsProbe, resolver = defaultResolver, now = Date.now(),
 } = {}) {
   if (consent !== true) deny("EXPLICIT_AUTHORIZATION_REQUIRED");
@@ -217,14 +228,15 @@ export async function checkWebsite(target, {
   let url = start;
   let response;
   for (let hop = 0; hop <= MAX_HOPS; hop += 1) {
-    try { response = await request(fetchImpl, url, { origin: PROBE_ORIGIN }); requests += 1; } catch { deny("TARGET_UNREACHABLE"); }
+    try { response = await request(fetchImpl, url, { origin: PROBE_ORIGIN }); requests += 1; } catch (error) { if (error?.code === "WEB_PRIVATE_TARGET_BLOCKED") throw error; if (error?.message === "WEB_DNS_TIMEOUT") deny("WEB_DNS_TIMEOUT"); deny("TARGET_UNREACHABLE"); }
     chain.push({ url: `${url.origin}${url.pathname}`, status: response.status });
     const location = response.status >= 300 && response.status < 400 ? response.headers.get("location") : null;
     if (!location) break;
     await discard(response);
     if (hop === MAX_HOPS) deny("TOO_MANY_REDIRECTS");
     const next = new URL(location, url);
-    if (!["https:", "http:"].includes(next.protocol)) break;
+    assertWebRedirect(start, next);
+    if (url.protocol === "https:" && next.protocol === "http:") deny("WEB_REDIRECT_OUTSIDE_SCOPE");
     url = next;
   }
   const final = url;
@@ -501,6 +513,7 @@ export async function checkWebsite(target, {
     coverage: { page: Boolean(html), firstPartyScripts: scriptsRead, sourceMapProbes: maps, dns: Boolean(dnsReport?.resolved) },
     policy: { requests, method: "GET only", crawling: false, payloads: false, authentication: false, portScan: false, bodyStored: false, secretsStored: false, dnsLookups: dnsConsent === true },
     limitations: [
+      "Public IP destinations only; DNS addresses are checked and pinned. Redirects outside the approved hostname/port and HTTPS downgrades are refused.",
       "Passive check of one page: response headers, cookie flags, TLS, the page's own scripts and a few public files. It cannot see logic flaws, injection, broken access control or anything behind a login.",
       "Headers can differ per page and per CDN edge. Re-check key pages such as login and checkout.",
       "Secret detection matches known credential formats in code any visitor downloads. Values are never stored; only a fingerprint is kept.",
