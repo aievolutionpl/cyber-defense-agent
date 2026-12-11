@@ -3,7 +3,7 @@
  */
 import crypto from "node:crypto";
 import path from "node:path";
-import { authorized } from "./scope.mjs";
+import { authorized, deny } from "./scope.mjs";
 import { writeStateFile } from "./safe-write.mjs";
 import { review, importScan, retest } from "./engine.mjs";
 import { collectInventory, depsInventory } from "./inventory.mjs";
@@ -30,13 +30,13 @@ export function listModules(){
  return Object.values(modules).map(({manifest})=>({...manifest,permissions:[...manifest.permissions],inputs:[...manifest.inputs]}));
 }
 export function modulePolicy(id,ctx={}){
- if(!Object.hasOwn(modules,id))throw Error("UNKNOWN_MODULE");
+ if(!Object.hasOwn(modules,id))deny("UNKNOWN_MODULE");
  const m=modules[id].manifest;
  if(m.permissions.includes("approved-files")){
-  if(!ctx.scope)throw Error("SCOPE_NOT_APPROVED");
+  if(!ctx.scope)deny("SCOPE_NOT_APPROVED");
   authorized(ctx.scope);
  }
- if(m.permissions.some(p=>["local-inventory","package-disclosure","authorized-public-web"].includes(p))&&ctx.consent!==true)throw Error(id==="web"?"EXPLICIT_AUTHORIZATION_REQUIRED":"CONSENT_REQUIRED");
+ if(m.permissions.some(p=>["local-inventory","package-disclosure","authorized-public-web"].includes(p))&&ctx.consent!==true)deny(id==="web"?"EXPLICIT_AUTHORIZATION_REQUIRED":"CONSENT_REQUIRED");
  if(id==="web")parseTarget(ctx.url);
  // Fixed destinations of the existing advisory adapter; OS vendor endpoints are controlled
  // by the platform's own tools and not represented as an enforced network allowlist.
@@ -71,7 +71,7 @@ export async function runModule(id,ctx={}, {rootDir}={}){
  append("authorized");
  try{
   const report=await modules[id].run(ctx);
-  if(report?.format!==modules[id].manifest.output)throw Error("INVALID_MODULE_OUTPUT");
+  if(report?.format!==modules[id].manifest.output)deny("INVALID_MODULE_OUTPUT");
   append("completed");
   return report;
  }catch(error){if(records.length===1)append("failed");throw error;}
