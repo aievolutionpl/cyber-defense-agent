@@ -1,0 +1,38 @@
+# Cyber Defense 2.0: staged delivery plan
+
+## Foundation preview (this branch)
+- Local, read-only Command Center at /command-center, accessible from the two existing panels.
+- Four functional views: overview, evidence snapshots, historical Threat Radar, update observations.
+- Uses the existing StateStore report boundary; no new target reads, network calls, model calls, writes or installations.
+- Explicitly labels possible demo records, stale/undated evidence, bounded data, per-report counts and the absence of live monitoring. No absolute security score or inferred unique device identity.
+- Aqua Splash (#84CCCF), dark graphite, responsive layout, PL/EN, no external fonts or inline scripts, same local server/CSP.
+- Existing CLI, consent ladder, reports, agent chat and retests remain authoritative. The existing interfaces remain available; this is not yet a unified replacement.
+
+## Next releases and acceptance gates
+
+| Stage | Deliverables | Acceptance gate |
+| --- | --- | --- |
+| 0.5 | Stable asset IDs, operator-approved asset registry, project association, explicit demo isolation, findings lifecycle, coverage indicators, unified UI | No duplicate asset identity assumptions; stale and unknown data distinguishable; keyboard and 320/390/768/1440 layouts checked |
+| 0.6 | Opt-in read-only scheduler, source freshness, KEV and EPSS public feeds, CVE matching against approved inventories | Fixed destinations, bounded streaming/parsing, timeout/backoff, persisted scope/expiry/revocation, no silent model calls, offline and malformed-feed tests |
+| 0.7 | Optional GitHub Security, Wazuh, Intune, Action1 adapters; offline scanner imports remain available | Separate least-privilege credentials and data-sharing consent per adapter, no cross-tenant data, rate limits, source provenance and contract tests |
+| 0.8 | Patch queue, policy engine, approval digest, pilot rings, maintenance windows, verification and rollback where supported | No model-to-shell path; independent policy checks; exact target and action; fail closed on expired approvals; post-update evidence and recovery exercises |
+| 0.9 | AI agent/MCP checks, incident correlation, evidence-backed AI analyst, safe model output validation | Test hostile tool outputs/prompt injection, missing evidence, false positives, cancellation and cross-context isolation |
+| 2.0 | Optional centrally managed fleet, RBAC, tenant isolation, audit logs, backup/restore, executive reporting | Threat model review, independent security tests, operator pilot and explicit production authorization |
+
+## Product invariants
+- A public vulnerability advisory does not prove a given asset is affected, reachable or compromised.
+- A stored observation is not current telemetry. Missing coverage is unknown, not safe.
+- A proposed change is not a verified fix; preserve existing retest criteria.
+- Default Guardian mode is read-only. Copilot proposes actions; future limited autopilot requires a separately approved, deterministic policy and executor. Production isolation, IAM changes and disruptive actions remain human-authorized.
+- Keep base CLI dependency-free. Prefer adapters to existing patch and monitoring systems; no unbounded model privileges.
+- Do not deploy, enable a scheduler, transmit private data, merge or publish a release merely because this document describes the capability.
+
+## Verification
+New regression tests cover empty data, CVE deduplication, stronger KEV evidence, unknown values, stale evidence, per-snapshot update counts and truncation. Run:
+
+    node --test tests/command-center.test.mjs
+    npm run check
+    npm run demo
+    node tools/cda.mjs ui --lang pl
+
+Open /command-center?lang=pl and /command-center?lang=en using the reported local port. Verify the four tabs, refresh, no-data and failure states, old-panel links, keyboard access, mobile layouts and strict CSP in a browser. Record only observed results in VERIFICATION.md. This branch does not claim those checks have passed until they have actually run.
