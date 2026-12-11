@@ -32,9 +32,27 @@
 
 ---
 
-## Command Center Next (preview)
+## 🚀 Zacznij tutaj / Start here
 
-Start the existing local UI with `node tools/cda.mjs ui --lang pl`, then open **Command Center Next** or navigate to `http://127.0.0.1:3109/command-center?lang=pl` (adjust the port to match the CLI). The bilingual preview provides an evidence overview, report snapshots, historical CVE observations and update observations using existing local reports only. Demo reports may appear; no live device monitoring, security score or update installation is implied. Existing audit, consent, model and report workflows remain unchanged. See [the staged implementation plan](docs/COMMAND_CENTER_NEXT.md).
+<p align="center"><img src="docs/assets/cyber-defense-evidence.svg" alt="Cyber Defense Agent — komputer, kod, WWW i raport" width="720" /></p>
+
+Wymagania: Node.js 22+ i Git. Nie potrzebujesz klucza API ani konta AI do lokalnego demo.
+
+```sh
+git clone --branch codex/node-v0.1 https://github.com/aievolutionpl/cyber-defense-agent.git
+cd cyber-defense-agent
+node tools/cda.mjs ui --lang pl
+```
+
+1. Otwórz **Command Center Next** z panelu albo adres podany w terminalu.
+2. Wybierz **Pierwsze kroki → Poznaj system**. Otworzy się formularz bez automatycznego uruchamiania.
+3. Uruchom demo. Przejrzyj przykładowy raport i wynik retestu.
+4. Wybierz komputer, kod lub autoryzowaną stronę. Każda operacja wymaga odpowiedniej zgody.
+5. Opcjonalnie podłącz AI w istniejącym panelu, aby omówić wyniki.
+
+Panel Next korzysta wyłącznie z zapisanych raportów. Oznaczone demo jest domyślnie ukryte, a inne raporty nie mają automatycznie potwierdzonego pochodzenia. Nie jest to aktywny monitoring ani system automatycznej instalacji aktualizacji.
+
+**English:** Run `node tools/cda.mjs ui --lang en`, open Command Center Next, select Get started and choose Demo. No AI account is required. See the [getting started guide](docs/GETTING_STARTED.md) and [implementation roadmap](docs/COMMAND_CENTER_NEXT.md).
 
 ## Uruchom lokalny panel
 
