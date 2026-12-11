@@ -290,12 +290,13 @@ export async function startMiniUi({ port = 3109, lang = "pl", openBrowser = true
         const language = (url.searchParams.get("lang") ?? lang) === "en" ? "en" : "pl";
         const file = resolveContainedPath(ROOT, "tools", "workspace-panel", "command-center.html");
         res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", ...secure });
-        res.end(fs.readFileSync(file, "utf8").replaceAll("__CDA_LANG__", language));
+        res.end(fs.readFileSync(file, "utf8").replaceAll("__CDA_LANG__", language).replace("__CDA_TOKEN__", token));
         return;
       }
       if (req.method === "GET" && url.pathname === "/api/command-center") {
+        verifyLocalRequest(req, actualPort, { token, requireToken: true });
         res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", ...secure });
-        res.end(JSON.stringify(commandCenterData(rootDir)));
+        res.end(JSON.stringify(commandCenterData(rootDir, { includeDemo: url.searchParams.get("demo") === "1" })));
         return;
       }
       if (req.method === "GET" && url.pathname === "/workspace") {
