@@ -67,3 +67,11 @@ Unknown runtime failures appear as `INVALID_INPUT_OR_IO` or `FILE_NOT_FOUND`. Re
 | `PROMPT_TOO_LARGE`, `INVALID_MESSAGES` | The brief or question exceeds the bound. | Shorten the question or select fewer reports. |
 | `EMPTY_MODEL_RESPONSE`, `INVALID_PROVIDER_RESPONSE`, `RESPONSE_TOO_LARGE`, `MODEL_REFUSED` | The model answer was empty, malformed, oversize or a refusal. | Nothing was saved as evidence; the audit continues without it. |
 | `INTERACTIVE_TERMINAL_REQUIRED` | `start` or `chat` without a TTY. | In an agent session, hold the intake in conversation instead. |
+
+### Public web and module registry
+
+- `WEB_PRIVATE_TARGET_BLOCKED`: the target or one of its DNS addresses is private, reserved or otherwise disallowed. Stop; do not attempt to bypass the public-web boundary.
+- `WEB_REDIRECT_OUTSIDE_SCOPE`: the redirect changes the authorised hostname or port, includes credentials or downgrades HTTPS. Obtain a separate authorisation for the destination and start a new review.
+- `WEB_DNS_TIMEOUT`: the DNS lookup exceeded its time limit. Stop and check public DNS availability.
+- `UNKNOWN_MODULE`: the requested identifier is not a trusted built-in module.
+- `INVALID_MODULE_OUTPUT`: a built-in module returned an unexpected report format. Stop and investigate; do not fabricate findings.
