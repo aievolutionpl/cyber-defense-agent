@@ -1,0 +1,27 @@
+(() => {
+"use strict";
+const pl=document.documentElement.lang==="pl", t=(a,b)=>pl?a:b, $=id=>document.getElementById(id);
+const labels={eyebrow:t("OPERACJE BEZPIECZEŃSTWA","SECURITY OPERATIONS"),title:"Command Center",subtitle:t("Centrum pracy oparte na dowodach","Evidence-first security workspace"),refresh:t("Odśwież","Refresh"),radarHeading:"Threat Radar",workHeading:t("Działania operatora","Operator actions"),workText:t("Uruchom zatwierdzony audyt lub omów wyniki z agentem w istniejącym panelu.","Run an approved review or discuss findings with the agent in the existing workspace."),openAudit:t("Otwórz panel audytów","Open existing workspace"),scopeNote:t("Ten widok nie uruchamia skanów, nie wysyła danych i nie instaluje aktualizacji.","This view does not start scans, transmit data or install updates."),openRadar:t("Zobacz podatności","View advisories"),assetHeading:t("Zapisane dowody","Evidence snapshots"),assetNote:t("Raporty to migawki, nie liczba unikalnych urządzeń. Mogą zawierać dane demonstracyjne.","Reports are snapshots, not unique devices. They may include demo data."),advisoryHeading:t("Zapisane obserwacje CVE","Saved CVE observations"),advisoryNote:t("Historyczne dopasowania z audytów OSV/KEV, nie strumień ataków. Brak wyniku nie oznacza bezpieczeństwa.","Historical matches from OSV/KEV audits, not an attack stream. No result does not mean safe."),patchHeading:t("Zapisane aktualizacje","Update observations"),patchNote:t("Liczby dotyczą poszczególnych raportów, mogą się powtarzać. Nie są kolejką wdrożeń.","Counts are per report and may overlap. They are not a deployment queue.")};
+for(const [k,v] of Object.entries(labels)) $(k).textContent=v;
+const navLabels={overview:t("Przegląd","Overview"),assets:t("Zasoby i dowody","Evidence & assets"),radar:"Threat Radar",patches:t("Aktualizacje","Patch Management")};
+document.querySelectorAll("nav button[data-view]").forEach(b=>b.textContent=navLabels[b.dataset.view]);
+const navLinks=document.querySelectorAll("nav a");navLinks[0].textContent=t("Audyt i ustalenia ↗","Audit & findings ↗");navLinks[1].textContent=t("Agent AI i projekty ↗","AI Analyst & projects ↗");
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
+const when=x=>x?new Date(x).toLocaleString(pl?"pl-PL":"en-GB"):t("Nieznana data","Unknown date");
+function select(view){if(!Object.hasOwn(navLabels,view))return;document.querySelectorAll(".view").forEach(s=>s.hidden=s.id!==view);document.querySelectorAll("nav button").forEach(b=>b.dataset.view===view?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));}
+document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>select(b.dataset.view)));
+function metric(label,value){const x=el("div",undefined,"metric");x.append(el("strong",String(value)),el("span",label));return x;}
+function entry(title,detail,flag,risk=false){const x=el("div",undefined,"entry"),left=el("div");left.append(el("strong",title),el("small",detail));x.append(left,el("span",flag,risk?"flag risk":"flag"));return x;}
+function list(id,rows){$(id).replaceChildren(...(rows.length?rows:[el("p",t("Brak zapisanych danych. Uruchom zatwierdzony audyt.","No stored data. Run an approved review."),"muted")]));}
+function render(d){
+$("notice").textContent=t("TRYB LOKALNY · zapisane raporty (maks. 200) · mogą zawierać demo · brak monitoringu na żywo","LOCAL MODE · stored reports (max. 200) · may include demos · no live monitoring");
+$("metrics").replaceChildren(metric(t("Migawki dowodów","Evidence snapshots"),d.snapshots.length),metric(t("Obserwacje CVE","CVE observations"),d.radarTotal),metric(t("Raporty aktualizacji","Update reports"),d.patches.length),metric(t("Nieaktualne / bez daty","Stale / undated"),d.snapshots.filter(x=>x.stale).length));
+$("radarSummary").textContent=t("Zapisane obserwacje CVE: ","Saved CVE observations: ")+d.radarTotal+". "+t("Radar jest ilustracją, nie widokiem sieci.","Radar is illustrative, not network telemetry.");
+const kinds={code:t("Kod","Code"),retest:"Retest",inventory:t("Inwentaryzacja","Inventory"),website:t("Strona WWW","Website"),host:t("Komputer","Host"),advisory:t("Podatności","Advisories"),patch:t("Aktualizacje","Updates"),expert:t("Ocena AI","Expert judgment")};
+list("snapshotList",d.snapshots.map(s=>entry(s.name,kinds[s.kind]+" · "+when(s.observed),s.stale?t("Nieaktualne","Stale"):s.incomplete?t("Niepełne","Incomplete"):t("Migawka","Snapshot"))));
+list("radarList",d.radar.map(s=>entry(s.id,s.source+" · "+when(s.observed)+(s.stale?t(" · nieaktualne"," · stale"):""),(s.priority||"—")+" · "+(s.knownExploited===true?"KEV":s.knownExploited===false?t("Poza KEV (w audycie)","Not in KEV (at review)"):t("KEV nieznane","KEV unknown")),s.knownExploited===true)));
+list("patchList",d.patches.map(s=>entry(s.source,when(s.observed)+" · "+(s.basis==="operator_inventory"?t("Dane operatora","Operator inventory"):t("Raport komputera","Host posture"))+(s.stale?t(" · nieaktualne"," · stale"):""),String(s.count)+" "+t("zgłoszonych","reported"))));
+}
+async function load(){const b=$("refresh");b.disabled=true;try{const res=await fetch("/api/command-center",{cache:"no-store"});if(!res.ok)throw new Error("Unavailable");render(await res.json());}catch{$("notice").textContent=t("Nie udało się wczytać raportów. Spróbuj ponownie.","Could not load reports. Try again.");}finally{b.disabled=false;}}
+$("refresh").addEventListener("click",load);load();
+})();
