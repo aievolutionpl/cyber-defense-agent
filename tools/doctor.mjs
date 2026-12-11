@@ -38,7 +38,7 @@ export function runDoctor({ rootDir = ROOT, env = process.env, execImpl = execFi
   add("gitignore", ignored, ignored ? ".cda/ is git-ignored" : ".cda/ is NOT git-ignored", "Add .cda/ to .gitignore so private reports are never committed", "fail");
   const { providers, config } = detectProviders({ env, execImpl, rootDir });
   const ready = providers.filter((p) => p.ready && !p.local);
-  add("model", ready.length > 0, ready.length ? `Ready: ${ready.map((p) => p.id).join(", ")}${config.provider ? ` · selected ${config.provider}` : ""}` : "No model connected (optional)", "Optional: node tools/cda.mjs connect --provider claude-code|codex|openrouter|anthropic|openai|ollama");
+  add("model", ready.length > 0, ready.length ? `Ready: ${ready.map((p) => p.id).join(", ")}${config.provider ? ` · selected ${config.provider}` : ""}` : "No model connected (optional)", "Optional: node tools/cda.mjs connect --provider claude-code|codex|openrouter|anthropic|openai|gemini|ollama");
   const skills = [".claude/skills/cyber-defense/SKILL.md", ".agents/skills/cyber-defense/SKILL.md", ".hermes/skills/cyber-defense/SKILL.md"].filter((f) => fs.existsSync(path.join(rootDir, f)));
   add("skills", skills.length === 3, `${skills.length}/3 host entry points`, "Restore the .claude/.agents/.hermes entry points from git");
   const failed = checks.filter((c) => c.status === "fail").length;
