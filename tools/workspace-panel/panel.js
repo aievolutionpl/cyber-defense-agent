@@ -506,8 +506,14 @@
     $, state, signatures, request, projectName, t, errorName, notice, node, button, date,
     workflowName, statusName, openRun, startConversation, saveChatSelection, renderChat, showView
   });
-  selectWorkflow('demo');
-  showView(location.hash.slice(1) || 'overview');
+  const requestedMission = new URLSearchParams(location.search).get('mission');
+  if (['demo','pc','project','web'].includes(requestedMission)) {
+    selectWorkflow(requestedMission);
+    showView('start');
+  } else {
+    selectWorkflow('demo');
+    showView(location.hash.slice(1) || 'overview');
+  }
   async function restoreWorkspace() {
     await loadStatus();
     const link = new URL(location.href);
