@@ -1,4 +1,5 @@
 import path from "node:path";
+import fs from "node:fs";
 import { authorized, deny, relativeFile, sha } from "./scope.mjs";
 import { markdown } from "./redact.mjs";
 import { adaptScanner, SCANNER_FORMATS } from "./scanner-adapters.mjs";
@@ -14,10 +15,12 @@ export const RULES = [
   "CDA-PUBLIC-001",
   "CDA-XSS-001",
 ];
+const RULE_PACK = JSON.parse(fs.readFileSync(new URL("./rules/core.json", import.meta.url), "utf8"));
+const LINE_RULES = new Map(RULE_PACK.rules.filter(r => r.kind === "line-regex").map(r => [r.id, Object.freeze({...r, regex:new RegExp(r.pattern,r.flags)})]));
+if (RULE_PACK.format !== "cda.rule-pack.v1" || LINE_RULES.size !== RULES.length - 1 || !RULES.every(id => RULE_PACK.rules.some(r => r.id === id))) throw new Error("Invalid built-in rule pack");
 const SOURCE = /\.(?:[cm]?js|jsx|tsx?|py|json|ya?ml|toml|ini|conf|env|md|mdc)$/i;
 const AGENT_CONFIG =
   /(?:^|\/)(?:AGENTS\.md|CLAUDE\.md|SKILL\.md|\.cursorrules|\.mcp\.json|claude_desktop_config\.json)$/i;
-const BIDI_OR_ZERO_WIDTH = /[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/;
 const SEVERITIES = ["critical", "high", "medium", "low", "info"];
 const CONFIDENCES = ["high", "medium", "low"];
 const priority = (severity) =>
@@ -106,6 +109,10 @@ export function inspect(file, text) {
     });
     addCheck(ruleId, count ? "finding" : "clear");
   };
+  const scanRule = (id) => {
+    const rule = LINE_RULES.get(id);
+    scan(id, rule.regex, rule.title, rule.severity, rule.confidence, rule.evidence, rule.fix);
+  };
   if (path.posix.basename(file) === "package.json") {
     try {
       const pkg = JSON.parse(text);
@@ -155,94 +162,30 @@ export function inspect(file, text) {
     }
   }
   if (SOURCE.test(file) || path.posix.basename(file).startsWith(".env")) {
-    scan(
-      "CDA-TLS-001",
-      /rejectUnauthorized\s*:\s*false|NODE_TLS_REJECT_UNAUTHORIZED\s*[:=]\s*["']?0\b/,
-      "TLS certificate verification disabled",
-      "high",
-      "high",
-      "The file contains a setting that disables certificate verification. Secret values are omitted.",
-      "Enable certificate verification and configure trusted CAs. Review the usage context.",
-    );
-    scan(
-      "CDA-SECRET-001",
-      /(?:password|secret|token|api[_-]?key)\s*["']?\s*[:=]\s*["'][^"'\s]{8,}["']/i,
-      "Possible hard-coded secret",
-      "high",
-      "medium",
-      "A secret-like assignment was detected. Entire value: [REDACTED].",
-      "Validate locally. If this is a real secret, revoke it and move it to a secret manager. Do not validate the value with a provider.",
-    );
+    scanRule("CDA-TLS-001");
+    scanRule("CDA-SECRET-001");
     if (/\.[cm]?[jt]sx?$/.test(file)) {
-      scan(
-        "CDA-EVAL-001",
-        /\beval\s*\(/,
-        "Dynamic execution through eval",
-        "medium",
-        "medium",
-        "An eval call was detected. The source of its argument was not assessed.",
-        "Replace eval with a data parser or an explicit operation map. Verify the data flow.",
-      );
-      scan(
-        "CDA-XSS-001",
-        /\bdangerouslySetInnerHTML\b/,
-        "Unverified HTML injection sink (dangerouslySetInnerHTML)",
-        "medium",
-        "medium",
-        "A dangerouslySetInnerHTML sink was detected. Input sanitization was not assessed.",
-        "Ensure content is strictly static or sanitized before rendering, or replace with structured DOM elements.",
-      );
+      scanRule("CDA-EVAL-001");
+      scanRule("CDA-XSS-001");
     }
     if (
       path.posix.basename(file).startsWith(".env") ||
       /\.(?:[cm]?[jt]sx?|json|ya?ml)$/i.test(file)
     ) {
-      scan(
-        "CDA-PUBLIC-001",
-        /\b(?:NEXT_PUBLIC|VITE|REACT_APP)_[A-Z0-9_]*(?:SECRET|PRIVATE|SERVICE_ROLE|PASSWORD|TOKEN)[A-Z0-9_]*\s*[:=]/i,
-        "Client-exposed secret environment variable prefix",
-        "critical",
-        "high",
-        "A public client-bundle prefix is assigned to a secret/service-role identifier. Value: [REDACTED].",
-        "Move private keys and service-role credentials to server-only environment variables and rotate any exposed key.",
-      );
+      scanRule("CDA-PUBLIC-001");
     }
     if (AGENT_CONFIG.test(file)) {
-      scan(
-        "CDA-AGENT-001",
-        BIDI_OR_ZERO_WIDTH,
-        "Hidden bidirectional or zero-width Unicode control in agent config",
-        "high",
-        "high",
-        "Invisible Unicode control characters were detected in an agent instruction or MCP configuration file.",
-        "Strip zero-width and bidirectional control characters and inspect the raw file bytes for hidden prompt-injection text.",
-      );
+      scanRule("CDA-AGENT-001");
       const beforeCount = findings.length;
-      scan(
-        "CDA-AGENT-002",
-        /--dangerously-skip-permissions\b|"autoApprove"\s*:\s*\[[^\]]*["'](?:\*|bash|sh|powershell|cmd)["']/i,
-        "Unrestricted agent shell or permission bypass flag",
-        "high",
-        "high",
-        "An unrestricted execution or auto-approve setting was found in agent configuration.",
-        "Remove global permission bypasses and restrict auto-approved tools to explicit read-only operations.",
-      );
+      scanRule("CDA-AGENT-002");
       if (
         findings.length === beforeCount &&
         /"autoApprove"\s*:\s*\[[\s\S]{0,400}?["'](?:\*|bash|sh|powershell|cmd)["']/i.test(text)
       ) {
         const lineIdx = lines.findIndex((l) => /"autoApprove"\s*:/.test(l));
         const lineNum = lineIdx >= 0 ? lineIdx + 1 : 1;
-        const entry = finding(
-          "CDA-AGENT-002",
-          file,
-          lineNum,
-          "Unrestricted agent shell or permission bypass flag",
-          "high",
-          "high",
-          "An unrestricted execution or auto-approve setting was found in agent configuration.",
-          "Remove global permission bypasses and restrict auto-approved tools to explicit read-only operations.",
-        );
+        const rule = LINE_RULES.get("CDA-AGENT-002");
+        const entry = finding(rule.id, file, lineNum, rule.title, rule.severity, rule.confidence, rule.evidence, rule.fix);
         entry.fingerprint = sha(JSON.stringify(["CDA-AGENT-002", file, sha((lines[lineNum - 1] ?? "").trim()), 1]));
         findings.push(entry);
         const chk = checks.findLast((c) => c.ruleId === "CDA-AGENT-002");
