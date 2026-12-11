@@ -4,9 +4,9 @@
 - Local, read-only Command Center at /command-center, accessible from the two existing panels.
 - Four functional views: overview, evidence snapshots, historical Threat Radar, update observations.
 - Uses the existing StateStore report boundary; no new target reads, network calls, model calls, writes or installations.
-- Explicitly labels possible demo records, stale/undated evidence, bounded data, per-report counts and the absence of live monitoring. No absolute security score or inferred unique device identity.
+- Excludes explicitly marked demos and standard legacy demo names by default; operator can include them. Other legacy reports are unclassified, not proven production. Labels stale/undated evidence, bounded data and per-report counts. No absolute security score or inferred unique device identity.
 - Aqua Splash (#84CCCF), dark graphite, responsive layout, PL/EN, no external fonts or inline scripts, same local server/CSP.
-- Existing CLI, consent ladder, reports, agent chat and retests remain authoritative. The existing interfaces remain available; this is not yet a unified replacement.
+- First-run mission cards open the existing review form without triggering execution. New API requires the local session token. CVE search works on bounded historical data.\n- Existing CLI, consent ladder, reports, agent chat and retests remain authoritative. The existing interfaces remain available; this is not yet a unified replacement.
 
 ## Next releases and acceptance gates
 
@@ -30,7 +30,7 @@
 ## Verification
 New regression tests cover empty data, CVE deduplication, stronger KEV evidence, unknown values, stale evidence, per-snapshot update counts and truncation. Run:
 
-    node --test tests/command-center.test.mjs
+    node --test tests/command-center.test.mjs tests/command-center-ui.test.mjs
     npm run check
     npm run demo
     node tools/cda.mjs ui --lang pl
