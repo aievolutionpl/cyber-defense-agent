@@ -1,0 +1,63 @@
+/**
+ * Read-only Command Center projection. Report snapshots are not live devices.
+ * No network, target reads, model calls or writes. Existing StateStore is the boundary.
+ */
+import { readStoredReports } from "./panel-api.mjs";
+
+const cvePattern = /^CVE-\d{4}-\d{4,}$/i;
+const date = (s) => typeof s === "string" && Number.isFinite(Date.parse(s)) ? new Date(Date.parse(s)).toISOString() : null;
+const known = new Map([
+  ["cda.report.v1", "code"], ["cda.retest.v1", "retest"],
+  ["cda.inventory.v1", "inventory"], ["cda.web.v1", "website"],
+  ["cda.posture.v1", "host"], ["cda.advisories.v1", "advisory"],
+  ["cda.update-plan.v1", "patch"], ["cda.expert.v1", "expert"]
+]);
+export function projectCommandCenter(stored, now = Date.now()) {
+  const snapshots = [], radar = [], patches = [];
+  const seen = new Map();
+  let truncated = false;
+  for (const [name, report] of stored.slice(0,200)) {
+    if (!report || !known.has(report.format) || !/^[A-Za-z0-9_-]{1,64}$/.test(name)) continue;
+    const kind = known.get(report.format);
+    const observed = date(report.updatedAt ?? report.createdAt ?? report.observedAt);
+    const stale = !observed || Date.parse(observed) > now + 300000 || now - Date.parse(observed) > 7 * 86400000;
+    // Existing reports can be synthetic or historical; do not infer device identities or coverage.
+    snapshots.push({ name, kind, observed, stale, incomplete: report.incomplete === true });
+    if (kind === "advisory" && Array.isArray(report.findings)) {
+      if (report.findings.length > 2000) truncated = true;
+      for (const finding of report.findings.slice(0,2000)) {
+        if (!finding || typeof finding !== "object" || finding.ecosystem === "Windows:VendorCatalog") continue;
+        const ids = [finding.id, ...(Array.isArray(finding.aliases) ? finding.aliases.slice(0,20) : [])].filter(id => typeof id === "string" && cvePattern.test(id));
+        for (const raw of ids) {
+          const id = raw.toUpperCase();
+          const key = name + ":" + id;
+          const priority = ["P0","P1","P2","P3"].includes(finding.priority) ? finding.priority : null;
+          const knownExploited = finding.knownExploited === true ? true : finding.knownExploited === false ? false : null;
+          const previous = seen.get(key);
+          if (previous) {
+            if (knownExploited === true || previous.knownExploited === true) previous.knownExploited = true;
+            else if (knownExploited === null || previous.knownExploited === null) previous.knownExploited = null;
+            if (priority && (!previous.priority || priority < previous.priority)) previous.priority = priority;
+            continue;
+          }
+          if (radar.length >= 10000) { truncated = true; continue; }
+          const item = { id, source: name, observed, stale, knownExploited, priority };
+          seen.set(key, item);
+          radar.push(item);
+        }
+      }
+    }
+    if (kind === "patch" && Array.isArray(report.packages)) {
+      const count = report.packages.filter(p => p?.status === "update_reported").length;
+      patches.push({ source:name, observed, stale: stale || report.stale === true, count, basis:"operator_inventory" });
+    }
+    if (kind === "host" && Number.isSafeInteger(report.pending?.total) && report.pending.total >= 0) {
+      patches.push({ source:name, observed, stale, count:report.pending.total, basis:"host_posture" });
+    }
+  }
+  radar.sort((a,b) => Number(b.knownExploited === true) - Number(a.knownExploited === true) || (a.priority ?? "P9").localeCompare(b.priority ?? "P9") || a.id.localeCompare(b.id));
+  return { mode:"stored_reports", live:false, limit:200, snapshots, radar:radar.slice(0,300), radarTotal:radar.length, radarTruncated:truncated || radar.length > 300, patches, generatedAt:new Date(now).toISOString() };
+}
+export function commandCenterData(rootDir) {
+  return projectCommandCenter(readStoredReports(rootDir,200));
+}

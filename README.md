@@ -32,6 +32,10 @@
 
 ---
 
+## Command Center Next (preview)
+
+Start the existing local UI with `node tools/cda.mjs ui --lang pl`, then open **Command Center Next** or navigate to `http://127.0.0.1:3109/command-center?lang=pl` (adjust the port to match the CLI). The bilingual preview provides an evidence overview, report snapshots, historical CVE observations and update observations using existing local reports only. Demo reports may appear; no live device monitoring, security score or update installation is implied. Existing audit, consent, model and report workflows remain unchanged. See [the staged implementation plan](docs/COMMAND_CENTER_NEXT.md).
+
 ## Uruchom lokalny panel
 
 W katalogu repozytorium, z Node.js 22 lub nowszym, wpisz `node tools/cda.mjs ui --lang pl`. Otwórz adres lokalny podany przez CLI. W Command Center wybierz **Projekty i raporty**. W **Projektach** nadaj nazwę pracy i wybierz **Nowe sprawdzenie → Demo**. Ekran wyniku pozwala otworzyć HTML, pobrać PDF i omówić wynik z Codexem. Generowanie PDF wymaga lokalnego Chrome lub Edge. W razie problemów otwórz HTML i wybierz **Drukuj → Zapisz jako PDF**.

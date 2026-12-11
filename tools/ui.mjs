@@ -26,6 +26,7 @@ export { resolveContainedPath };
 
 import { StateStore, scopeDigest } from "./scope.mjs";
 import { renderPanel } from "./panel.mjs";
+import { commandCenterData } from "./command-center.mjs";
 import { createPdf, isPdf } from "./pdf.mjs";
 import { reportCatalog, reportBrief, reportSources, reportActions, createComparison, renameConversation } from "./workbench.mjs";
 
@@ -212,7 +213,7 @@ export async function exportReportPdf(params, { rootDir = ROOT, pdfCreator = cre
   return job;
 }
 
-const PANEL_ASSETS = new Set(["glass.css", "panel.css", "panel.js", "projects.js", "globe.js", "vendor/ui-generation.js", "vendor/text-image-generation.js", "vendor/ui-generation.css", "vendor/text-image-generation.css"]);
+const PANEL_ASSETS = new Set(["command-center.css", "command-center.js", "glass.css", "panel.css", "panel.js", "projects.js", "globe.js", "vendor/ui-generation.js", "vendor/text-image-generation.js", "vendor/ui-generation.css", "vendor/text-image-generation.css"]);
 
 export async function explainReportsWithModel(payload = {}, { rootDir = ROOT, call = callModel } = {}) {
   if (payload.consent !== true) throw Object.assign(new Error("CONSENT_REQUIRED"), { code: "CONSENT_REQUIRED" });
@@ -283,6 +284,18 @@ export async function startMiniUi({ port = 3109, lang = "pl", openBrowser = true
         const file = resolveContainedPath(ROOT, "tools", "workspace-panel", asset);
         res.writeHead(200, { "Content-Type": asset.endsWith(".css") ? "text/css; charset=utf-8" : "text/javascript; charset=utf-8" });
         res.end(fs.readFileSync(file));
+        return;
+      }
+      if (req.method === "GET" && url.pathname === "/command-center") {
+        const language = (url.searchParams.get("lang") ?? lang) === "en" ? "en" : "pl";
+        const file = resolveContainedPath(ROOT, "tools", "workspace-panel", "command-center.html");
+        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", ...secure });
+        res.end(fs.readFileSync(file, "utf8").replaceAll("__CDA_LANG__", language));
+        return;
+      }
+      if (req.method === "GET" && url.pathname === "/api/command-center") {
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", ...secure });
+        res.end(JSON.stringify(commandCenterData(rootDir)));
         return;
       }
       if (req.method === "GET" && url.pathname === "/workspace") {
