@@ -31,6 +31,7 @@ import { StateStore, scopeDigest } from "./scope.mjs";
 import { renderPanel } from "./panel.mjs";
 import { commandCenterData } from "./command-center.mjs";
 import { createKevMonitor } from "./kev-monitor.mjs";
+import { listModules } from "./module-runner.mjs";
 import { createPdf, isPdf } from "./pdf.mjs";
 import { reportCatalog, reportBrief, reportSources, reportActions, createComparison, renameConversation } from "./workbench.mjs";
 
@@ -310,6 +311,12 @@ export async function startMiniUi({ port = 3109, lang = "pl", openBrowser = true
         const file = resolveContainedPath(ROOT, "tools", "workspace-panel", "command-center.html");
         res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", ...secure });
         res.end(fs.readFileSync(file, "utf8").replaceAll("__CDA_LANG__", language).replace("__CDA_TOKEN__", token));
+        return;
+      }
+      if (req.method === "GET" && url.pathname === "/api/modules") {
+        verifyLocalRequest(req, actualPort, { token, requireToken: true });
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", ...secure });
+        res.end(JSON.stringify({ format: "cda.module-registry.v1", modules: listModules() }));
         return;
       }
       if (req.method === "GET" && url.pathname === "/api/command-center") {
