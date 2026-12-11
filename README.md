@@ -102,7 +102,7 @@ W audycie kodu użyj formularza w panelu albo komend `scope`, `approve`, `review
 
 ## Integracja ze sztuczną inteligencją
 
-Nie potrzebujesz AI do przeprowadzenia lokalnego demo. Opcjonalnie podłącz Codex, Claude Code, OpenRouter, Anthropic, OpenAI, Google Gemini (API) lub Ollama. Dostępność i koszty zależą od dostawcy oraz konfiguracji.
+Nie potrzebujesz AI do przeprowadzenia lokalnego demo. Opcjonalnie podłącz Codex, Claude Code, OpenRouter, Anthropic, OpenAI, Google Gemini (API), Ollama lub własny lokalny serwer zgodny z OpenAI API. Dostępność i koszty zależą od dostawcy oraz konfiguracji.
 
 ```bash
 node tools/cda.mjs providers
@@ -177,3 +177,7 @@ Read the complete [English README](README.en.md).
 ## Rdzeń bezpieczeństwa
 
 Wspólny runner wbudowanych modułów, wersjonowana paczka reguł, lokalny dziennik uruchomień i ograniczona historia ustaleń kodu. Audyt web jest ograniczony do publicznych adresów i zatwierdzonego hosta. Nowe API normalizuje zapisane raporty; nie zastępuje jeszcze oryginalnych dowodów. [Decyzje architektoniczne i ograniczenia](docs/SECURITY_CORE_MIGRATION.md).
+
+### Modele lokalne / BYOM
+
+W ekranie **Podłącz AI** wybierz Ollama (port 11434) albo **Własny model lokalny** (domyślnie 1234, np. LM Studio). Uruchom zaufany serwer lokalnie, pobierz listę modeli, wybierz identyfikator, zapisz konfigurację i przetestuj połączenie. Możesz ustawić inny port. Połączenia kierowane są bezpośrednio na 127.0.0.1, bez przekierowań i bez automatycznego przełączania na chmurę. Lokalny serwer musi rzeczywiście wykonywać inferencję offline; sam adres loopback nie gwarantuje tego. [Instrukcja PL/EN](docs/LOCAL_MODELS.md).
