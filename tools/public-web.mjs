@@ -57,6 +57,7 @@ export async function publicWebFetch(value,{headers={},signal}={}){
  return new Promise((resolve,reject)=>{
   const transport=url.protocol==="https:"?https:http;
   const req=transport.request({hostname:host,port:url.port||undefined,path:url.pathname+url.search,method:"GET",headers:{...headers,"accept-encoding":"identity"},lookup:pinnedLookup(record),family:record.family,autoSelectFamily:false,agent:false,signal:timeout},res=>{
+   try {
    const hs=new Headers();
    for(let i=0;i<res.rawHeaders.length;i+=2)hs.append(res.rawHeaders[i],res.rawHeaders[i+1]);
    const status=res.statusCode||502;
@@ -66,6 +67,7 @@ export async function publicWebFetch(value,{headers={},signal}={}){
    const noBody=[204,205,304].includes(status)||Boolean(encoding&&encoding.toLowerCase()!=="identity");
    if(noBody)res.destroy();
    resolve(new Response(noBody?null:Readable.toWeb(res),{status,headers:hs}));
+   } catch (error) { res.destroy(); reject(error); }
   });
   req.on("error",reject);req.end();
  });
