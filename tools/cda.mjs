@@ -93,7 +93,7 @@ Interactive Command Center & Agent Bridge
 Connect a model (optional; the model gets no tools, files or shell)
   node tools/cda.mjs doctor [--lang pl|en]
   node tools/cda.mjs providers
-  node tools/cda.mjs connect --provider claude-code|codex|openrouter|anthropic|openai|gemini|ollama [--model <id>] [--key-stdin|--forget-key]
+  node tools/cda.mjs connect --provider claude-code|codex|openrouter|anthropic|openai|gemini|ollama|local-openai [--model <id>] [--key-stdin|--forget-key]
   node tools/cda.mjs explain --from <report> [--from <report>] [--scope <scope>] [--question <text>] [--provider <id>] [--model <id>] [--name <out>] [--lang pl|en] (--dry-run | --send-summary)
   node tools/cda.mjs ask --question <text> [--provider <id>] [--model <id>] [--lang pl|en] --send-question
   node tools/cda.mjs chat [--provider <id>] [--model <id>] [--lang pl|en]
@@ -189,7 +189,7 @@ async function modelCommand(command, v) {
     if (v["key-stdin"]) stored = storeApiKey(v.provider, await readStdin());
     const config = saveModelConfig({ provider: v.provider, model: v.model, lang }, ROOT);
     const spec = PROVIDERS[config.provider];
-    process.stdout.write(`${JSON.stringify({ provider: config.provider, model: config.model ?? spec.defaultModel, keyStored: stored ? stored.file : null, next: spec.kind === "cli" ? `Make sure you are logged in: ${spec.login}` : spec.env ? `Key from ${spec.env} or the credentials file. Test: node tools/cda.mjs ask --question "ping" --send-question` : "Start: ollama serve", network: false })}\n`);
+    process.stdout.write(`${JSON.stringify({ provider: config.provider, model: config.model ?? spec.defaultModel, keyStored: stored ? stored.file : null, next: spec.kind === "cli" ? `Make sure you are logged in: ${spec.login}` : spec.env ? `Key from ${spec.env} or the credentials file. Test: node tools/cda.mjs ask --question "ping" --send-question` : "Start your trusted local model server. Configure its port in the setup panel.", network: false })}\n`);
     return;
   }
   if (command === "chat") {
