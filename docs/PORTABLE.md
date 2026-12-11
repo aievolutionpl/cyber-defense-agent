@@ -22,3 +22,7 @@ Local reports remain in .cda/. Optional API keys are stored in a separate user-l
 CI creates platform-specific preview archives, not signed native installers or an automatic public release. GitHub Actions artifacts may require sign-in and expire. No automatic installation or OAuth sign-in of external agents is performed.
 
 Developer build: run python scripts/package-portable.py in a clean Git checkout with Python 3.12+ and an official Node.js 22+ distribution (including its LICENSE). Packaging includes only selected tracked paths from HEAD and smoke-tests the bundled CLI and synthetic demo.
+
+## Local model connectors / Konektory lokalne
+
+Ollama and a custom OpenAI-compatible local HTTP server are supported through the setup page. Model discovery and port configuration are available; see [LOCAL_MODELS.md](LOCAL_MODELS.md). The portable bundle does not include inference engines or model weights. / Pakiet portable nie zawiera silnika inferencji ani wag modeli.

@@ -1,5 +1,6 @@
 import {
   detectProviders,
+  discoverLocalModels,
   saveModelConfig,
   loadModelConfig,
   callModel,
@@ -304,7 +305,7 @@ export async function startMiniUi({ port = 3109, lang = "pl", openBrowser = true
         verifyLocalRequest(req, actualPort, { token, requireToken: true });
         const status = detectProviders({ rootDir });
         res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", ...secure });
-        res.end(JSON.stringify({ config: status.config, providers: status.providers.map(({id,kind,label,labelPl,defaultModel,installed,ready,local,login,install,keyUrl,variable}) => ({id,kind,label,labelPl,defaultModel,installed,ready,local,login,install,keyUrl,variable})) }));
+        res.end(JSON.stringify({ config: status.config, providers: status.providers.map(({id,kind,label,labelPl,defaultModel,installed,ready,local,login,install,keyUrl,variable,port}) => ({id,kind,label,labelPl,defaultModel,installed,ready,local,login,install,keyUrl,variable,port})) }));
         return;
       }
       if (req.method === "GET" && url.pathname === "/command-center") {
@@ -590,6 +591,12 @@ export async function startMiniUi({ port = 3109, lang = "pl", openBrowser = true
           res.end(JSON.stringify({ ok: true, run }));
           return;
         }
+        if (url.pathname === "/api/setup/local-models") {
+          const models = await discoverLocalModels({ provider: payload.provider, port: payload.port, consent: payload.consent, rootDir });
+          res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", ...secure });
+          res.end(JSON.stringify(models));
+          return;
+        }
         if (url.pathname === "/api/setup/save") {
           const provider = validateProvider(payload.provider);
           const model = validateModelName(payload.model);
@@ -597,7 +604,7 @@ export async function startMiniUi({ port = 3109, lang = "pl", openBrowser = true
             if (payload.storeKey !== true || typeof payload.key !== "string" || !PROVIDERS[provider].env) throw new Error("CONSENT_REQUIRED");
             storeApiKey(provider, payload.key);
           }
-          const config = saveModelConfig({ provider, model, lang: payload.lang }, rootDir);
+          const config = saveModelConfig({ provider, model, lang: payload.lang, port: payload.port }, rootDir);
           res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", ...secure });
           res.end(JSON.stringify({ ok: true, config }));
           return;
