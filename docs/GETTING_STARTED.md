@@ -13,7 +13,7 @@ cd cyber-defense-agent
 node tools/cda.mjs ui --lang pl
 ```
 
-Otwórz lokalny adres podany w terminalu. W panelu wybierz **Command Center Next → Pierwsze kroki → Poznaj system**. Wybór scenariusza otwiera formularz i nie uruchamia audytu automatycznie. Przykładowy raport powstaje na danych syntetycznych. Zatrzymaj lokalny serwer przez Ctrl+C.
+Otwórz lokalny adres podany w terminalu. W panelu wybierz **Otwórz demo → Uruchom demo**. Wybór scenariusza otwiera formularz i nie uruchamia audytu automatycznie. Przykładowy raport powstaje na danych syntetycznych. Zatrzymaj lokalny serwer przez Ctrl+C.
 
 ### 2. Wybierz właściwy audyt
 | Scenariusz | Zakres | Zgoda |
@@ -31,7 +31,7 @@ Sprawdź dowody, zakres, priorytet oraz ograniczenia. Historyczne obserwacje CVE
 W Threat Radar zaznacz zgodę na pobieranie publicznego katalogu CISA i kliknij Włącz monitoring katalogu. Aktualizacja odbywa się co godzinę podczas działania serwera. Lista urządzeń ani CVE nie jest wysyłana do CISA; dopasowanie odbywa się lokalnie na zapisanych obserwacjach (maks. 300). Zatrzymaj monitoring przyciskiem Stop lub zamknij serwer. Wynik nie potwierdza, że dana podatność nadal dotyczy komputera.
 
 ### 4. Naprawa
-Zweryfikuj zalecenie, zaplanuj kopię zapasową i kontrolowaną zmianę. Po wykonaniu przez uprawnionego operatora sprawdź ponownie wynik. Nie traktuj samej rekomendacji AI jako potwierdzenia naprawy.
+Zweryfikuj zalecenie, zaplanuj kopię zapasową i kontrolowaną zmianę. Po zmianie otwórz wynik projektu i wybierz **Sprawdź ponownie**. Zatwierdź listę plików. Panel porówna bieżące wyniki z wybranym audytem i zachowa oba raporty. Dla komputera i strony powtórz przegląd za osobną zgodą i ręcznie porównaj raporty. Nie traktuj samej rekomendacji AI jako potwierdzenia naprawy.
 
 ### 5. Opcjonalny agent AI
 Połącz dostępny model z istniejącego panelu, gdy potrzebujesz wyjaśnienia. Sprawdź, jakie informacje zostaną udostępnione, i potwierdź transmisję. Dane lokalne nie są automatycznie wysyłane przez Command Center Next.
@@ -45,9 +45,9 @@ Połącz dostępny model z istniejącego panelu, gdy potrzebujesz wyjaśnienia. 
 
 ## English
 
-Install Git and Node.js 22+, clone the repository using the command above, then run `node tools/cda.mjs ui --lang en`. Open the address printed by the CLI, choose **Command Center Next → Get started → Explore the system**, and confirm the demo. No AI account or npm dependency installation is required for the local demo.
+Install Git and Node.js 22+, clone the repository using the command above, then run `node tools/cda.mjs ui --lang en`. Open the address printed by the CLI, choose **Open demo → Run demo**. No AI account or npm dependency installation is required for the local demo.
 
-Choose computer, code or an authorised website for subsequent reviews. Each selection opens the existing consent-aware form. Review evidence, scope and limitations before making a change. Apply repairs only through an authorised process and retest.
+Choose computer, code or an authorised website for subsequent reviews. Each selection opens the existing consent-aware form. Review evidence, scope and limitations before making a change. Apply repairs only through an authorised process. For projects, choose **Check again** and approve the same file list to compare with the selected review. For computers and websites, repeat the review with fresh consent and compare reports manually.
 
 The dashboard displays saved reports, not live security monitoring. Labelled demos are excluded by default; unlabelled reports may have unknown provenance. Optional AI interpretation requires a separate review of transmitted information. Keep the local panel private.
 

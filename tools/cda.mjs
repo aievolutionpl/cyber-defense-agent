@@ -333,7 +333,7 @@ async function main() {
     process.stdout.write(
       `\n\x1b[38;2;52;211;153m╭──────────────────────────────────────────────────────────────────────────╮\x1b[0m\n` +
         `\x1b[38;2;52;211;153m│\x1b[0m  🛡️  \x1b[1mCYBER DEFENSE AGENT — LOCAL COMMAND CENTER\x1b[0m            \x1b[38;2;52;211;153m│\x1b[0m\n` +
-        `\x1b[38;2;52;211;153m│\x1b[0m  🌐 URL: \x1b[1m\x1b[38;2;56;189;248m${ui.url}\x1b[0m                                        \x1b[38;2;52;211;153m│\x1b[0m\n` +
+        `\x1b[38;2;52;211;153m│\x1b[0m  🌐 URL: \x1b[1m\x1b[38;2;56;189;248m${ui.url}setup?lang=${v.lang || "pl"}\x1b[0m                                        \x1b[38;2;52;211;153m│\x1b[0m\n` +
         `\x1b[38;2;52;211;153m│\x1b[0m  🤖 Claude Code CLI & Codex CLI Bridge + Local 1-Click Runner            \x1b[38;2;52;211;153m│\x1b[0m\n` +
         `\x1b[38;2;52;211;153m╰──────────────────────────────────────────────────────────────────────────╯\x1b[0m\n` +
         `Command Center Next: ${ui.url}command-center?lang=${v.lang || "pl"}\n` +

@@ -75,3 +75,9 @@ Unknown runtime failures appear as `INVALID_INPUT_OR_IO` or `FILE_NOT_FOUND`. Re
 - `WEB_DNS_TIMEOUT`: the DNS lookup exceeded its time limit. Stop and check public DNS availability.
 - `UNKNOWN_MODULE`: the requested identifier is not a trusted built-in module.
 - `INVALID_MODULE_OUTPUT`: a built-in module returned an unexpected report format. Stop and investigate; do not fabricate findings.
+- `INVALID_LOCAL_PORT` — Enter the trusted local model server's port between 1024 and 65535.
+- `LOCAL_MODEL_REQUIRED` — Select an installed local model or enter its identifier.
+- `LOCAL_MODEL_UNREACHABLE` — Check the server status and configured port before retrying.
+- `LOCAL_REDIRECT_BLOCKED` — The local server redirected the request. Stop and verify its configuration.
+- `LOCAL_CLOUD_MODEL_BLOCKED` — Select an offline model without cloud routing.
+- `NOT_LOCAL_PROVIDER` — Local model discovery requires a supported local provider.

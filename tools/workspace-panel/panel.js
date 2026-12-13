@@ -45,6 +45,7 @@
     const raw = String(error?.message || error);
     const code = raw.match(/CDA:\s*([A-Z_]+)/)?.[1] || raw;
     const map = {
+      INVALID_BASELINE: t('Zakres lub zapisane dowody uległy zmianie. Rozpocznij nowe sprawdzenie.', 'Scope or evidence has changed. Start a new review.'),
       REVIEW_INTERRUPTED: t('Panel zamknięto podczas sprawdzenia. Możesz wznowić od przerwanego kroku.', 'The panel closed during the review. Resume from the interrupted step.'),
       INVALID_PROJECT_NAME: t('Wpisz nazwę projektu (1–80 znaków).', 'Enter a project name (1–80 characters).'),
       CHAT_BUSY: t('Codex już pracuje. Poczekaj na odpowiedź lub zatrzymaj bieżącą sesję.', 'Codex is already working. Wait for the response or stop the current session.'),
@@ -69,7 +70,7 @@
     return map[code] || t('Nie udało się wykonać działania. Sprawdź połączenie z panelem i spróbuj ponownie.', 'The action could not be completed. Check the panel connection and try again.');
   };
   async function request(url, data) {
-    const response = await fetch(url, data === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CDA-Token': token }, body: JSON.stringify(data) });
+    const response = await fetch(url, data === undefined ? { headers: { "X-CDA-Token": token } } : { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CDA-Token': token }, body: JSON.stringify(data) });
     const body = await response.json();
     if (!response.ok || body.ok === false) throw new Error(body.error || body.session?.error || 'ACTION_FAILED');
     return body;
@@ -101,7 +102,10 @@
     }
     if (view === 'compare') { $('view-label').textContent = t('Porównaj wyniki', 'Compare results'); loadCatalog().catch(error => notice(errorName(error))); }
     if (view === 'terminal') $('terminal-workflow').append($('active-run-box'));
-    if (view === 'start') $('view-start').append($('active-run-box'));
+    if (view === 'start') {
+      $('review-detail').append($('active-run-box'));
+      document.querySelectorAll('.journey li').forEach((el, i) => el.classList.toggle('current', i === 0));
+    }
     renderActiveRun();
   }
   document.querySelectorAll('[data-view]').forEach((el) => el.onclick = () => { if (el.dataset.view === 'compare') comparisonProject = undefined; showView(el.dataset.view); $('main').focus({ preventScroll: true }); window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); });
@@ -114,10 +118,14 @@
     demo: [t('BEZPIECZNY PIERWSZY KROK', 'A SAFE FIRST STEP'), t('Zobacz przykład od początku do końca.', 'See a complete example.'), t('Demo pracuje na przykładowych danych. Nie sprawdza Twoich plików ani komputera.', 'The demo uses sample data. It does not inspect your files or computer.'), '', t('Uruchom demo', 'Run demo')],
     web: [t('TWOJA STRONA', 'YOUR WEBSITE'), t('Sprawdź podstawowe zabezpieczenia.', 'Review basic website protections.'), t('Sprawdzimy HTTPS, nagłówki i ustawienia cookies. Bez logowania, ataków ani skanowania całej witryny.', 'We will check HTTPS, headers and cookie settings. No login, attacks or site crawling.'), t('Mam prawo sprawdzić tę stronę i zgadzam się na wysłanie do niej zwykłych zapytań.', 'I am authorized to review this website and approve ordinary requests to it.'), t('Sprawdź stronę', 'Review website')],
     project: [t('WYBRANE PLIKI', 'SELECTED FILES'), t('Sprawdź konkretny zakres projektu.', 'Review a specific project scope.'), t('Przejrzymy tylko wskazane pliki. Pokażemy dokładną listę przed ich odczytem. Kod projektu nie będzie uruchamiany.', 'Only listed files will be reviewed. You will see the exact list before reading. Project code will not be executed.'), t('Mam prawo sprawdzić ten projekt. Przygotuj zakres do mojego zatwierdzenia.', 'I am authorized to review this project. Prepare the scope for my approval.'), t('Przygotuj sprawdzenie', 'Prepare review')],
-    pc: [t('TEN KOMPUTER', 'THIS COMPUTER'), t('Zacznij od listy programów.', 'Start with your software inventory.'), t('Odczytamy obsługiwane programy i nasłuchujące porty TCP. W kolejnym kroku osobno zapytamy o zgodę na sprawdzenie znanych luk.', 'We will list supported software and listening TCP ports. A separate permission is required to look up known vulnerabilities.'), t('Zgadzam się na lokalny odczyt listy programów i portów tego komputera.', 'I approve reading this computer’s local software and port inventory.'), t('Sprawdź komputer', 'Review computer')],
+    pc: [t('TEN KOMPUTER', 'THIS COMPUTER'), t('Zacznij od listy programów.', 'Start with your software inventory.'), t('Odczytamy obsługiwane programy i nasłuchujące porty TCP. Sprawdzimy też dostępne ustawienia ochrony i lokalne informacje o aktualizacjach.', 'We will list supported software and listening TCP ports. We also review available protection settings and local update information.'), t('Zgadzam się na lokalny odczyt ustawień ochrony, aktualizacji, programów i portów tego komputera.', 'I approve reading this computer’s local protection, update, software and port information.'), t('Sprawdź komputer', 'Review computer')],
   };
   function selectWorkflow(workflow) {
     state.workflow = workflow;
+    $('wf-files').value = '';
+    $('lookup-choice').hidden = workflow !== 'pc';
+    $('lookup-request').checked = false;
+    updateStartButton();
     document.querySelectorAll('[data-workflow]').forEach(el => { const selected = el.dataset.workflow === workflow; el.classList.toggle('selected', selected); el.setAttribute('aria-pressed', String(selected)); });
     const c = configurations[workflow];
     $('selection-tag').textContent = c[0]; $('selection-title').textContent = c[1]; $('selection-description').textContent = c[2]; $('consent-label').textContent = c[3];
@@ -128,6 +136,9 @@
     $('wf-target').placeholder = workflow === 'web' ? 'https://twoja-strona.pl' : t('np. C:\\Projekty\\moja-aplikacja', 'e.g. C:\\Projects\\my-app');
     $('wf-target').value = ''; $('consent-check').checked = false; $('form-error').hidden = true;
     $('action-note').textContent = workflow === 'demo' ? t('Bez konta. Bez zmieniania Twoich plików.', 'No account. No changes to your files.') : t('Tylko odczyt. Zmiany wymagają Twojej decyzji.', 'Read-only. Changes need your decision.');
+  }
+  for (const id of ['wf-files', 'wf-target', 'review-project', 'lookup-request']) {
+    $(id).addEventListener('input', () => { $('consent-check').checked = false; });
   }
   document.querySelectorAll('[data-workflow]').forEach(el => el.onclick = () => selectWorkflow(el.dataset.workflow));
   document.querySelectorAll('[data-start]').forEach(el => el.onclick = () => { selectWorkflow(el.dataset.start); showView('start'); $('main').focus(); window.scrollTo({ top: 0, behavior: 'instant' }); });
@@ -143,9 +154,11 @@
     if (error) { $('form-error').textContent = errorName(error); $('form-error').hidden = false; return; }
     state.busy = true; updateStartButton(); $('form-error').hidden = true; notice('');
     try {
-      const data = await request('/api/workflows/start', { workflow: state.workflow, planAdvisories: state.workflow === 'pc', projectId: state.projectId, target, files, consent: $('consent-check').checked, lang });
-      state.activeRunId = data.run.runId; sessionStorage.setItem('cda-active-run', data.run.runId); state.runs.unshift(data.run); openRun(data.run);
-      $('active-run-box').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const data = await request('/api/workflows/start', { workflow: state.workflow, planAdvisories: state.workflow === 'pc' && $('lookup-request').checked, projectId: state.projectId, target, files, consent: $('consent-check').checked, lang });
+      $('consent-check').checked = false;
+      state.runs.unshift(data.run);
+      openRun(data.run);
+      $('active-run-box').scrollIntoView({ behavior: 'auto', block: 'start' });
       await loadStatus();
     } catch (error) { $('form-error').textContent = errorName(error); $('form-error').hidden = false; }
     finally { state.busy = false; updateStartButton(); }
@@ -165,6 +178,107 @@
     animated.add(runId);
     try { const runtime = await import('/assets/vendor/ui-generation.js'); await document.fonts.ready; if (!card.isConnected || !card.getClientRects().length) return; generation?.cancel(); generation = runtime.generate(card, { mode: 'skeleton', variant: 'ui' }); } catch { /* The finished result stays usable when optional animation is unavailable. */ }
   }
+  const remedies = new Map([
+    ['CDA-DEP-001', t('Starsza deklaracja lodash może zawierać znany błąd. Sprawdź zależność, wybierz poprawioną wersję i odśwież plik blokady.', 'An older lodash declaration may include a known defect. Check the dependency, select a patched release and refresh the lockfile.')],
+    ['CDA-TLS-001', t('Bez weryfikacji certyfikatu nie masz pewności, z kim się łączysz. Włącz weryfikację i skonfiguruj zaufane certyfikaty.', 'Without certificate validation the peer may be untrusted. Restore verification and configure trusted certificates.')],
+    ['CDA-SECRET-001', t('Kod może zawierać dane dostępowe. Sprawdź lokalnie, czy są prawdziwe. Jeśli tak, unieważnij je i przenieś nowe do menedżera sekretów.', 'Code may contain credentials. Check locally. If genuine, revoke them and store replacements in a secret manager.')],
+    ['CDA-PUBLIC-001', t('Prywatny klucz może trafić do przeglądarki. Przenieś go na serwer i wymień ujawnione klucze.', 'A private key may reach the browser. Move it to server-only storage and rotate exposed keys.')],
+    ['CDA-EVAL-001', t('Dane mogą zostać wykonane jako kod. Sprawdź ich źródło i zastąp eval parserem danych lub listą dozwolonych operacji.', 'Data may run as code. Check its source and replace eval with a parser or an explicit list of operations.')],
+    ['CDA-XSS-001', t('Niezaufany HTML może zmienić stronę. Sprawdź źródło treści i wyświetl ją jako tekst lub użyj sprawdzonej sanitacji.', 'Untrusted HTML may alter the page. Check the source and use plain text or a trusted sanitizer.')],
+    ['CDA-AGENT-001', t('Niewidoczne znaki mogą ukrywać instrukcje. Włącz ich podgląd w edytorze i usuń zbędne znaki sterujące.', 'Invisible characters may hide instructions. Reveal them in the editor and remove unintended controls.')],
+    ['CDA-AGENT-002', t('Agent może mieć zbyt duże uprawnienia. Wyłącz globalne zezwolenia i ogranicz automatyczne zgody do odczytu.', 'The agent may have excessive permissions. Remove blanket approvals and limit automatic permissions to read-only actions.')],
+  ]);
+
+  function beginReview(kind, target = '') {
+    selectWorkflow(kind);
+    $('wf-target').value = target;
+    showView('start');
+    $('main').focus();
+    window.scrollTo(0, 0);
+  }
+
+  async function prepareRetest(run, trigger) {
+    trigger.disabled = true;
+    try {
+      const { root, files } = run.scopeProposal;
+      const data = await request('/api/workflows/start', {
+        workflow: 'project', baselineRunId: run.runId, projectId: run.projectId,
+        target: root, files, lang, consent: true,
+      });
+      state.runs.unshift(data.run);
+      openRun(data.run);
+      await loadStatus();
+    } catch (error) {
+      trigger.disabled = false;
+      notice(errorName(error));
+    }
+  }
+
+  function comparisonSummary(box, comparison) {
+    const { results, added } = comparison;
+    const changes = node('details', undefined, 'repair-item');
+    changes.append(node('summary', t('Porównanie z ', 'Compared with ') + date(comparison.date)));
+    const metrics = node('div', undefined, 'repair-counts');
+    for (const [status, label] of [
+      ['confirmed_fixed', t('Potwierdzone naprawy', 'Verified fixes')],
+      ['still_present', t('Nadal obecne', 'Still present')],
+      ['insufficient_data', t('Brak danych', 'Insufficient data')],
+      ['added', t('Nowe', 'New')],
+    ]) {
+      const items = results.filter(item => item.status === status);
+      const stat = node('div');
+      stat.append(node('strong', String(status === 'added' ? added : items.length)), node('span', label));
+      metrics.append(stat);
+      for (const item of items) changes.append(node('p', label + ' · ' + item.ruleId + ' · ' + item.path + ':' + item.line));
+    }
+    box.append(metrics, changes, node('p', t('Potwierdzenie dotyczy tylko powtórzonej reguły i pliku w chwili sprawdzenia. Przy braku danych sprawdź zakres i pominięte pliki.', 'Verification covers only the repeated rule and file at review time. For insufficient data, check scope and skipped files.'), 'quiet'));
+  }
+
+  async function renderRepairs(card, run) {
+    const box = node('section', undefined, 'repair-guide');
+    box.setAttribute('aria-live', 'polite');
+    box.append(node('h3', t('Co zrobić dalej?', 'What next?')));
+    card.append(box);
+    if (run.workflow === 'demo') {
+      box.append(node('p', t('Porównaj oba raporty poniżej. Następnie wybierz własny projekt i podaj tylko pliki, które chcesz sprawdzić.', 'Compare both reports below. Then choose your project and list only files you want reviewed.')),
+        button(t('Sprawdź swój projekt', 'Review your project'), () => beginReview('project'), 'primary'));
+      return;
+    }
+    try {
+      const guide = await request('/api/repair-guide?id=' + encodeURIComponent(run.runId));
+      if (guide.comparison) comparisonSummary(box, guide.comparison);
+      const list = guide.findings.sort((a,b) => a.priority.localeCompare(b.priority));
+      box.append(node('p', list.length
+        ? t('Zacznij od pierwszej pozycji. Sprawdź kontekst, zachowaj kopię i wprowadź zmianę samodzielnie.', 'Start at the top. Check the context, keep a backup and make the change yourself.')
+        : t('Brak nowych lub nadal wykrywanych problemów w wykonanych kontrolach. Sprawdź pokrycie w raporcie.', 'No current findings in completed checks. Review coverage in the report.')));
+      for (const item of list.slice(0, 20)) {
+        const entry = node('details', undefined, 'repair-item');
+        entry.open = item === list[0];
+        const title = item.ruleId ? item.path + ':' + item.line + ' · ' + item.ruleId : item.title;
+        entry.append(node('summary', item.priority + ' · ' + title));
+        const steps = node('ol');
+        steps.append(node('li', remedies.get(item.ruleId) || item.fix || t('Sprawdź zalecenie w raporcie.', 'Check the recommendation in the report.')),
+          node('li', item.verify || t('Przetestuj działanie po zmianie. Następnie wybierz „Sprawdź ponownie” i zatwierdź zakres.', 'Test the change. Then select “Check again” and approve the scope.')));
+        entry.append(steps);
+        box.append(entry);
+      }
+      if (list.length > 20) box.append(node('p', t('Pokazano 20 pozycji. Pełna lista w raporcie.', 'Showing 20 items. Open the report for the full list.')));
+      if (run.workflow === 'project') {
+        box.append(node('p', t('Pominięte pliki', 'Skipped files') + ' · ' + guide.skipped + '   /   ' + t('Nierozstrzygnięte kontrole', 'Inconclusive checks') + ' · ' + guide.inconclusive, 'quiet'),
+          node('p', t('Przygotuj ten sam zakres. Pliki zostaną odczytane dopiero po zatwierdzeniu listy.', 'Prepare the same scope. Files are read only after you approve the list.')));
+        const retry = button(t('Sprawdź ponownie →', 'Check again →'), () => prepareRetest(run, retry), 'primary');
+        box.append(retry);
+      } else {
+        box.append(node('p', t('Powtórz sprawdzenie za osobną zgodą i porównaj raporty. Sama zmiana listy nie potwierdza naprawy.', 'Repeat with fresh consent and compare reports. A changed list alone cannot verify a fix.')),
+          button(t('Powtórz sprawdzenie', 'Review again'), () => beginReview(run.workflow, run.workflow === 'web' ? run.target : ''), 'primary'),
+          button(t('Otwórz historię raportów', 'Open report history'), () => showView('reports')));
+      }
+    } catch {
+      box.append(node('p', t('Nie można wczytać dowodów. Otwórz raport lub rozpocznij nowe sprawdzenie.', 'Evidence unavailable. Open the report or start a new review.')),
+        button(t('Nowe sprawdzenie', 'New review'), () => beginReview(run.workflow)));
+    }
+  }
+
   function renderActiveRun() {
     const id = state.view === 'terminal' ? conversationContext().reviewId : state.activeRunId;
     const run = state.runs.find(item => item.runId === id) || (retainedRun?.runId === id ? retainedRun : null);
@@ -176,10 +290,11 @@
     const card = node('div', undefined, 'result-card'); const completed = run.status === 'completed';
     card.append(node('h3', completed ? t('Raport jest gotowy.', 'Your report is ready.') : run.status === 'awaiting_approval' ? t('Następny krok należy do Ciebie.', 'The next step is yours.') : run.status === 'running' ? t('Sprawdzamy wybrany zakres.', 'Reviewing the selected scope.') : t('Zatrzymaliśmy się na tym kroku.', 'We stopped at this step.')));
     if (completed) {
-      card.append(button(t('Omów wynik z agentem', 'Discuss this review'), () => startConversation(run.projectId || '', run.runId)));
+      renderRepairs(card, run);
       card.append(node('p', run.workflow === 'demo' ? t('To przykład: wykryliśmy starą wersję biblioteki, a potem potwierdziliśmy poprawkę. Twoje pliki pozostały bez zmian.', 'This is a sample: an outdated library was detected and the fix was verified. Your own files were not changed.') : t('Otwórz raport, żeby zobaczyć ustalenia, zakres sprawdzenia i zalecane działania.', 'Open the report to see findings, coverage and recommended actions.')));
       if (run.workflow !== 'demo' && run.findingsSummary?.counts) { const metrics = node('div', undefined, 'result-metrics'); const counts = run.findingsSummary.counts; for (const [value, label] of [[(counts.P0 || 0) + (counts.P1 || 0), t('Pilne ustalenia', 'High priority')], [(counts.P2 || 0) + (counts.P3 || 0), t('Pozostałe ustalenia', 'Other findings')]]) { const metric = node('div'); metric.append(node('strong', String(value)), node('span', label)); metrics.append(metric); } card.append(metrics); }
       for (const name of reportNames(run)) card.append(reportActions(name, name.includes('after-report') ? t('Raport po poprawce', 'Report after the fix') : run.workflow === 'demo' ? t('Raport przed poprawką', 'Report before the fix') : t('Otwórz raport', 'Open report')));
+      card.append(button(t('Omów wynik z agentem', 'Discuss this review'), () => startConversation(run.projectId || '', run.runId)));
       if (!reportNames(run).length) card.append(node('p', t('Nie ma jeszcze raportu do pobrania. Sprawdź szczegóły poniżej.', 'No downloadable report is available yet. Check the details below.')));
       card.append(node('p', t('Brak ustaleń nie jest gwarancją bezpieczeństwa. Raport pokazuje też obszary niesprawdzone.', 'No findings is not a guarantee of security. The report also lists unchecked areas.'), 'quiet'));
     }
@@ -195,7 +310,7 @@
     if (['failed', 'cancelled'].includes(run.status)) { card.append(node('p', run.error ? errorName(run.error) : t('Możesz kontynuować od przerwanego kroku.', 'You can continue from the interrupted step.'))); card.append(button(t('Spróbuj ponownie', 'Try again'), () => runAction('resume', run), 'primary')); }
     if (['running', 'awaiting_approval'].includes(run.status)) card.append(button(t('Zatrzymaj sprawdzenie', 'Stop review'), () => runAction('cancel', run), 'secondary'));
     box.append(card, technical(run)); if (completed) reveal(card, run.runId);
-    document.querySelectorAll('.journey li').forEach((el, i) => el.classList.toggle('current', i === (completed ? 2 : 1)));
+    if (state.view !== 'start') document.querySelectorAll('.journey li').forEach((el, i) => el.classList.toggle('current', i === (completed ? 2 : 1)));
   }
   function titleForReport(name) {
     if (name.startsWith('comparison-')) return t('Porównanie wyników', 'Result comparison');
@@ -238,6 +353,7 @@
     const actions = $('shortcut-actions');
     actions.replaceChildren();
     if (hasReport) {
+      actions.append(button(t('Co zrobić dalej?', 'What next?'), () => openRun(run), 'primary'));
       actions.append(reportLink(name, name.endsWith('-after-report.html') ? t('Raport po poprawce', 'Report after the fix') : t('Otwórz raport', 'Open report')),
         button(t('Pobierz PDF', 'Download PDF'), () => openPdf(name), 'primary'));
     } else {
@@ -508,6 +624,9 @@
   });
   const requestedMission = new URLSearchParams(location.search).get('mission');
   if (['demo','pc','project','web'].includes(requestedMission)) {
+    const link = new URL(location.href);
+    link.searchParams.delete('mission');
+    history.replaceState(null, '', link);
     selectWorkflow(requestedMission);
     showView('start');
   } else {

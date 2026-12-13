@@ -41,11 +41,11 @@ cd cyber-defense-agent
 node tools/cda.mjs ui --lang pl
 ```
 
-1. Otwórz adres wyświetlony w terminalu (domyślnie `http://127.0.0.1:3109/`).
-2. Wybierz **Command Center Next → Pierwsze kroki**.
-3. Wybierz **Poznaj system**, aby otworzyć formularz demo, i uruchom je. Demo wykorzystuje syntetyczny projekt, nie sprawdza Twoich plików.
-4. W istniejącym panelu audytów otwórz raport i zapoznaj się z wynikiem retestu. W Command Center Next włącz widoczność demo, aby zobaczyć oznaczone migawki.
-5. Wybierz kolejny audyt: komputer, kod albo własną lub autoryzowaną stronę. Sprawdź i zatwierdź zakres przed uruchomieniem.
+1. Otwórz adres podany w terminalu (domyślnie `http://127.0.0.1:3109/setup?lang=pl`).
+2. Wybierz **Otwórz demo → Uruchom demo**. Zobaczysz raport przed zmianą i po niej na przykładowych danych.
+3. Wybierz **Sprawdź swój projekt**, wpisz katalog i listę plików, a następnie zatwierdź zakres.
+4. Przeczytaj sekcję **Co zrobić dalej?** i samodzielnie wprowadź zweryfikowaną poprawkę.
+5. Wybierz **Sprawdź ponownie** i zatwierdź tę samą listę. Wynik pokaże potwierdzone naprawy, nadal obecne problemy, brak danych i nowe ustalenia.
 
 Zatrzymanie serwera: **Ctrl+C**. Jeśli port jest zajęty, użyj np. `node tools/cda.mjs ui --lang pl --port 3111`.
 
