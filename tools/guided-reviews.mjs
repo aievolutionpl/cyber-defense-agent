@@ -1,8 +1,9 @@
+import { collect } from "./visual.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { spawn } from "node:child_process";
-import { StateStore, scopeDigest } from "./scope.mjs";
+import { StateStore, scopeDigest, sha } from "./scope.mjs";
 import { ROOT, resolveContainedPath } from "./local-paths.mjs";
 import { projectFor } from "./projects.mjs";
 
@@ -143,9 +144,19 @@ function buildWorkflowDefinition(workflow, runId, params = {}) {
         reportName: `${depsName}.json`,
       });
     }
+    const baseline = params.baselineRunId;
+    if (baseline) {
+      steps.push({
+        id: "retest",
+        label: pl ? "Weryfikacja napraw w zatwierdzonych plikach" : "Verify fixes in approved files",
+        script: cda,
+        args: ["retest", "--scope", scopeName, "--before", baseline + "-review", "--after", revName, "--name", runId + "-retest"],
+        reportName: runId + "-retest.json",
+      });
+    }
     steps.push({
       id: "report",
-      label: pl ? `${hasLockfile ? "5" : "4"}. Generowanie raportu wizualnego HTML` : `${hasLockfile ? "5" : "4"}. Visual HTML report generation`,
+      label: pl ? `${steps.length + 1}. Generowanie raportu wizualnego HTML` : `${steps.length + 1}. Visual HTML report generation`,
       script: cda,
       args: [
         "report",
@@ -153,6 +164,7 @@ function buildWorkflowDefinition(workflow, runId, params = {}) {
         repName,
         "--from",
         revName,
+        ...(baseline ? ["--from", runId + "-retest"] : []),
         ...(hasLockfile ? ["--from", depsName] : []),
         "--lang",
         langArg,
@@ -341,6 +353,10 @@ async function executeWorkflowSteps(run, { rootDir = ROOT, stepRunner = null } =
         if (scope.approved !== false || !Array.isArray(scope.files) || typeof scope.root !== "string") {
           throw new Error("INVALID_SCOPE_PROPOSAL");
         }
+        if (run.baselineRunId) {
+          const original = projectEvidence(rootDir, run.baselineRunId).run.scopeProposal;
+          if (scope.root !== original.root || JSON.stringify(scope.files) !== JSON.stringify(original.files)) throw new Error("INVALID_BASELINE");
+        }
         run.scopeProposal = scope;
         const approvalStep = run.steps.find((item) => item.id === "approve");
         approvalStep.args.push("--proposal", scopeDigest(scope));
@@ -393,6 +409,49 @@ async function executeWorkflowSteps(run, { rootDir = ROOT, stepRunner = null } =
   return run;
 }
 
+function projectEvidence(rootDir, id) {
+  const run = getGuidedAudit(id, rootDir);
+  const scope = run.scopeProposal;
+  if (run.runId !== id || run.workflow !== "project" || run.status !== "completed" ||
+      !scope?.files?.length || !run.reports.includes(id + "-review.json")) throw new Error("INVALID_BASELINE");
+  const report = new StateStore(rootDir).read("reports", id + "-review");
+  if (report.format !== "cda.report.v1" || report.source !== "local-review" ||
+      report.scope?.rootKey !== sha(scope.root) ||
+      JSON.stringify(report.scope.files) !== JSON.stringify(scope.files)) throw new Error("INVALID_BASELINE");
+  return { run, report };
+}
+
+// Only return locations and remediation metadata. Never expose source lines in the guide.
+export function repairGuide(rootDir, id) {
+  const saved = getGuidedAudit(id, rootDir);
+  if (saved.runId === id && saved.status === "completed" && ["web", "pc"].includes(saved.workflow)) {
+    const store = new StateStore(rootDir);
+    const sources = saved.reports.filter(name => name.startsWith(id + "-") && name.endsWith(".json"))
+      .map(name => [name, store.read("reports", name.slice(0, -5))]);
+    if (!sources.length) throw new Error("INVALID_BASELINE");
+    const { findings } = collect(sources);
+    return { findings: findings.map(({ priority, title, fix, verify }) => ({ priority, title, fix, verify })) };
+  }
+  const { run, report } = projectEvidence(rootDir, id);
+  const result = {
+    findings: report.findings.map(({ ruleId, path, line, priority }) => ({ ruleId, path, line, priority })),
+    skipped: report.skipped.length,
+    inconclusive: report.checks.filter(c => c.result === "inconclusive").length,
+  };
+  if (run.baselineRunId) {
+    const before = projectEvidence(rootDir, run.baselineRunId);
+    const proof = new StateStore(rootDir).read("reports", id + "-retest");
+    if (proof.format !== "cda.retest.v1" || proof.baselineDigest !== sha(JSON.stringify(before.report)) ||
+        proof.currentDigest !== sha(JSON.stringify(report))) throw new Error("INVALID_BASELINE");
+    result.comparison = {
+      date: before.run.createdAt,
+      added: proof.added.length,
+      results: proof.results.map(({ ruleId, path, line, status }) => ({ ruleId, path, line, status })),
+    };
+  }
+  return result;
+}
+
 /**
  * Start a guided multi-step audit workflow ("pc", "project", "web", or "demo").
  * Runs asynchronously in the background (or awaits completion when awaitCompletion=true for tests).
@@ -403,6 +462,14 @@ export function startGuidedAudit(
 ) {
   const workflow = String(params.workflow || "demo").toLowerCase();
   const lang = params.lang === "en" ? "en" : "pl";
+  if (params.baselineRunId) {
+    if (workflow !== "project" || params.consent !== true) throw new Error("INVALID_BASELINE");
+    const { run } = projectEvidence(rootDir, params.baselineRunId);
+    if (run.projectId !== (params.projectId || null) || params.target !== run.scopeProposal.root ||
+        !Array.isArray(params.files) || JSON.stringify([...params.files].sort()) !== JSON.stringify(run.scopeProposal.files)) {
+      throw new Error("INVALID_BASELINE");
+    }
+  }
   const stamp = new Date().toISOString().replace(/[-:T.Z]/g, "").slice(0, 14);
   const runId = `run-${workflow}-${stamp}-${crypto.randomBytes(6).toString("hex")}`;
   const def = buildWorkflowDefinition(workflow, runId, { ...params, lang });
@@ -416,6 +483,7 @@ export function startGuidedAudit(
   const run = {
     projectId: projectFor(rootDir, params.projectId)?.id || null,
     conversationId: thread,
+    baselineRunId: params.baselineRunId || null,
     ownerPid: process.pid,
     runId,
     workflow,

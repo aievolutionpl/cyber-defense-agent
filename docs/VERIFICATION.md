@@ -1,5 +1,13 @@
 # Verification record
 
+## Guided repair workflow · 13 December 2026
+
+Linux, Node.js 24.22.3. The full check passed with 187 passing tests, one Windows-only skip, skill validation, lint, type checking and static export. The synthetic CLI demo showed the blocked out-of-scope read, a verified fix and an insufficient-data case.
+
+- Headless Chromium with reduced motion checked setup, home and project forms in PL and EN at 320, 390, 768 and 1440 px without document-level horizontal overflow. Keyboard activation of the demo and copying the agent task into the test browser clipboard succeeded.
+- The Polish workflow ran the bundled demo, prepared an exact one-file synthetic project, requested scope approval and showed the dependency guidance. After the test changed the fixture, a fresh approval and retest showed one verified fix and zero persistent, unknown or new findings.
+- Regression tests cover changed targets, file lists and projects, missing consent, unchanged findings, mismatched evidence and the token-protected guide. Live computer or website audits, external models and native Windows/macOS launches were not exercised in this pass.
+
 ## Glass workspace integrated with Command Center · 25 November 2026
 
 The v0.3 Command Center remains at `/`. Its bilingual Projects & reports link opens `/workspace` on the same localhost server. Both use the shared glass stylesheet. The project workspace has a separate status projection and shares the existing token and origin checks.

@@ -117,6 +117,22 @@ body { background-image: radial-gradient(ellipse at 72% 8%, #17303855, transpare
 .agent-context summary { cursor: pointer; font-weight: 650; color: #e3eef3; }
 .agent-context[open] summary { margin-bottom: 12px; }
 
+.launch-grid,.repair-counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:20px 0}
+.launch-option,.repair-item,.repair-counts>div{border:1px solid var(--border);border-radius:16px;background:var(--surface);padding:18px;color:var(--foreground);text-align:left;overflow-wrap:anywhere}
+.launch-option{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.launch-option:first-child{background:linear-gradient(135deg,#173638,#132229);border-color:#3a686a}
+.launch-option:hover,.repair-item[open]{border-color:var(--accent)}
+.launch-option svg{width:26px;height:26px;color:var(--accent);margin-bottom:10px}
+.launch-option small,.repair-counts span{color:var(--muted);font-size:14px}
+.repair-guide{margin:20px 0;padding:20px 0;border-block:1px solid var(--border);min-width:0;overflow-wrap:anywhere}
+.repair-item{margin:10px 0;padding:14px}
+.repair-item summary{cursor:pointer;font-weight:650}
+.repair-item ol{padding-left:22px;margin-bottom:0}
+.repair-item li+li{margin-top:8px}
+.repair-counts strong{display:block;font-size:26px;color:var(--accent)}
+.repair-guide .button{margin:6px 8px 0 0}
+@media(max-width:1000px){.launch-grid,.repair-counts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.launch-grid{grid-template-columns:1fr;gap:8px}.launch-option{display:grid;grid-template-columns:32px 1fr;padding:12px;gap:2px 8px}.launch-option svg{grid-row:span 2;margin:auto}.repair-counts>div{padding:10px}}
 /* Only the decorative sweep moves. The meter counts recorded completions. */
 .scan-monitor {
   display: grid;

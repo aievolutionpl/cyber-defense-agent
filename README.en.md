@@ -40,11 +40,11 @@ cd cyber-defense-agent
 node tools/cda.mjs ui --lang en
 ```
 
-1. Open the address printed in the terminal (default `http://127.0.0.1:3109/`).
-2. Choose **Command Center Next → Get started**.
-3. Choose **Explore the system** and confirm the synthetic demo. It does not review your own files.
-4. Open the report and retest result in the existing audit workspace. Enable demo visibility in Command Center Next to view labelled demo snapshots.
-5. Choose a computer, code project or website you are authorised to assess. Review and approve the scope before execution.
+1. Open the address printed in the terminal (default `http://127.0.0.1:3109/setup?lang=en`).
+2. Choose **Open demo → Run demo** to see before and after reports using sample data.
+3. Choose **Review your project**, enter the directory and file list, then approve the scope.
+4. Read **What next?** and apply the reviewed change yourself.
+5. Choose **Check again** and approve the same file list. The result separates verified fixes, persistent findings, insufficient data and new findings.
 
 Stop the server with **Ctrl+C**. If the default port is occupied, use e.g. `node tools/cda.mjs ui --lang en --port 3111`.
 

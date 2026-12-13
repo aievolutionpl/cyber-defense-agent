@@ -23,7 +23,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { dashboardSessions, ALLOWED_AGENT_HOSTS, validateAgentHost, resolveAgentBinary, detectAgents, buildAgentBridge, detectAgentAuthError, getAgentSessions, stopAgentSession, launchAgentSession, checkCodexConnection } from "./agent-sessions.mjs";
 export { ALLOWED_AGENT_HOSTS, validateAgentHost, resolveAgentBinary, detectAgents, buildAgentBridge, detectAgentAuthError, getAgentSessions, stopAgentSession, launchAgentSession, checkCodexConnection };
-import { getGuidedAudit, listGuidedAudits, startGuidedAudit, cancelGuidedAudit, resumeGuidedAudit, approveGuidedAudit } from "./guided-reviews.mjs";
+import { repairGuide, getGuidedAudit, listGuidedAudits, startGuidedAudit, cancelGuidedAudit, resumeGuidedAudit, approveGuidedAudit } from "./guided-reviews.mjs";
 export { getGuidedAudit, listGuidedAudits, startGuidedAudit, cancelGuidedAudit, resumeGuidedAudit, approveGuidedAudit };
 import { ROOT, resolveContainedPath } from "./local-paths.mjs";
 export { resolveContainedPath };
@@ -353,6 +353,13 @@ export async function startMiniUi({ port = 3109, lang = "pl", openBrowser = true
         res.end(JSON.stringify({ runs }));
         return;
       }
+      if (req.method === "GET" && url.pathname === "/api/repair-guide") {
+        verifyLocalRequest(req, actualPort, { token, requireToken: true });
+        const guide = repairGuide(rootDir, url.searchParams.get("id"));
+        res.writeHead(200, { "Content-Type": "application/json", ...secure });
+        res.end(JSON.stringify(guide));
+        return;
+      }
       if (req.method === "GET" && url.pathname === "/api/review") {
         const run = getGuidedAudit(url.searchParams.get("id"), rootDir);
         res.writeHead(200, { "Content-Type": "application/json" });
@@ -663,7 +670,7 @@ export async function startMiniUi({ port = 3109, lang = "pl", openBrowser = true
   const url = `http://127.0.0.1:${actualPort}/`;
   if (openBrowser && process.platform === "win32") {
     try {
-      const child = spawn("cmd.exe", ["/c", "start", "", url], { detached: true, stdio: "ignore", windowsHide: true });
+      const child = spawn("cmd.exe", ["/c", "start", "", url + "setup?lang=" + (lang === "en" ? "en" : "pl")], { detached: true, stdio: "ignore", windowsHide: true });
       child.unref();
     } catch { /* ignore browser open failure */ }
   }
