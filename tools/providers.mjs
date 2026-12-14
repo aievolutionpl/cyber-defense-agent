@@ -431,9 +431,11 @@ function directLocalFetch(value,options){
     req.on("error",reject);req.end(options.body);
   });
 }
-async function callHttp(provider, model, system, messages, { env, fetchImpl, timeoutMs, rootDir }) {
+async function callHttp(provider, model, system, messages, { env, fetchImpl, timeoutMs, rootDir, expectedPort }) {
   const spec = PROVIDERS[provider];
-  const url=spec.local?localUrl(provider,localPort(provider,rootDir)):spec.url;
+  const port = spec.local ? localPort(provider, rootDir) : undefined;
+  if (expectedPort !== undefined && port !== expectedPort) fail("DESTINATION_CHANGED");
+  const url = spec.local ? localUrl(provider, port) : spec.url;
   if (!spec.local&&!ALLOWED_URLS.has(url)) fail("HOST_NOT_ALLOWED");
   const { key } = apiKeyFor(provider, env);
   if (spec.env && !key) fail("API_KEY_MISSING", spec.env);
@@ -565,6 +567,7 @@ export async function callModel({
   spawnImpl = spawn,
   execImpl = execFileSync,
   rootDir = ROOT,
+  expectedPort,
   timeoutMs = 180000,
 }) {
   if (consent !== true) fail("CONSENT_REQUIRED");
@@ -579,7 +582,7 @@ export async function callModel({
   const started = Date.now();
   const result = spec.kind === "cli"
     ? await callCli(provider, chosen, system, clean, { spawnImpl, execImpl, timeoutMs })
-    : await callHttp(provider, chosen, system, clean, { env, fetchImpl, timeoutMs, rootDir });
+    : await callHttp(provider, chosen, system, clean, { env, fetchImpl, timeoutMs, rootDir, expectedPort });
   const text = String(result.text || "").trim();
   if (!text) fail("EMPTY_MODEL_RESPONSE");
   return {

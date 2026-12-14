@@ -160,8 +160,8 @@ export function Installation({ locale }: { locale: Locale }) {
               <div className="install-status">
                 <strong>{pl ? 'Pierwszy raport' : 'Your first report'}</strong>
                 <p>{pl
-                  ? '1. Otwórz adres lokalny z terminala. 2. Wybierz Command Center Next i Pierwsze kroki. 3. Wybierz Demo i zatwierdź uruchomienie. Nie potrzebujesz konta AI. Po zakończeniu otwórz raport lub opcjonalnie omów wynik z modelem.'
-                  : '1. Open the local address printed in the terminal. 2. Choose Command Center Next and Get started. 3. Choose Demo and confirm the run. No AI account needed. Open the result or optionally discuss it with a model.'}</p>
+                  ? 'Otwórz adres z terminala. W Command Center wybierz Otwórz demo, a następnie Uruchom demo. Aby zobaczyć wyniki na wykresie, wróć do panelu i włącz Pokaż demo. Konto AI jest opcjonalne.'
+                  : 'Open the address printed in the terminal. In Command Center, choose Open demo, then Run demo. To see the results on the chart, return to the dashboard and turn on Include demo. An AI account is optional.'}</p>
               </div>
             ) : (<>
             <div className="command-caption">
@@ -188,8 +188,8 @@ export function Installation({ locale }: { locale: Locale }) {
             </>)}
             <p className="install-status">
               {pl
-                ? 'CLI i panel lokalny działają bez instalacji pakietów npm. Sesja AI wymaga zainstalowanego i zalogowanego Codexa lub Claude Code; obowiązują zasady i limity jego dostawcy.'
-                : 'The local CLI and panel need no npm package installation. An AI session requires an installed, authenticated Codex or Claude Code host, with its provider’s terms and limits.'}
+                ? 'CLI i panel lokalny działają bez instalacji pakietów npm. Możesz omówić raport z modelem lokalnym, przez API lub zalogowane narzędzie Codex albo Claude Code. Przed wysłaniem sprawdź podgląd i warunki dostawcy.'
+                : 'The CLI and local dashboard need no npm install. Discuss a report with a local model, an API or a signed-in Codex or Claude Code CLI. Review the preview and provider terms before sending.'}
             </p>
             <div className="install-footer">
               <span>Node.js 22+ · Git · MIT · No API key for demo</span>

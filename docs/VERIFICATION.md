@@ -1,5 +1,16 @@
 # Verification record
 
+## Command Center and agent previews · 14 December 2026
+
+Linux, Node.js 24.19.0 and headless Chromium 154. The clean install succeeded after restoring the optional SWC entries for Next.js 16.4.5 in the lockfile. The final `npm run check` passed skill validation, 201 tests, lint, type checking and static export. One Windows-only CLI shim test was skipped.
+
+- `npm run demo -- --lang pl` completed on the synthetic copy. The retest confirmed the scoped fix. The import and incomplete cases remained insufficient. The out-of-scope attempt returned `INVALID_PATH`.
+- `scripts/command-center-acceptance.js` passed 203 assertions in Polish and English. Checks included 320, 390, 768 and 1440 px layouts, keyboard navigation, demo isolation, clickable priority segments, report search, retest detail, clipboard readback, consent changes, setup, paused motion, rotation and opening a review form. The browser intercepted the send request and supplied a test answer.
+- In a separate empty workspace, the Polish demo opened the report dialog. Selecting another agent transferred the exact before-report selection, cleared the tab handoff and left the custom question and consent behind. An injected 503 cleared the preview and approval. Refresh restored the list.
+- The eight provider choices were tested with an injected caller. A loopback HTTP fixture also received the exact previewed system and user messages once through the local OpenAI-compatible adapter. The preview alone made no request to it.
+- `scripts/ui-acceptance.js` passed 164 assertions on the static export with no reported errors or bad responses. Both locales, all four widths, reduced motion, keyboard activation, clipboard operations and policy navigation were covered.
+- This pass used synthetic reports. External models, authenticated CLI sessions, live KEV, real asset reviews and native Windows or macOS launches were outside this run.
+
 ## Guided repair workflow · 13 December 2026
 
 Linux, Node.js 24.22.3. The full check passed with 187 passing tests, one Windows-only skip, skill validation, lint, type checking and static export. The synthetic CLI demo showed the blocked out-of-scope read, a verified fix and an insufficient-data case.

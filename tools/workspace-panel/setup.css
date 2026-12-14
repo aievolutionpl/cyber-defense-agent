@@ -6,3 +6,11 @@ main>section.card{background:linear-gradient(110deg,#153337,#112129);border-colo
 #ai summary:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
 .actions a{display:inline-flex;align-items:center;min-height:46px}
 @media(max-width:480px){.actions a{width:100%;justify-content:center}header{margin-bottom:24px}.card{padding:18px}}
+
+/* Keep the model configuration step visually connected to Command Center. */
+:root { --bg:#060b14; --surface:#0e1828; --border:#263a51; --accent:#4de5f7; --text:#f1f6ff; --muted:#a5b6cc }
+body { background:radial-gradient(ellipse at 65% 0%,#122744,transparent 65%),var(--bg) }
+main>section.card { background:linear-gradient(115deg,#10263b,#0d1523); border-color:#214359 }
+#ai { scroll-margin:16px }
+button,.actions a { background:#132539 }
+.providers button { font-size:14px; text-align:left }

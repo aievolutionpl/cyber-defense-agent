@@ -13,7 +13,7 @@ cd cyber-defense-agent
 node tools/cda.mjs ui --lang pl
 ```
 
-Otwórz lokalny adres podany w terminalu. W panelu wybierz **Otwórz demo → Uruchom demo**. Wybór scenariusza otwiera formularz i nie uruchamia audytu automatycznie. Przykładowy raport powstaje na danych syntetycznych. Zatrzymaj lokalny serwer przez Ctrl+C.
+Otwórz lokalny adres podany w terminalu. W panelu wybierz **Otwórz demo → Uruchom demo**. Wybór scenariusza otwiera formularz i nie uruchamia audytu automatycznie. Przykładowy raport powstaje na danych syntetycznych. Wróć do Command Center i włącz **Pokaż demo**, aby zobaczyć go na wykresie. Zatrzymaj lokalny serwer przez Ctrl+C.
 
 ### 2. Wybierz właściwy audyt
 | Scenariusz | Zakres | Zgoda |
@@ -24,7 +24,7 @@ Otwórz lokalny adres podany w terminalu. W panelu wybierz **Otwórz demo → Ur
 | WWW | Autoryzowany adres | Zgoda na pasywną kontrolę |
 
 ### 3. Przeczytaj wyniki
-Sprawdź dowody, zakres, priorytet oraz ograniczenia. Historyczne obserwacje CVE nie są telemetrią na żywo ani dowodem wykorzystania podatności na konkretnym urządzeniu. Brak wyników nie dowodzi bezpieczeństwa. Oznaczone raporty demo są domyślnie wykluczone z Command Center Next; pozostałe dane mogą mieć nieznane pochodzenie.
+Sprawdź dowody, zakres, priorytet oraz ograniczenia. Historyczne obserwacje CVE nie są telemetrią na żywo ani dowodem wykorzystania podatności na konkretnym urządzeniu. Brak wyników nie dowodzi bezpieczeństwa. Panel domyślnie pomija oznaczone raporty demo. Pozostałe dane mogą mieć nieznane pochodzenie.
 
 ### Opcjonalny monitoring katalogu KEV
 
@@ -34,7 +34,9 @@ W Threat Radar zaznacz zgodę na pobieranie publicznego katalogu CISA i kliknij 
 Zweryfikuj zalecenie, zaplanuj kopię zapasową i kontrolowaną zmianę. Po zmianie otwórz wynik projektu i wybierz **Sprawdź ponownie**. Zatwierdź listę plików. Panel porówna bieżące wyniki z wybranym audytem i zachowa oba raporty. Dla komputera i strony powtórz przegląd za osobną zgodą i ręcznie porównaj raporty. Nie traktuj samej rekomendacji AI jako potwierdzenia naprawy.
 
 ### 5. Opcjonalny agent AI
-Połącz dostępny model z istniejącego panelu, gdy potrzebujesz wyjaśnienia. Sprawdź, jakie informacje zostaną udostępnione, i potwierdź transmisję. Dane lokalne nie są automatycznie wysyłane przez Command Center Next.
+W **Konfiguracji AI** wybierz dostawcę, zapisz ustawienia i opcjonalnie przetestuj połączenie. Test wymaga oddzielnej zgody i może generować koszt.
+
+W **Raportach** wybierz raport i **Omów z AI**. W widoku projektu możesz też wybrać **Wyjaśnij mi to → Wybierz innego agenta**. Panel przeniesie tylko wybór raportu. Wybierz dostawcę i zadanie (priorytety, plan naprawy lub retest). Kliknij **Przygotuj podgląd**. Sprawdź instrukcje i skrót, a następnie skopiuj je albo zatwierdź jednorazową wysyłkę. Zmiana zadania, raportu lub dostawcy wymaga nowego podglądu. Rozmowy z Codexem pozostają osobnym narzędziem.
 
 ### Rozwiązywanie problemów
 - Jeśli terminal nie rozpoznaje node, zainstaluj Node.js 22+ i otwórz nowy terminal.
@@ -49,6 +51,8 @@ Install Git and Node.js 22+, clone the repository using the command above, then 
 
 Choose computer, code or an authorised website for subsequent reviews. Each selection opens the existing consent-aware form. Review evidence, scope and limitations before making a change. Apply repairs only through an authorised process. For projects, choose **Check again** and approve the same file list to compare with the selected review. For computers and websites, repeat the review with fresh consent and compare reports manually.
 
-The dashboard displays saved reports, not live security monitoring. Labelled demos are excluded by default; unlabelled reports may have unknown provenance. Optional AI interpretation requires a separate review of transmitted information. Keep the local panel private.
+Command Center shows saved reports. Turn on **Include demo** to see the synthetic reports. Unlabelled data can have unknown provenance. Keep this panel private.
+
+Use **AI setup** to configure a provider. A separate connection test requires consent and may incur charges. In **Reports**, open a report and choose **Discuss with AI**. From a project, **Explain this → Choose another agent** carries over only the report selection. Choose an agent and task, then **Prepare preview**. Check the instructions and brief before copying or approving one send. Changes require a fresh preview. Native Codex conversations are separate.
 
 See [security policy](../SECURITY.md), [README](../README.md), and [implementation roadmap](COMMAND_CENTER_NEXT.md).

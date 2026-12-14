@@ -660,6 +660,7 @@
     const name = $('brief-report').value;
     briefLoading = true;
     $('brief-send').disabled = true;
+    $('other-agent').disabled = true;
     $('brief-consent').checked = false;
     $('brief-preview').textContent = '';
     try {
@@ -671,9 +672,17 @@
   $('brief-report').onchange=previewBrief;
   let briefSending = false;
   function updateBriefSend() {
+    $('other-agent').disabled = briefSending || briefLoading || !$('brief-preview').textContent;
     $('brief-send').disabled = briefSending || briefLoading || !$('brief-consent').checked ||
       !$('brief-preview').textContent || !$('brief-question').value.trim();
   }
+  $('other-agent').onclick = () => {
+    // Hand off only the chosen source in this tab, never the question or approval.
+    sessionStorage.setItem('cda-advice-source', $('brief-report').value);
+    $('brief-consent').checked = false;
+    updateBriefSend();
+    location.assign('/command-center?lang=' + lang + '#agents');
+  };
   $('brief-consent').onchange = updateBriefSend;
   $('brief-question').oninput = () => {
     $('brief-consent').checked = false;
@@ -682,7 +691,7 @@
   $('brief-send').onclick = async () => {
     if ($('brief-send').disabled || !$('brief-consent').checked) return;
     briefSending = true;
-    $('brief-send').disabled = true;
+    updateBriefSend();
     try {
       const result = await request('/api/launch-agent', {
         host: 'codex', message: $('brief-question').value.trim(), consent: true, shareReport: true,

@@ -15,6 +15,9 @@ Unknown runtime failures appear as `INVALID_INPUT_OR_IO` or `FILE_NOT_FOUND`. Re
 | `SCOPE_EXPIRED` | Approval is older than 24 hours. | Fresh proposal and approval; earlier reports remain. |
 | `ROOT_CHANGED` | The approved directory now resolves elsewhere (moved, relinked). | Stop. Confirm the real location with the user and propose again. |
 | `CONSENT_REQUIRED` | A data-sharing or model command lacks its send flag, or a Command Center action lacks consent. | Explain the destination and data; run `--dry-run` first where available. |
+| `INVALID_REVIEW` | Command Center received an unsupported advice task or language. | Choose a task and language in the dashboard. |
+| `PREVIEW_CHANGED` | The advice preview is missing or no longer matches the source, instructions or provider configuration. | Review the current preview before approving another request. |
+| `DESTINATION_CHANGED` | The configured local port changed after approval. | Check the server and port, then generate and approve a new preview. |
 | `EXPLICIT_DATA_SHARING_APPROVAL_REQUIRED` | `advisories` without `--share-package-names`. | Ask for L3 consent for OSV.dev and CISA KEV. |
 | `EXPLICIT_AUTHORIZATION_REQUIRED` | `web` without `--authorized`. | Confirm the exact URL and the user's ownership or authorization. |
 | `PR_REVIEW_APPROVAL_REQUIRED` | PR snapshot review without consent. | Ask before reviewing the separate snapshots. |

@@ -30,7 +30,7 @@ Cyber Defense Agent to otwartoźródłowy program rozwijany przez [AI Evolution 
 <a id="szybki-start-w-60-sekund"></a>
 ## Szybki start
 
-**Portable (wersja rozwojowa):** pobierz archiwum dla swojego systemu z udanego workflow [Portable packages](https://github.com/aievolutionpl/cyber-defense-agent/actions), rozpakuj do własnego katalogu i uruchom `Start-Cyber-Defense.cmd` (Windows) albo `Start-Cyber-Defense.command` (macOS/Linux). Pakiet zawiera Node.js; nie wymaga Git ani npm. Na macOS/Linux można też użyć `sh Start-Cyber-Defense.command`. Publiczne, podpisane instalatory nie są jeszcze dostępne. Po uruchomieniu wybierz AI lub pomiń konfigurację i przejdź do demo. Zobacz [instrukcję portable](docs/PORTABLE.md).
+**Portable (wersja rozwojowa):** pobierz archiwum dla swojego systemu z udanego workflow [Portable packages](https://github.com/aievolutionpl/cyber-defense-agent/actions), rozpakuj do własnego katalogu i uruchom `Start-Cyber-Defense.cmd` (Windows) albo `Start-Cyber-Defense.command` (macOS/Linux). Pakiet zawiera Node.js; nie wymaga Git ani npm. Na macOS/Linux można też użyć `sh Start-Cyber-Defense.command`. Publiczne, podpisane instalatory nie są jeszcze dostępne. Na ekranie startowym znajdziesz demo i opcjonalną konfigurację AI. Zobacz [instrukcję portable](docs/PORTABLE.md).
 
 
 **Wymagania:** Git oraz Node.js 22 lub nowszy. Lokalny CLI i demo nie wymagają instalacji zależności npm ani klucza API.
@@ -41,9 +41,9 @@ cd cyber-defense-agent
 node tools/cda.mjs ui --lang pl
 ```
 
-1. Otwórz adres podany w terminalu (domyślnie `http://127.0.0.1:3109/setup?lang=pl`).
+1. Otwórz adres podany w terminalu (domyślnie `http://127.0.0.1:3109/command-center?lang=pl`).
 2. Wybierz **Otwórz demo → Uruchom demo**. Zobaczysz raport przed zmianą i po niej na przykładowych danych.
-3. Wybierz **Sprawdź swój projekt**, wpisz katalog i listę plików, a następnie zatwierdź zakres.
+3. Wróć do Command Center i włącz **Pokaż demo**. Aby sprawdzić własny projekt, wybierz **Projekt i kod**, wpisz katalog i listę plików, a następnie zatwierdź zakres.
 4. Przeczytaj sekcję **Co zrobić dalej?** i samodzielnie wprowadź zweryfikowaną poprawkę.
 5. Wybierz **Sprawdź ponownie** i zatwierdź tę samą listę. Wynik pokaże potwierdzone naprawy, nadal obecne problemy, brak danych i nowe ustalenia.
 
@@ -62,12 +62,15 @@ Program rozdziela obserwacje narzędzi od oceny modelu. Raport zawiera ustalenia
 
 ### Obsługa Command Center
 
-- **Przegląd:** podsumowanie zapisanych raportów i przejście do pierwszego audytu.
-- **Pierwsze kroki:** wybór demo, komputera, projektu lub autoryzowanej witryny. Wybór otwiera formularz, nie uruchamia skanu automatycznie.
-- **Zasoby i dowody:** migawki raportów, ich typ i aktualność. Liczba raportów nie oznacza liczby urządzeń.
-- **Threat Radar:** wyszukiwanie CVE i opcjonalny monitoring publicznego katalogu CISA KEV.
-- **Aktualizacje:** zgłoszone aktualizacje w poszczególnych raportach, bez samodzielnej instalacji.
-- **Audyt i ustalenia / Agent AI i projekty:** istniejące widoki audytów, raportów, konwersacji i ustawień modelu.
+![Command Center z sześcioma przykładowymi raportami i globusem 3D](docs/assets/command-center-pl.jpg)
+
+*Zrzut lokalnego panelu z włączonymi danymi demo. Łuki na globusie są ilustracją. Możesz go obracać myszą, dotykiem lub strzałkami i zatrzymać animację.*
+
+- W **Przeglądzie** wybierz priorytet P0–P3, aby znaleźć raporty z takimi ustaleniami. Liczniki sumują obserwacje w zapisanych raportach. Ten sam problem może pojawiać się wielokrotnie.
+- **Nowy audyt** otwiera wybór scenariusza. Skróty na globusie prowadzą do formularzy. Sam wybór niczego nie uruchamia.
+- W **Raportach** wyszukaj nazwę, odfiltruj niepełne lub starsze wyniki i otwórz szczegóły ustaleń oraz retestów. **Projekty** i **Ustalenia** prowadzą do powiązanych narzędzi.
+- **Threat Radar** pozwala wyszukać zapisane CVE. W **Aktualizacjach** znajdziesz zgłoszenia z poszczególnych raportów. Instalację wykonujesz samodzielnie.
+- Wybierz **Omów z AI** przy raporcie lub przejdź do **Agenci AI**. Wskaż dostawcę i zadanie, a następnie kliknij **Przygotuj podgląd**. Sprawdź odbiorcę, instrukcje i skrót do 30 ustaleń. Możesz skopiować treść albo osobno zaakceptować jedną wysyłkę. Konfigurację i test połączenia znajdziesz w **Konfiguracji AI**.
 
 Aby włączyć Threat Radar, zaakceptuj połączenia z CISA.gov w danej sesji i kliknij **Włącz monitoring katalogu**. Katalog jest pobierany od razu i później co godzinę, podczas pracy serwera. Dopasowanie do maksymalnie 300 wyświetlanych obserwacji odbywa się lokalnie. Nie wysyła listy CVE ani urządzeń. Przycisk **Zatrzymaj** wyłącza dalsze pobieranie. Po restarcie wymagana jest ponowna zgoda. Wynik dopasowania nie dowodzi, że urządzenie nadal jest podatne.
 
@@ -181,4 +184,4 @@ Wspólny runner wbudowanych modułów, wersjonowana paczka reguł, lokalny dzien
 
 ### Modele lokalne / BYOM
 
-W ekranie **Podłącz AI** wybierz Ollama (port 11434) albo **Własny model lokalny** (domyślnie 1234, np. LM Studio). Uruchom zaufany serwer lokalnie, pobierz listę modeli, wybierz identyfikator, zapisz konfigurację i przetestuj połączenie. Możesz ustawić inny port. Połączenia kierowane są bezpośrednio na 127.0.0.1, bez przekierowań i bez automatycznego przełączania na chmurę. Lokalny serwer musi rzeczywiście wykonywać inferencję offline; sam adres loopback nie gwarantuje tego. [Instrukcja PL/EN](docs/LOCAL_MODELS.md).
+W sekcji **Konfiguracja AI** wybierz Ollama (port 11434) albo **Własny model lokalny** (domyślnie 1234, np. LM Studio). Uruchom zaufany serwer lokalnie, pobierz listę modeli, wybierz identyfikator, zapisz konfigurację i przetestuj połączenie. Możesz ustawić inny port. Połączenia kierowane są bezpośrednio na 127.0.0.1, bez przekierowań i bez automatycznego przełączania na chmurę. Lokalny serwer musi rzeczywiście wykonywać inferencję offline; sam adres loopback nie gwarantuje tego. [Instrukcja PL/EN](docs/LOCAL_MODELS.md).

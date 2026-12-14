@@ -60,12 +60,18 @@ export function reportCatalog(rootDir, names) {
 export function reportBrief(rootDir, name) {
   if (!validName(name)) throw new Error('INVALID_REPORT_NAME');
   const data = collect([[name, new StateStore(rootDir).read('reports', name)]]);
+  return briefFromData(data);
+}
+
+export function briefFromData(data) {
   if (!data.sources.length) throw new Error('NO_SUPPORTED_REPORTS');
+  const count = value => Number.isSafeInteger(value) && value >= 0 ? value : null;
+  const checked = count(data.stats.checked), notChecked = count(data.stats.notChecked);
   const brief = { format: 'cda.chat-brief.v1', trust: 'untrusted-observations', verdict: data.verdict,
-    counts: data.counts, total: data.total, checked: data.stats.checked, notChecked: data.stats.notChecked,
-    coverageIncomplete: Boolean(data.incomplete.length),
+    counts: data.counts, total: data.total, checked, notChecked,
+    coverageIncomplete: Boolean(data.incomplete.length || checked === null || notChecked === null),
     findings: data.findings.slice(0, 30).map((finding,index) => {
-      const rule=Object.keys(RULE_GUIDANCE).find(key=>finding.ref?.includes(`:${key}:`));
+      const rule = typeof finding.ref === 'string' && Object.keys(RULE_GUIDANCE).find(key => finding.ref.includes(`:${key}:`));
       return { ref: `finding_${index+1}`, priority: finding.priority, area: finding.area, basis: finding.basis === 'tool evidence' ? 'tool evidence' : 'model judgment', ...(rule ? {rule, guidance:RULE_GUIDANCE[rule]} : {}) };
     }),
     omitted: Math.max(0,data.total-30),
