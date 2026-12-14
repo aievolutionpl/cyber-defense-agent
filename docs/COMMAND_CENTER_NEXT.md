@@ -1,12 +1,13 @@
 # Cyber Defense 2.0: staged delivery plan
 
-## Foundation preview (this branch)
-- Local, read-only Command Center at /command-center, accessible from the two existing panels.
-- Four functional views: overview, evidence snapshots, historical Threat Radar, update observations.
-- Uses the existing StateStore report boundary; no new target reads, network calls, model calls, writes or installations.
-- Excludes explicitly marked demos and standard legacy demo names by default; operator can include them. Other legacy reports are unclassified, not proven production. Labels stale/undated evidence, bounded data and per-report counts. No absolute security score or inferred unique device identity.
-- Aqua Splash (#84CCCF), dark graphite, responsive layout, PL/EN, no external fonts or inline scripts, same local server/CSP.
-- First-run mission cards open the existing review form without triggering execution. New API requires the local session token. CVE search works on bounded historical data.\n- Existing CLI, consent ladder, reports, agent chat and retests remain authoritative. The existing interfaces remain available; this is not yet a unified replacement.
+## Local Command Center
+
+The CLI and portable launcher open `/command-center` in Polish or English. The project workspace at `/workspace`, findings explorer at `/` and optional AI settings at `/setup` remain available. The overview, new audit, reports, Threat Radar, updates and AI agents views use the loopback server and its session token. Scripts, the sampled Natural Earth map and Manrope fonts are bundled locally. See [asset licences](../tools/workspace-panel/THIRD_PARTY.md).
+
+- The 3D globe illustrates the audit areas. It receives no geographic or device data. Drag, use arrow keys, press Home to reset or pause the animation. Reduced motion starts it paused. The area shortcuts open consent forms without running checks.
+- The dashboard reads up to 200 saved reports through StateStore. Marked and standard legacy demos are hidden by default. Other snapshots have unclassified provenance. Missing or invalid dates, future dates outside a five-minute tolerance and reports over seven days old are flagged.
+- The priority chart filters reports by P0–P3. Counts are per snapshot and can overlap. Summaries that cannot be read remain unknown. Local detail shows up to 12 findings, recorded retest counts and a link to the source. A saved confirmation applies only to the retest scope and date.
+- Select a report, a task and one existing provider. Review the instructions, recipient and bounded facts locally before copying or approving a send. The server recomputes the digest and refuses changes to the underlying report or request. The answer is displayed as plain text for review. See [expert capabilities](EXPERT_CAPABILITIES.md).
 
 ## Public threat catalogue monitor (implemented, session-only)
 
@@ -35,11 +36,12 @@
 - Do not deploy, enable a scheduler, transmit private data, merge or publish a release merely because this document describes the capability.
 
 ## Verification
-New regression tests cover empty data, CVE deduplication, stronger KEV evidence, unknown values, stale evidence, per-snapshot update counts and truncation. Run:
 
-    node --test tests/command-center.test.mjs tests/command-center-ui.test.mjs
+In a disposable checkout with no previous reports, run the following commands.
+
+    node --test tests/command-center.test.mjs tests/command-center-ui.test.mjs tests/agent-review.test.mjs
     npm run check
     npm run demo
     node tools/cda.mjs ui --lang pl
 
-Open /command-center?lang=pl and /command-center?lang=en using the reported local port. Verify the four tabs, refresh, no-data and failure states, old-panel links, keyboard access, mobile layouts and strict CSP in a browser. Record only observed results in VERIFICATION.md. This branch does not claim those checks have passed until they have actually run.
+Open the local URL printed by the CLI in a Chromium test context. Run the Playwright page function in `scripts/command-center-acceptance.js` against this origin. It expects the six synthetic CLI reports, intercepts the send endpoint and leaves KEV off. It exercises PL/EN navigation, report search, keyboard, clipboard, consent resets, motion controls and 320/390/768/1440 px layouts. Record observed results and test limits in [VERIFICATION.md](VERIFICATION.md).

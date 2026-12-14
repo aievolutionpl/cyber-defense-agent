@@ -1,78 +1,343 @@
-(() => {
-"use strict";
-const pl=document.documentElement.lang==="pl", t=(a,b)=>pl?a:b, $=id=>document.getElementById(id);
-const labels={eyebrow:t("OPERACJE BEZPIECZEŃSTWA","SECURITY OPERATIONS"),title:"Command Center",subtitle:t("Centrum pracy oparte na dowodach","Evidence-first security workspace"),refresh:t("Odśwież","Refresh"),radarHeading:"Threat Radar",workHeading:t("Działania operatora","Operator actions"),workText:t("Uruchom zatwierdzony audyt lub omów wyniki z agentem w istniejącym panelu.","Run an approved review or discuss findings with the agent in the existing workspace."),openAudit:t("Otwórz panel audytów","Open existing workspace"),scopeNote:t("Ten widok nie uruchamia skanów, nie wysyła danych i nie instaluje aktualizacji.","This view does not start scans, transmit data or install updates."),openRadar:t("Zobacz podatności","View advisories"),assetHeading:t("Zapisane dowody","Evidence snapshots"),assetNote:t("Raporty to migawki, nie liczba unikalnych urządzeń. Pochodzenie nieoznaczonych raportów pozostaje nieznane.","Reports are snapshots, not unique devices. Unlabelled reports have unknown provenance."),advisoryHeading:t("Zapisane obserwacje CVE","Saved CVE observations"),advisoryNote:t("Historyczne dopasowania z audytów OSV/KEV, nie strumień ataków. Brak wyniku nie oznacza bezpieczeństwa.","Historical matches from OSV/KEV audits, not an attack stream. No result does not mean safe."),patchHeading:t("Zapisane aktualizacje","Update observations"),patchNote:t("Liczby dotyczą poszczególnych raportów, mogą się powtarzać. Nie są kolejką wdrożeń.","Counts are per report and may overlap. They are not a deployment queue.")};
-for(const [k,v] of Object.entries(labels)) $(k).textContent=v;
-const moreLabels={
-  demoLabel:t("Pokaż również demo","Include demo reports"),launchEyebrow:t("TWÓJ NASTĘPNY KROK","YOUR NEXT MOVE"),
-  launchHeading:t("Zacznij od bezpiecznego audytu.","Start with a safe review."),
-  launchText:t("Nie potrzebujesz klucza API. Wybierz demo, komputer, kod lub własną stronę.","No API key required. Choose demo, computer, code or your own website."),
-  launchButton:t("Rozpocznij","Get started"),startHeading:t("Wybierz pierwszy audyt","Choose your first review"),
-  startNote:t("Otworzymy formularz istniejącego audytu. Nic nie uruchomi się automatycznie.","Open the existing review form. Nothing starts automatically."),
-  flowHeading:t("Jak działa Cyber Defense","How Cyber Defense works"),
-  flowNote:t("Model AI doradza. Odczyt, wysyłanie danych i naprawy podlegają odrębnym zgodom.","AI advises. Reading, sending data and remediation have separate approval boundaries."),
-  searchLabel:t("Znajdź CVE lub źródło","Find CVE or source"),monitorTitle:t("Publiczny katalog zagrożeń","Public threat feed"),monitorNote:t("Opcjonalnie pobieraj publiczny katalog CISA KEV co godzinę, tylko podczas działania lokalnego serwera. Nie wysyłamy listy urządzeń ani CVE. Dopasowania dotyczą maks. 300 zapisanych obserwacji, nie bieżącego stanu urządzeń.","Optionally download the public CISA KEV catalogue hourly while the local server runs. No device inventory or CVE list is sent. Matches cover up to 300 saved observations, not current device state."),monitorConsentLabel:t("Zgadzam się na połączenia z CISA.gov w tej sesji","I approve connections to CISA.gov during this session"),monitorStart:t("Włącz monitoring katalogu","Start catalogue monitor"),monitorStop:t("Zatrzymaj","Stop")
-};
-for(const [k,v] of Object.entries(moreLabels)) $(k).textContent=v;
-const token=document.querySelector('meta[name="cda-token"]').content;
-const navLabels={start:t("Pierwsze kroki","Get started"),overview:t("Przegląd","Overview"),assets:t("Zasoby i dowody","Evidence & assets"),radar:"Threat Radar",patches:t("Aktualizacje","Patch Management")};
-document.querySelectorAll("nav button[data-view]").forEach(b=>b.textContent=navLabels[b.dataset.view]);
-const navLinks=document.querySelectorAll("nav a:not(#setupLink)");$("setupLink").textContent=t("Podłącz AI","Connect AI");navLinks[0].textContent=t("Audyt i ustalenia ↗","Audit & findings ↗");navLinks[1].textContent=t("Agent AI i projekty ↗","AI Analyst & projects ↗");
-const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
-const when=x=>x?new Date(x).toLocaleString(pl?"pl-PL":"en-GB"):t("Nieznana data","Unknown date");
-function select(view){if(!Object.hasOwn(navLabels,view))return;document.querySelectorAll(".view").forEach(s=>s.hidden=s.id!==view);document.querySelectorAll("nav button").forEach(b=>b.dataset.view===view?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));}
-document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>select(b.dataset.view)));
-const missions=[
- ["demo",t("DEMO · BEZ DOSTĘPU DO TWOICH PLIKÓW","DEMO · NO ACCESS TO YOUR FILES"),t("Poznaj system","Explore the system"),t("Przykładowy projekt, raport, poprawka i retest.","Sample project, report, fix and retest.")],
- ["pc",t("LOKALNY ODCZYT","LOCAL READ"),t("Sprawdź komputer","Review this computer"),t("Inwentaryzacja programów; sprawdzanie baz podatności wymaga dodatkowej zgody.","Software inventory; advisory lookup needs separate consent.")],
- ["project",t("ZATWIERDZONE PLIKI","APPROVED FILES"),t("Sprawdź kod","Review code"),t("Wybierz dokładny katalog i listę plików. Bez uruchamiania kodu projektu.","Choose the exact directory and file list. No target code execution.")],
- ["web",t("AUTORYZOWANY ADRES","AUTHORIZED URL"),t("Sprawdź stronę WWW","Review a website"),t("Pasywny przegląd zabezpieczeń własnej strony.","Passive review of a website you are authorized to check.")]
-];
-for(const [id,tag,title,body] of missions){const card=el("article",undefined,"card mission");const a=el("a",t("Wybierz audyt →","Choose review →"),"button");a.href="/workspace?lang="+(pl?"pl":"en")+"&mission="+id;card.append(el("span",tag,"tag"),el("h3",title),el("p",body),a);$("missionCards").append(card);}
-for(const step of [t("Wybierz zakres","Choose scope"),t("Zatwierdź odczyt","Approve access"),t("Przejrzyj dowody","Review evidence"),t("Napraw i zweryfikuj","Fix and verify")])$("flowSteps").append(el("li",step));
-function metric(label,value){const x=el("div",undefined,"metric");x.append(el("strong",String(value)),el("span",label));return x;}
-function entry(title,detail,flag,risk=false){const x=el("div",undefined,"entry"),left=el("div");left.append(el("strong",title),el("small",detail));x.append(left,el("span",flag,risk?"flag risk":"flag"));return x;}
-function list(id,rows){$(id).replaceChildren(...(rows.length?rows:[el("p",t("Brak zapisanych danych. Uruchom zatwierdzony audyt.","No stored data. Run an approved review."),"muted")]));}
-let latest=null;
-function render(d){
-latest=d;
-renderMonitor(d.monitor);
-$("notice").textContent=t("TRYB LOKALNY · maks. 200 raportów · brak monitoringu na żywo","LOCAL MODE · max. 200 reports · no live monitoring") + " · " + (d.includeDemo?t("demo włączone","demo included"):t("pominięte oznaczone demo: ","labelled demos excluded: ")+d.demoExcluded);
-$("metrics").replaceChildren(metric(t("Migawki dowodów","Evidence snapshots"),d.snapshots.length),metric(t("Obserwacje CVE","CVE observations"),d.radarTotal+(d.radarTruncated?"+*":"")),metric(t("Raporty aktualizacji","Update reports"),d.patches.length),metric(t("Nieaktualne / bez daty","Stale / undated"),d.snapshots.filter(x=>x.stale).length));
-$("radarSummary").textContent=t("Zapisane obserwacje CVE: ","Saved CVE observations: ")+d.radarTotal+". "+t("Radar jest ilustracją, nie widokiem sieci.","Radar is illustrative, not network telemetry.")+(d.radarTruncated?" "+t("Lista ograniczona do 300 obserwacji; dane mogą być niepełne.","List limited to 300 observations; data may be incomplete."):"");
-const kinds={code:t("Kod","Code"),retest:"Retest",inventory:t("Inwentaryzacja","Inventory"),website:t("Strona WWW","Website"),host:t("Komputer","Host"),advisory:t("Podatności","Advisories"),patch:t("Aktualizacje","Updates"),expert:t("Ocena AI","Expert judgment")};
-list("snapshotList",d.snapshots.map(s=>entry(s.name,kinds[s.kind]+" · "+when(s.observed),(s.provenance==="demo"?"DEMO · ":"")+(s.stale?t("Nieaktualne","Stale"):s.incomplete?t("Niepełne","Incomplete"):t("Migawka","Snapshot")))));
-renderRadar(d);
-list("patchList",d.patches.map(s=>entry(s.source,when(s.observed)+" · "+(s.basis==="operator_inventory"?t("Dane operatora","Operator inventory"):t("Raport komputera","Host posture"))+(s.stale?t(" · nieaktualne"," · stale"):""),(s.provenance==="demo"?"DEMO · ":"")+String(s.count)+" "+t("zgłoszonych","reported"))));
-}
-function renderRadar(d){const query=$("radarFilter").value.trim().toLowerCase();
-list("radarList",d.radar.filter(s=>!query||s.id.toLowerCase().includes(query)||s.source.toLowerCase().includes(query)).map(s=>entry(s.id,(s.provenance==="demo"?"DEMO · ":"")+s.source+" · "+when(s.observed)+(s.stale?t(" · nieaktualne"," · stale"):""),(s.priority||"—")+" · "+(s.knownExploited===true?"KEV":s.knownExploited===false?t("Poza KEV (w audycie)","Not in KEV (at review)"):t("KEV nieznane","KEV unknown")),s.knownExploited===true)));
+import { icon, miniature, svg } from "./center-icons.js";
+import { mountAgents } from "./agent-review.js";
 
+const lang = document.documentElement.lang, pl = lang === "pl";
+const t = (a,b) => pl ? a : b, $ = id => document.getElementById(id);
+const labels = {
+  skip:t("Przejdź do treści","Skip to content"), monitoring:t("Centrum","Workspace"), tools:t("Narzędzia","Tools"),
+  overview:t("Przegląd","Overview"), assets:t("Raporty","Reports"), radar:"Threat Radar", patches:t("Aktualizacje","Updates"),
+  agents:t("Agenci AI","AI agents"), projects:t("Projekty","Projects"), findings:t("Ustalenia","Findings"),
+  setup:t("Konfiguracja AI","AI setup"), demo:t("Otwórz demo","Open demo"), local:t("Tryb lokalny","Local mode"),
+  newAudit:t("Nowy audyt","New audit"), loading:t("Wczytuję raporty…","Loading reports…"), demoLabel:t("Pokaż demo","Include demo"),
+  globeTitle:t("Obszary audytu","Audit areas"), project:t("Projekt i kod","Project & code"), pc:t("Komputer","Computer"), web:t("Strona WWW","Website"),
+  mapCaption:t("Przeciągnij, aby obrócić","Drag to rotate"), allAgents:t("Wszystkie integracje","All integrations"),
+  recent:t("Ostatnie raporty","Recent reports"), all:t("Zobacz wszystkie","View all"), priorities:t("Priorytety ustaleń","Finding priorities"),
+  countNote:t("Suma obserwacji P0–P3 w raportach. Wyniki mogą się powtarzać.","P0–P3 observations across reports. Results can overlap."),
+  startHeading:t("Co chcesz sprawdzić?","What would you like to review?"),
+  startNote:t("Wybór otwiera formularz. Audyt uruchomisz po sprawdzeniu zakresu.","Choose an area to open the form. Review the scope before starting."),
+  flowHeading:t("Przebieg audytu","Review process"),
+  flowNote:t("Odczyt plików i przesyłanie danych wymagają osobnych zgód. Decyzja o naprawie należy do Ciebie.","File access and data sharing need separate approval. You decide which fixes to apply."),
+  assetHeading:t("Zapisane raporty","Saved reports"), documents:t("Dokumenty i PDF →","Documents & PDF →"),
+  assetNote:t("Każdy wiersz to osobny zapis. Nieoznaczone raporty mają nieznane pochodzenie. Starsze niż 7 dni lub z nieprawidłową datą wymagają ponownej weryfikacji.","Each row is a snapshot. Unlabelled reports have unknown provenance. Verify results older than seven days or with invalid dates."),
+  searchReports:t("Nazwa raportu","Report name"), filter:t("Filtr raportów","Filter reports"),
+  advisoryHeading:t("Zapisane obserwacje CVE","Saved CVE observations"),
+  advisoryNote:t("Dopasowania z audytów OSV i KEV są historyczne. Brak wyników nie oznacza bezpieczeństwa.","OSV and KEV matches are historical. A lack of results does not establish safety."),
+  patchHeading:t("Raporty aktualizacji","Update reports"),
+  patchNote:t("Liczby odnoszą się do poszczególnych raportów i mogą się powtarzać. Zmiany wprowadzasz samodzielnie.","Counts apply to individual snapshots and may overlap. You apply changes manually."),
+  searchLabel:t("Znajdź CVE lub źródło","Find CVE or source"), monitorTitle:t("Publiczny katalog zagrożeń","Public threat feed"),
+  monitorNote:t("Opcjonalnie pobieraj katalog CISA KEV co godzinę podczas pracy serwera. Lista urządzeń i CVE pozostaje lokalna. Porównujemy do 300 zapisanych obserwacji z pominięciem demo.","Optionally download CISA KEV hourly while the server runs. Inventory and CVEs stay local. Matches cover up to 300 saved observations, excluding demos."),
+  monitorConsentLabel:t("Zgadzam się na połączenia z CISA.gov w tej sesji","I approve connections to CISA.gov during this session"),
+  monitorStart:t("Włącz monitoring katalogu","Start catalogue monitor"),monitorStop:t("Zatrzymaj","Stop"),
+  chooseAgent:t("Wybierz agenta","Choose an agent"), chats:t("Rozmowy z Codexem →","Codex conversations →"),
+  agentNote:t("Wybierz dostawcę do jednorazowej analizy. Zapisany wybór domyślny nie potwierdza połączenia.","Choose a provider for one analysis. A saved default does not confirm connectivity."),
+  configure:t("Skonfiguruj i przetestuj →","Set up and test →"), source:t("Raport źródłowy","Source report"), task:t("Zadanie","Task"),
+  preview:t("Przygotuj podgląd","Prepare preview"), system:t("Instrukcje systemowe","System instructions"), copy:t("Kopiuj instrukcje i skrót","Copy instructions and brief"),
+  briefNote:t("Sprawdź instrukcje i skrót do 30 ustaleń. Wysyłka może wiązać się z opłatą. Używaj wyłącznie zaufanych modeli i serwerów.","Review the instructions and up to 30 summarized findings. Sending may incur charges. Use trusted models and servers only."),
+  send:t("Wyślij do agenta","Send to agent"),
+  json:t("Otwórz źródło JSON","Open JSON source"), discuss:t("Omów z AI","Discuss with AI"),
+};
+const token = document.querySelector('meta[name="cda-token"]').content;
+const el = (tag, text, cls) => {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (cls) node.className = cls;
+  return node;
+};
+const describe = (node, text) => { node.setAttribute("aria-label", text); node.title = text; };
+const when = time => time ? new Date(time).toLocaleString(pl?"pl-PL":"en-GB", {dateStyle:"medium", timeStyle:"short"}) : t("Brak daty","Undated");
+for (const node of document.querySelectorAll("[data-label]")) node.textContent = labels[node.dataset.label];
+for (const node of document.querySelectorAll("[data-icon]")) node.prepend(icon(node.dataset.icon));
+describe($("refresh"), t("Odśwież raporty","Refresh reports"));
+describe($("menu"), t("Menu nawigacji","Navigation menu"));
+describe($("agentSetup"), labels.setup);
+describe($("reset"), t("Przywróć widok","Reset view"));
+describe($("world"), t("Globus poglądowy. Obracaj strzałkami. Home przywraca widok. Łuki są ilustracją.","Illustrative globe. Rotate with arrow keys. Home resets the view. Arcs are decorative."));
+document.querySelector(".languages [lang="+lang+"]").setAttribute("aria-current","true");
+import("./globe.js").then(({ mountGlobe }) => {
+  mountGlobe($("world"), { pause:$("pause"), reset:$("reset"), onMotion(running) {
+    $("pause").replaceChildren(icon(running ? "pause" : "play"));
+    describe($("pause"), running ? t("Wstrzymaj animację","Pause animation") : t("Wznów animację","Play animation"));
+    document.querySelector(".controls").hidden = false;
+  }});
+}).catch(() => { $("world").hidden = true; document.querySelector(".map-caption").hidden = true; });
+
+async function request(action, payload) {
+  const res = await fetch("/api/command-center" + (payload ? "/" : "") + action, {
+    cache:"no-store", headers:{"x-cda-token":token, ...(payload ? {"content-type":"application/json"} : {})},
+    ...(payload ? { method:"POST", body:JSON.stringify(payload) } : {}),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "UNAVAILABLE");
+  return data;
 }
-let monitorActionPending=false;
-function renderMonitor(m){
- if(!m)return;
- $("monitorStatus").textContent=(m.active?t("Włączony","Running"):t("Wyłączony","Stopped"))+" · "+(m.busy?t("Pobieranie…","Fetching…"):m.error?t("Błąd źródła","Source error"):m.checkedAt?when(m.checkedAt):t("Jeszcze nie pobrano","Not fetched"))+(m.stale?t(" · dane nieaktualne lub niedostępne"," · stale or unavailable"):"");
- $("monitorStart").disabled=m.active||monitorActionPending||!$("monitorConsent").checked;
- $("monitorStop").disabled=!m.active||monitorActionPending;
- $("monitorConsent").disabled=m.active||monitorActionPending;
- $("monitorMatches").replaceChildren(el("p",m.catalogCount===null?t("Brak katalogu","No catalogue"):t("Wpisy w ostatnim katalogu: ","Last catalogue entries: ")+m.catalogCount,"muted"),...m.matches.map(x=>entry(x.id,x.source+" · "+when(x.observed)+(x.stale?t(" · nieaktualny raport"," · stale report"):""),t("W katalogu KEV","In KEV catalogue"),true)));
+
+let latest = null;
+const agents = mountAgents({ $, el, t, lang, request, select, empty, when });
+let handoff;
+try {
+  if (location.hash === "#agents") handoff = sessionStorage.getItem("cda-advice-source");
+  sessionStorage.removeItem("cda-advice-source");
+} catch { /* The source picker also works without browser storage. */ }
+if (handoff && /^(?:demo(?:-|$)|run-demo-)/.test(handoff)) $("includeDemo").checked = true;
+
+function menu(open) {
+  $("menu").setAttribute("aria-expanded", String(open));
+  $("navigation").classList.toggle("expanded",open);
 }
-async function monitorAction(action){
- if(monitorActionPending)return;
- monitorActionPending=true;
- $("monitorStart").disabled=true;$("monitorStop").disabled=true;$("monitorConsent").disabled=true;
- try {
-  const res=await fetch("/api/command-center/monitor",{method:"POST",headers:{"content-type":"application/json","x-cda-token":token},body:JSON.stringify({action,consent:$("monitorConsent").checked})});
-  if(!res.ok)throw Error("Unavailable");
-  if(action==="stop")$("monitorConsent").checked=false;
- }catch{$("monitorStatus").textContent=t("Nie udało się zmienić stanu monitoringu","Could not change monitor state");}
- finally{monitorActionPending=false;await load();}
+$("menu").onclick = () => menu($("menu").getAttribute("aria-expanded") !== "true");
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && $("navigation").classList.contains("expanded")) { menu(false); $("menu").focus(); }
+});
+function select(view, focus = true) {
+  if (!$(view)?.classList.contains("view")) view = "overview";
+  for (const section of document.querySelectorAll(".view")) section.hidden = section.id !== view;
+  for (const button of document.querySelectorAll("nav [data-view]")) {
+    if (button.dataset.view === view) button.setAttribute("aria-current","page");
+    else button.removeAttribute("aria-current");
+  }
+  $("title").textContent = view === "overview" ? "Command Center" : view === "start" ? labels.newAudit : labels[view];
+  for (const link of document.querySelectorAll(".languages a")) link.hash = view;
+  menu(false);
+  if (focus) {
+    if (location.hash !== "#" + view) history.pushState(null,"","#"+view);
+    $("main").focus({ preventScroll:true });
+    window.scrollTo(0,0);
+  }
 }
-$("monitorConsent").addEventListener("change",()=>{if(latest)renderMonitor(latest.monitor);});
-$("monitorStart").addEventListener("click",()=>monitorAction("start"));
-$("monitorStop").addEventListener("click",()=>monitorAction("stop"));
-setInterval(()=>{if(latest?.monitor?.active&&!document.hidden)void load();},15000);
-async function load(){const b=$("refresh"),toggle=$("includeDemo");if(b.disabled)return;b.disabled=true;toggle.disabled=true;try{const res=await fetch("/api/command-center?demo="+(toggle.checked?"1":"0"),{cache:"no-store",headers:{"x-cda-token":token}});if(!res.ok)throw new Error("Unavailable");render(await res.json());}catch{latest=null;for(const id of ["metrics","snapshotList","radarList","patchList","radarSummary"])$(id).replaceChildren();$("notice").textContent=t("Nie udało się wczytać raportów. Spróbuj ponownie.","Could not load reports. Try again.");}finally{b.disabled=false;toggle.disabled=false;}}
-$("refresh").addEventListener("click",load);$("includeDemo").addEventListener("change",load);$("radarFilter").addEventListener("input",()=>{if(latest)renderRadar(latest);});load();
-})();
+for (const button of document.querySelectorAll("[data-view]")) button.onclick = () => select(button.dataset.view);
+addEventListener("popstate", () => select(location.hash.slice(1), false));
+select(location.hash.slice(1), false);
+
+const missions = [
+  ["demo",labels.demo,t("Wypróbuj raport i retest na przykładowych danych.","Try a report and retest on sample data.")],
+  ["project",labels.project,t("Wybierz katalog i dokładną listę plików. Kod projektu nie będzie uruchamiany.","Choose a directory and exact files. Project code will not run.")],
+  ["pc",labels.pc,t("Przejrzyj ustawienia i programy. Sprawdzenie zewnętrznych baz wymaga osobnej zgody.","Review settings and software. Advisory lookups need separate consent.")],
+  ["web",labels.web,t("Pasywny przegląd witryny, do której masz uprawnienia.","Passive review of an authorized website.")],
+];
+for (const [id, name, body] of missions) {
+  const link = el("a",undefined,"card mission");
+  link.href = "/workspace?lang="+lang+"&mission="+id;
+  const heading = el("h3",name);
+  heading.prepend(icon(({project:"code",web:"globe"})[id] || id));
+  link.append(heading, el("p",body,"muted"), icon("arrow"));
+  $("missionCards").append(link);
+}
+for (const step of [t("Wybierz zakres","Choose scope"),t("Zatwierdź odczyt","Approve access"),t("Przejrzyj dowody","Review evidence"),t("Napraw i zweryfikuj","Fix and verify")]) $("flowSteps").append(el("li",step));
+
+function empty() {
+  const box = el("div",undefined,"empty");
+  const hiddenDemo = latest?.demoExcluded > 0;
+  const heading = hiddenDemo ? t("Raporty demo są ukryte","Demo reports are hidden") : t("Brak raportów do wyświetlenia","No reports to display");
+  const button = el("button", hiddenDemo ? labels.demoLabel + " ("+latest.demoExcluded+")" : labels.demo);
+  button.onclick = () => hiddenDemo ? $("includeDemo").click() : $("demo").click();
+  box.append(icon("files"), el("strong",heading), button);
+  return box;
+}
+const pri = ["P0","P1","P2","P3"];
+const total = counts => pri.reduce((sum,p) => sum + (counts?.[p] || 0), 0);
+function showAssets(filter) {
+  $("assetFilter").value = filter;
+  $("assetSearch").value = "";
+  renderAssets();
+  select("assets");
+}
+function metric(art, title, value, action) {
+  const node = el("button",undefined,"metric "+art);
+  node.append(el("span",title),el("strong",value),miniature(art));
+  node.onclick = action;
+  return node;
+}
+function renderSummary(data) {
+  const counts = Object.fromEntries(pri.map(p => [p,data.snapshots.reduce((n,s) => n + (s.counts?.[p] || 0), 0)]));
+  const size = total(counts);
+  const missed = data.snapshots.some(s => !s.counts);
+  $("metrics").replaceChildren(
+    metric("files", labels.assets, data.snapshots.length, () => showAssets("all")),
+    metric("scan", labels.findings, size + (missed ? "*" : ""), () => showAssets("findings")),
+    metric("radar",t("Obserwacje CVE","CVE observations"),data.radarTotal + (data.radarTruncated ? "*" : ""), () => select("radar")),
+    metric("updates", t("Raporty aktualizacji","Update reports"),data.patches.length, () => select("patches")),
+  );
+  const ring = el("div",undefined,"ring");
+  const chart = svg("svg",{viewBox:"0 0 120 120", "aria-hidden":"true"});
+  const shape = {cx:60, cy:60, r:50, fill:"none", "stroke-width":11, pathLength:100};
+  chart.append(svg("circle",{...shape,stroke:"#23344a"}));
+  const key = el("div",undefined,"legend");
+  const names = [t("Krytyczne","Critical"),t("Wysokie","High"),t("Średnie","Medium"),t("Niskie","Low")];
+  let offset = 0;
+  for (const [i,p] of pri.entries()) {
+    const length = size ? counts[p]*100/size : 0;
+    if (length) {
+      const segment = svg("circle", {...shape, class:p, stroke:"currentColor", "stroke-dasharray":(length-Math.min(1,length*.1))+" 100", "stroke-dashoffset":-offset});
+      const title = svg("title", {});
+      title.textContent = p+" · "+names[i]+" · "+counts[p];
+      segment.append(title);
+      segment.onclick = () => showAssets(p);
+      chart.append(segment);
+    }
+    offset += length;
+    const row = el("button",undefined,p);
+    row.append(el("i"),el("span",p+" · "+names[i]),el("strong",counts[p]));
+    row.onclick = () => showAssets(p);
+    key.append(row);
+  }
+  ring.append(chart,el("strong",size));
+  $("priorityChart").replaceChildren(ring,key);
+}
+
+const kinds = {code:t("Kod","Code"),retest:"Retest",inventory:t("Inwentaryzacja","Inventory"),website:labels.web,host:labels.pc,advisory:"CVE",patch:labels.patches,expert:t("Ocena AI","Model judgment")};
+const filters = {all:t("Wszystkie","All"), findings:t("Z ustaleniami P0–P3","With P0–P3 findings"),stale:t("Stare lub bez daty","Stale or undated"),incomplete:t("Niepełne","Incomplete")};
+for (const id of [...Object.keys(filters), ...pri, ...Object.keys(kinds)]) $("assetFilter").add(new Option(filters[id] || kinds[id] || id, id));
+function reportRow(s) {
+  const row = el("div", undefined, "report-row");
+  row.append(icon(({code:"code",host:"pc",website:"globe",retest:"refresh",advisory:"radar",expert:"bot"})[s.kind] || "files"));
+  const name = el("div");
+  const link = el("button",s.name,"report-name");
+  link.setAttribute("aria-haspopup","dialog");
+  link.onclick = () => openDetail(s.name);
+  name.append(link,el("small",[kinds[s.kind],when(s.observed),s.stale && t("Nieaktualny","Stale"),s.incomplete && t("Niepełny","Incomplete")].filter(Boolean).join(" · ")));
+  row.append(name);
+  if (s.provenance === "demo") row.append(el("span","DEMO","flag"));
+  if (s.counts) {
+    const p = pri.find(p => s.counts[p]);
+    row.append(el("span",p ? p+" · "+s.counts[p] : "—","flag "+(p || "")));
+    const discuss = el("button",undefined,"icon-only");
+    discuss.append(icon("bot"));
+    describe(discuss,labels.discuss+" · "+s.name);
+    discuss.onclick = () => agents.discuss(s.name);
+    row.append(discuss);
+  } else row.append(el("small", t("Brak podsumowania","Summary unavailable")));
+  return row;
+}
+
+let detailRequest = 0;
+describe($("closeDetail"), t("Zamknij","Close"));
+$("closeDetail").onclick = () => $("detail").close();
+async function openDetail(name) {
+  const current = ++detailRequest, box = $("detailBody");
+  $("detailTitle").textContent = name;
+  $("detailMeta").textContent = labels.loading;
+  $("json").href = "/report/"+encodeURIComponent(name)+".json";
+  $("discuss").hidden = true;
+  box.replaceChildren();
+  $("detail").showModal();
+  try {
+    const data = await request("detail", { name });
+    if (current !== detailRequest || !$("detail").open) return;
+    $("detailMeta").textContent = [data.demo && "DEMO", kinds[data.kind], when(data.observed),
+      data.incomplete && t("Niepełne dane","Incomplete data")].filter(Boolean).join(" · ");
+    const stats = el("div",undefined,"detail-stats");
+    for (const p of [...pri,"IDEA"]) stats.append(el("span",p+" · "+data.counts[p],"flag "+p));
+    box.append(stats);
+    if (data.retest) {
+      box.append(el("h3", t("W zapisanym reteście","In the saved retest")));
+      const names = {confirmed_fixed:t("Potwierdzone naprawy","Confirmed fixes"),still_present:t("Nadal obecne","Still present"),insufficient_data:t("Brak wystarczających danych","Insufficient data")};
+      for (const [id,n] of Object.entries(data.retest)) box.append(entry(names[id],"",n,id !== "confirmed_fixed" && n > 0));
+    }
+    if (!data.total) box.append(el("p",t("Brak ustaleń w tym zapisie nie potwierdza bezpieczeństwa całego systemu.","An empty result does not establish the safety of the entire system."),"muted"));
+    for (const f of data.findings) {
+      const section = el("details");
+      section.append(el("summary",f.priority+" · "+f.title));
+      if (f.fix) section.append(el("p", f.fix));
+      if (f.verify) section.append(el("p", f.verify, "muted"));
+      box.append(section);
+    }
+    if (data.total > data.findings.length) box.append(el("p", t("Pokazano 12 z ","Showing 12 of ")+data.total,"muted"));
+    $("discuss").hidden = false;
+    $("discuss").onclick = () => { $("detail").close(); agents.discuss(name); };
+  } catch {
+    if (current === detailRequest) $("detailMeta").textContent = t("Brak podsumowania. Sprawdź plik źródłowy.","Summary unavailable. Check the source file.");
+  }
+}
+function renderAssets() {
+  if (!latest) return;
+  const query = $("assetSearch").value.trim().toLowerCase(), filter = $("assetFilter").value;
+  const rows = latest.snapshots.filter(s => {
+    if (!s.name.toLowerCase().includes(query)) return false;
+    if (filter === "findings") return total(s.counts) > 0;
+    if (pri.includes(filter)) return s.counts?.[filter] > 0;
+    if (filter === "stale" || filter === "incomplete") return s[filter];
+    return filter === "all" || s.kind === filter;
+  });
+  $("snapshotList").replaceChildren(...(rows.length ? rows.map(reportRow) : [latest.snapshots.length ? el("p",t("Brak pasujących raportów.","No matching reports."),"muted") : empty()]));
+}
+$("assetSearch").oninput = $("assetFilter").onchange = renderAssets;
+function entry(title,detail,flag,risk=false) {
+  const row = el("div",undefined,"entry"), left = el("div");
+  left.append(el("strong",title),el("small",detail));
+  row.append(left,el("span",flag,risk ? "flag risk" : "flag"));
+  return row;
+}
+function list(id, rows) {
+  $(id).replaceChildren(...(rows.length ? rows : [el("p",t("Brak pasujących danych.","No matching data."),"muted")]));
+}
+function renderRadar() {
+  if (!latest) return;
+  const query = $("radarFilter").value.trim().toLowerCase();
+  list("radarList", latest.radar.filter(s => !query || s.id.toLowerCase().includes(query) || s.source.toLowerCase().includes(query))
+    .map(s => entry(s.id,(s.provenance === "demo" ? "DEMO · " : "") + s.source + " · " + when(s.observed) + (s.stale ? t(" · nieaktualne"," · stale") : ""),
+      (s.priority || "—")+" · "+(s.knownExploited === true ? "KEV" : s.knownExploited === false ? t("Poza KEV w audycie","Outside KEV at review") : t("KEV nieznane","KEV unknown")),s.knownExploited === true)));
+}
+$("radarFilter").oninput = renderRadar;
+
+let monitorActionPending = false;
+function renderMonitor(m) {
+  $("monitorStatus").textContent = (m.active?t("Włączony","Running"):t("Wyłączony","Stopped"))+" · "+
+    (m.busy?t("Pobieranie…","Fetching…"):m.error?t("Błąd źródła","Source error"):m.checkedAt?when(m.checkedAt):t("Jeszcze nie pobrano","Not fetched"))+
+    (m.stale && m.checkedAt ? t(" · dane nieaktualne"," · stale"):"");
+  $("monitorStart").disabled = m.active || monitorActionPending || !$("monitorConsent").checked;
+  $("monitorStop").disabled = !m.active || monitorActionPending;
+  $("monitorConsent").disabled = m.active || monitorActionPending;
+  $("monitorMatches").replaceChildren(el("p",m.catalogCount===null?t("Brak katalogu","No catalogue"):t("Wpisy w ostatnim katalogu: ","Last catalogue entries: ")+m.catalogCount,"muted"),
+    ...m.matches.map(x => entry(x.id,x.source+" · "+when(x.observed)+(x.stale?t(" · nieaktualny raport"," · stale report"):""),t("W katalogu KEV","In KEV catalogue"),true)));
+}
+async function monitorAction(action) {
+  if (monitorActionPending) return;
+  monitorActionPending = true;
+  renderMonitor(latest.monitor);
+  let failed = false;
+  try {
+    await request("monitor",{ action, consent:$("monitorConsent").checked });
+    $("monitorConsent").checked = false;
+  } catch { failed = true; }
+  finally { monitorActionPending = false; await load(); }
+  if (failed) $("monitorStatus").textContent = t("Nie udało się zmienić stanu monitoringu.","Could not change monitor state.");
+}
+$("monitorConsent").onchange = () => { if (latest) renderMonitor(latest.monitor); };
+$("monitorStart").onclick = () => monitorAction("start");
+$("monitorStop").onclick = () => monitorAction("stop");
+setInterval(() => { if (latest?.monitor.active && !document.hidden) void load(); },15000);
+
+function render(data) {
+  latest = data;
+  const notes = [t("Zapisane raporty","Saved reports")+" · "+t("maks. 200","max. 200")];
+  if (data.includeDemo) notes.push(data.snapshots.some(s => s.provenance === "demo") ?
+    t("w tym demo","including demos") : t("brak raportów demo","no demo reports"));
+  if (data.snapshots.some(s => !s.counts) || data.radarTruncated) notes.push(t("* ograniczone dane","* limited data"));
+  $("notice").textContent = notes.join(" · ");
+  renderMonitor(data.monitor);
+  renderSummary(data);
+  agents.render(data);
+  if (handoff) {
+    agents.discuss(handoff);
+    handoff = null;
+  }
+  $("recentList").replaceChildren(...(data.snapshots.length ? data.snapshots.slice(0,4).map(reportRow) : [empty()]));
+  renderAssets();
+  renderRadar();
+  $("radarSummary").textContent = data.radarTruncated ? t("Widok ograniczony do 300 obserwacji. Dane mogą być niepełne.","View limited to 300 observations. Data may be incomplete.") : "";
+  list("patchList",data.patches.map(s => entry(s.source,when(s.observed)+" · "+(s.basis === "operator_inventory"?t("Dane operatora","Operator inventory"):t("Raport komputera","Host posture"))+(s.stale?t(" · nieaktualne"," · stale"):""),(s.provenance === "demo"?"DEMO · ":"")+s.count+t(" zgłoszonych"," reported"))));
+}
+async function load() {
+  if ($("refresh").disabled || monitorActionPending) return;
+  $("refresh").disabled = $("includeDemo").disabled = true;
+  try { render(await request("?demo="+($("includeDemo").checked ? "1" : "0"))); }
+  catch {
+    latest = null;
+    agents.invalidate();
+    for (const id of ["metrics","snapshotList","recentList","priorityChart","radarList","patchList","radarSummary","monitorStatus","monitorMatches","shortlist","agentList","agentName"]) $(id).replaceChildren();
+    $("monitorStart").disabled = $("monitorStop").disabled = true;
+    $("notice").textContent = t("Nie udało się wczytać raportów. Odśwież panel.","Could not load reports. Refresh to retry.");
+  } finally { $("refresh").disabled = $("includeDemo").disabled = false; }
+}
+$("refresh").onclick = $("includeDemo").onchange = load;
+load();

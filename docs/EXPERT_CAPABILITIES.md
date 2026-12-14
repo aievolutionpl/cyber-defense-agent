@@ -33,7 +33,7 @@ The flags are consent records enforced in code. They are not authentication and 
 | `report --name <n> --from <report> [...]` | Merges evidence reports into one dark, self-contained HTML report (no scripts, no external resources, strict CSP, every string escaped) and, only with the explicit `--pdf` flag, prints it to PDF with a locally installed Chromium-based browser. Without the flag or without a browser it writes HTML only and says so. A confirmed fix closes a finding only for the same root, rule and file and only when the retest is newer; an incomplete advisory lookup is shown as incomplete and never as a clear verdict. | none; the browser opens only the generated local file |
 | `dashboard` | Re-renders `.cda/reports/dashboard.html` from every stored report. Also runs automatically after each evidence command; the page refreshes itself every five seconds. | none |
 
-Network access is limited in code to the hosts above for `advisories` (redirects refused) and to the operator-named site for `web`. The optional model connection (`explain --send-summary`, `ask --send-question`, `chat`) is the only other network use; see [MODEL_PROVIDERS.md](MODEL_PROVIDERS.md). The panel listens on loopback. An explicit agent-session launch starts the selected installed CLI, whose provider settings govern its model access and data handling.
+Network access is limited in code to the hosts above for `advisories` (redirects refused) and to the operator-named site for `web`. The session-only Threat Radar monitor also uses the public CISA catalogue with consent. For optional model connections see [MODEL_PROVIDERS.md](MODEL_PROVIDERS.md). The panel listens on loopback. An explicit agent-session launch starts the selected installed CLI, whose provider settings govern its model access and data handling.
 
 | Command | What it does | Data leaving the machine |
 |---|---|---|
@@ -132,3 +132,11 @@ The website's seven-scenario planner generates a localized brief for Codex or Cl
 - Regression coverage: `tests/terminal.test.mjs`, `tests/panel-pdf.test.mjs` and
   `tests/ui-reliability.test.mjs`. This is not a raw interactive PTY and does not bypass
   Codex authentication or approval requirements.
+
+## Command Center report discussion
+
+- The dashboard overview, `POST /api/command-center/detail` and `POST /api/command-center/preview` require a local session token. These views use stored reports and perform no new audit or model request.
+- The preview shows a fixed priority, remediation or retest task, the system instructions and up to 30 structured findings. It includes priority, area, evidence type, known rule guidance when available, coverage, totals, demo provenance and any saved retest counts. It omits raw evidence, free-form titles, paths, project identifiers and chat history.
+- `POST /api/command-center/ask` requires the token, explicit `consent: true` and a matching SHA-256 digest. The server regenerates the preview from the source and selected configuration. It binds the report and its identifier, task, language, instructions, provider, model and destination. The digest remains local. A changed local port is checked again before connecting.
+- Each send uses one existing adapter in `tools/providers.mjs`. Supported destinations are the installed Codex or Claude Code CLI, OpenRouter, Anthropic, OpenAI, Google Gemini, Ollama or a local OpenAI-compatible server. Local requests go directly to 127.0.0.1. Verify the server's offline behaviour yourself. There is no automatic provider fallback.
+- The answer is sanitized, rendered as text and labelled model judgment. It cannot execute a repair or confirm a retest. Native Codex sessions remain a separate workflow. Tests in `tests/agent-review.test.mjs` use injected callers and a loopback HTTP fixture.

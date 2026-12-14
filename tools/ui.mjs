@@ -30,7 +30,8 @@ export { resolveContainedPath };
 
 import { StateStore, scopeDigest } from "./scope.mjs";
 import { renderPanel } from "./panel.mjs";
-import { commandCenterData } from "./command-center.mjs";
+import { commandCenterData, snapshotDetail } from "./command-center.mjs";
+import { agentPreview, requestAgentReview } from "./agent-review.mjs";
 import { createKevMonitor } from "./kev-monitor.mjs";
 import { listModules } from "./module-runner.mjs";
 import { projectFindings, projectLocalHistory } from "./finding-v2.mjs";
@@ -220,7 +221,12 @@ export async function exportReportPdf(params, { rootDir = ROOT, pdfCreator = cre
   return job;
 }
 
-const PANEL_ASSETS = new Set(["setup.css", "setup.js", "command-center.css", "command-center.js", "glass.css", "panel.css", "panel.js", "projects.js", "globe.js", "vendor/ui-generation.js", "vendor/text-image-generation.js", "vendor/ui-generation.css", "vendor/text-image-generation.css"]);
+const PANEL_ASSETS = new Set([
+  "setup.css", "setup.js", "command-center.css", "command-center.js", "center-icons.js", "agent-review.js",
+  "glass.css", "panel.css", "panel.js", "projects.js", "globe.js", "land.js",
+  "vendor/manrope-latin.woff2", "vendor/manrope-latin-ext.woff2",
+  "vendor/ui-generation.js", "vendor/text-image-generation.js", "vendor/ui-generation.css", "vendor/text-image-generation.css",
+]);
 
 export async function explainReportsWithModel(payload = {}, { rootDir = ROOT, call = callModel } = {}) {
   if (payload.consent !== true) throw Object.assign(new Error("CONSENT_REQUIRED"), { code: "CONSENT_REQUIRED" });
@@ -256,7 +262,7 @@ const PANEL_FILES = Object.freeze({
 });
 const PANEL_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#0b1310"/><path d="M12 3.5 5.5 6v5c0 4.2 2.8 7.8 6.5 9 3.7-1.2 6.5-4.8 6.5-9V6L12 3.5Z" fill="none" stroke="#5eead4" stroke-width="1.6"/><path d="m9 12 2 2 4-4" fill="none" stroke="#5eead4" stroke-width="1.6" stroke-linecap="round"/></svg>`;
 /** Strict policy: only this origin's own script and style files, no inline code, no framing. */
-const PANEL_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const PANEL_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 function renderMiniUiHtml(token, initialLang = "pl") {
   const html = fs.readFileSync(path.join(PANEL_DIR, "index.html"), "utf8");
@@ -290,7 +296,8 @@ export async function startMiniUi({ port = 3109, lang = "pl", openBrowser = true
         const asset = url.pathname.slice("/assets/".length);
         if (!PANEL_ASSETS.has(asset)) throw new Error("PATH_OUTSIDE_BOUNDARY");
         const file = resolveContainedPath(ROOT, "tools", "workspace-panel", asset);
-        res.writeHead(200, { "Content-Type": asset.endsWith(".css") ? "text/css; charset=utf-8" : "text/javascript; charset=utf-8" });
+        const type = asset.endsWith(".woff2") ? "font/woff2" : asset.endsWith(".css") ? "text/css; charset=utf-8" : "text/javascript; charset=utf-8";
+        res.writeHead(200, { "Content-Type": type });
         res.end(fs.readFileSync(file));
         return;
       }
@@ -337,7 +344,7 @@ export async function startMiniUi({ port = 3109, lang = "pl", openBrowser = true
         verifyLocalRequest(req, actualPort, { token, requireToken: true });
         res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", ...secure });
         const data = commandCenterData(rootDir, { includeDemo: url.searchParams.get("demo") === "1" });
-        res.end(JSON.stringify({ ...data, monitor: kevMonitor.match(data.radar) }));
+        res.end(JSON.stringify({ ...data, monitor: kevMonitor.match(data.radar), provider: loadModelConfig(rootDir).provider }));
         return;
       }
       if (req.method === "GET" && url.pathname === "/workspace") {
@@ -507,6 +514,20 @@ export async function startMiniUi({ port = 3109, lang = "pl", openBrowser = true
         const payload = JSON.parse(body || "{}");
         if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new Error("INVALID_PAYLOAD");
 
+        if (url.pathname === "/api/command-center/detail") {
+          const result = snapshotDetail(rootDir, payload.name);
+          res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+          res.end(JSON.stringify(result));
+          return;
+        }
+        if (url.pathname === "/api/command-center/preview" || url.pathname === "/api/command-center/ask") {
+          const result = url.pathname.endsWith("/preview")
+            ? agentPreview(payload, rootDir)
+            : await requestAgentReview(payload, { rootDir });
+          res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+          res.end(JSON.stringify(result));
+          return;
+        }
         if (url.pathname === "/api/command-center/monitor") {
           if (payload.action !== "start" && payload.action !== "stop") throw new Error("INVALID_ACTION");
           const status = payload.action === "start" ? kevMonitor.start(payload.consent) : kevMonitor.stop();
@@ -670,7 +691,7 @@ export async function startMiniUi({ port = 3109, lang = "pl", openBrowser = true
   const url = `http://127.0.0.1:${actualPort}/`;
   if (openBrowser && process.platform === "win32") {
     try {
-      const child = spawn("cmd.exe", ["/c", "start", "", url + "setup?lang=" + (lang === "en" ? "en" : "pl")], { detached: true, stdio: "ignore", windowsHide: true });
+      const child = spawn("cmd.exe", ["/c", "start", "", url + "command-center?lang=" + (lang === "en" ? "en" : "pl")], { detached: true, stdio: "ignore", windowsHide: true });
       child.unref();
     } catch { /* ignore browser open failure */ }
   }

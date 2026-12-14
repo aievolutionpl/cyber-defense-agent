@@ -4,7 +4,7 @@ const args=process.argv.slice(2);
 if(args.some(x=>!["--en","--pl","--no-browser"].includes(x)))throw Error("Unsupported launcher argument");
 const lang=args.includes("--en")?"en":"pl";
 const ui=await startMiniUi({port:0,lang,openBrowser:false});
-const url=ui.url+"setup?lang="+lang;
+const url=ui.url+"command-center?lang="+lang;
 console.log("Cyber Defense Agent\n"+url+"\nKeep this window open. Ctrl+C stops the local server.");
 if(!args.includes("--no-browser")){
  const commands={win32:["cmd.exe",["/d","/c","start","",url]],darwin:["open",[url]],linux:["xdg-open",[url]]};

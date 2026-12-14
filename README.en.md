@@ -29,7 +29,7 @@ Cyber Defense Agent is an open-source security program developed by [AI Evolutio
 
 ## Quick start
 
-**Portable preview:** download the archive for your OS from a successful [Portable packages](https://github.com/aievolutionpl/cyber-defense-agent/actions) workflow, extract it into your own directory and run `Start-Cyber-Defense.cmd` (Windows) or `Start-Cyber-Defense.command` (macOS/Linux). The bundle includes Node.js; Git and npm are not needed. On macOS/Linux you can also use `sh Start-Cyber-Defense.command`. Signed public installers are not available yet. Choose AI or skip configuration and open the demo. See the [portable guide](docs/PORTABLE.md).
+**Portable preview:** download the archive for your OS from a successful [Portable packages](https://github.com/aievolutionpl/cyber-defense-agent/actions) workflow, extract it into your own directory and run `Start-Cyber-Defense.cmd` (Windows) or `Start-Cyber-Defense.command` (macOS/Linux). The bundle includes Node.js; Git and npm are not needed. On macOS/Linux you can also use `sh Start-Cyber-Defense.command`. Signed public installers are not available yet. The dashboard offers a demo and optional AI setup. See the [portable guide](docs/PORTABLE.md).
 
 
 **Requirements:** Git and Node.js 22 or later. The local CLI and demo require no npm dependency installation or AI API key.
@@ -40,9 +40,9 @@ cd cyber-defense-agent
 node tools/cda.mjs ui --lang en
 ```
 
-1. Open the address printed in the terminal (default `http://127.0.0.1:3109/setup?lang=en`).
+1. Open the address printed in the terminal (default `http://127.0.0.1:3109/command-center?lang=en`).
 2. Choose **Open demo → Run demo** to see before and after reports using sample data.
-3. Choose **Review your project**, enter the directory and file list, then approve the scope.
+3. Return to Command Center and turn on **Include demo**. To review your own project, choose **Project & code**, enter the directory and file list, then approve the scope.
 4. Read **What next?** and apply the reviewed change yourself.
 5. Choose **Check again** and approve the same file list. The result separates verified fixes, persistent findings, insufficient data and new findings.
 
@@ -61,12 +61,15 @@ The program separates tool observations from model judgment. Reports provide fin
 
 ### Operating the Command Center
 
-- **Overview:** saved-report summary and first-review entry point.
-- **Get started:** demo, computer, project or authorised website. Selecting a mission opens a form without automatically executing a scan.
-- **Evidence & assets:** report snapshots, types and freshness. Report counts are not unique device counts.
-- **Threat Radar:** CVE search and optional public CISA KEV monitoring.
-- **Patch Management:** updates reported by individual snapshots; no automatic installation.
-- **Audit & findings / AI Analyst & projects:** existing audit, report, conversation and model configuration workflows.
+![Command Center showing six sample reports and an interactive 3D globe](docs/assets/command-center-pl.jpg)
+
+*Local dashboard in Polish with demo data enabled. The arcs are illustrative. Drag the globe, use the arrow keys or pause the animation.*
+
+- In **Overview**, select a priority from P0 to P3 to see matching reports. Counters add up saved observations. Findings may recur in several snapshots.
+- **New audit** opens the scenario picker. The globe shortcuts open individual forms. Selecting an area starts no checks.
+- In **Reports**, search by name, filter for incomplete or stale snapshots and open a report to see findings and recorded retests. **Projects** and **Findings** open the related tools.
+- Search saved CVEs in **Threat Radar**. **Updates** lists update observations by report. Installation remains manual.
+- Choose **Discuss with AI** in a report or open **AI agents**. Pick a provider and task, then select **Prepare preview**. Check the recipient, instructions and up to 30 summarized findings. Copy the text or approve one send. **AI setup** lets you configure and test a connection.
 
 To enable the Threat Radar monitor, approve connections to CISA.gov for this session and select **Start catalogue monitor**. It downloads the public catalogue immediately and hourly while the server is running. Matching against up to 300 displayed historical observations happens locally; no inventory or CVE list is transmitted. Select **Stop** to disable further fetches. A server restart requires fresh consent. A match does not establish that a device is currently affected.
 
@@ -168,4 +171,4 @@ A shared built-in module runner, versioned rule pack, local run journals and bou
 
 ### Local models / BYOM
 
-In **Connect AI**, select Ollama (port 11434) or **Local OpenAI-compatible server** (default 1234, e.g. LM Studio). Start a trusted local server, discover models, choose an identifier, save and test the connection. Custom ports are supported. Connections go directly to 127.0.0.1 without redirects or automatic cloud fallback. The selected server must actually perform offline inference; loopback alone cannot guarantee this. [Local model guide (EN/PL)](docs/LOCAL_MODELS.md).
+In **AI setup**, select Ollama (port 11434) or **Local OpenAI-compatible server** (default 1234, e.g. LM Studio). Start a trusted local server, discover models, choose an identifier, save and test the connection. Custom ports are supported. Connections go directly to 127.0.0.1 without redirects or automatic cloud fallback. The selected server must actually perform offline inference; loopback alone cannot guarantee this. [Local model guide (EN/PL)](docs/LOCAL_MODELS.md).

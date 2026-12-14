@@ -46,22 +46,28 @@ async (page) => {
     for (const [host, command, prompt] of [
       ['Codex CLI', '--host codex', '$cyber-defense'],
       ['Claude Code CLI', '--host claude', '/cyber-defense'],
-      [pl ? 'Mini Interfejs GUI' : 'Mini Web UI', 'tools/cda.mjs ui', 'node tools/demo.mjs'],
+      [pl ? 'Panel lokalny' : 'Local dashboard', 'tools/cda.mjs ui --lang ' + locale, null],
       [pl ? 'Terminal Pro (PL/EN)' : 'Pro Terminal (PL/EN)', 'tools/cda.mjs start', 'node tools/demo.mjs'],
     ]) {
       await install.getByRole('tab', { name: host, exact: true }).click();
       await install.getByRole('button', { name: `${pl ? 'Skopiuj polecenia' : 'Copy commands for'} ${host}`, exact: true }).click();
       const copied = await page.evaluate(() => navigator.clipboard.readText());
       assert(copied.includes('git clone --branch codex/node-v0.1') && copied.includes(command), `${locale} ${host} command clipboard`);
+      if (!prompt) {
+        const instructions = await install.locator('#install-panel-ui').innerText();
+        assert(instructions.includes(pl ? 'Otwórz demo' : 'Open demo') && instructions.includes(pl ? 'Pokaż demo' : 'Include demo'), `${locale} local dashboard instructions`);
+        continue;
+      }
       await install.getByRole('button', { name: `${pl ? 'Skopiuj prompt' : 'Copy prompt for'} ${host}`, exact: true }).click();
       assert((await page.evaluate(() => navigator.clipboard.readText())).startsWith(prompt), `${locale} ${host} prompt clipboard`);
     }
     await install.getByRole('tab', { name: pl ? 'Terminal Pro (PL/EN)' : 'Pro Terminal (PL/EN)', exact: true }).press('Home');
     assert(await install.getByRole('tab', { name: 'Claude Code CLI', exact: true }).getAttribute('aria-selected') === 'true', `${locale} tab keyboard navigation`);
-    await install.getByRole('tab', { name: pl ? 'Mini Interfejs GUI' : 'Mini Web UI', exact: true }).click();
+    const terminal = pl ? 'Terminal Pro (PL/EN)' : 'Pro Terminal (PL/EN)';
+    await install.getByRole('tab', { name: terminal, exact: true }).click();
     for (const scenario of (pl ? ['Audyt kodu', 'Komputer i CVE', 'Strona WWW'] : ['Code Audit', 'Computer & CVEs', 'Website Check'])) {
       await install.getByRole('button', { name: scenario, exact: true }).click();
-      await install.getByRole('button', { name: `${pl ? 'Skopiuj prompt' : 'Copy prompt for'} ${pl ? 'Mini Interfejs GUI' : 'Mini Web UI'}`, exact: true }).click();
+      await install.getByRole('button', { name: `${pl ? 'Skopiuj prompt' : 'Copy prompt for'} ${terminal}`, exact: true }).click();
       assert((await page.evaluate(() => navigator.clipboard.readText())) === 'node tools/cda.mjs start', `${locale} ${scenario} starts intake without consent`);
     }
     const faq = page.locator('.faq-list details').first();

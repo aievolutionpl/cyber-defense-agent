@@ -1,70 +1,190 @@
-/** Decorative, local-only globe. It represents review areas, never live attack telemetry. */
-export function mountGlobe(canvas) {
-  const context = canvas.getContext('2d');
-  if (!context) return;
-  const continents = [
-    [[-168,70],[-145,73],[-125,68],[-108,73],[-79,72],[-55,52],[-64,45],[-81,25],[-98,17],[-110,24],[-123,39],[-130,53],[-164,58]],
-    [[-82,12],[-69,12],[-53,5],[-35,-8],[-42,-22],[-53,-34],[-70,-55],[-76,-35],[-80,-5]],
-    [[-17,36],[5,37],[29,32],[36,23],[51,11],[41,-12],[32,-28],[18,-35],[9,-20],[-2,5],[-17,15]],
-    [[-11,36],[-9,44],[5,49],[-5,58],[14,71],[29,70],[40,57],[60,57],[52,35],[31,36],[22,41]],
-    [[35,70],[65,75],[110,73],[150,61],[180,66],[173,52],[143,50],[135,33],[118,20],[110,3],[100,8],[95,22],[78,7],[67,24],[51,26],[42,40]],
-    [[112,-12],[133,-11],[145,-15],[154,-28],[145,-39],[127,-33],[114,-24]],
-    [[-54,59],[-43,61],[-20,76],[-40,84],[-60,81],[-68,70]],
-    [[47,-13],[51,-18],[48,-26],[43,-23]],
-  ];
-  const inside = (x, y, polygon) => {
-    let hit = false;
-    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
-      const a = polygon[i], b = polygon[j];
-      if (((a[1] > y) !== (b[1] > y)) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) hit = !hit;
-    }
-    return hit;
-  };
-  const points = [];
-  for (let lat = -57; lat <= 82; lat += 2) {
-    for (let lon = -180; lon < 180; lon += 2.1 / Math.max(.2, Math.cos(lat * Math.PI / 180))) {
-      if (continents.some(polygon => inside(lon, lat, polygon))) points.push([lat * Math.PI / 180, lon * Math.PI / 180]);
+import { land } from "./land.js";
+
+// An orthographic Earth with elevated great-circle routes. Its only inputs
+// are the bundled coastline, the clock and the operator's view controls.
+const rad = Math.PI / 180, tau = Math.PI * 2;
+const clamp = (value, lo, hi) => Math.min(hi, Math.max(lo, value));
+function point(lon, lat) {
+  const r = Math.cos(lat * rad);
+  return [r * Math.sin(lon * rad), Math.sin(lat * rad), r * Math.cos(lon * rad)];
+}
+function createLand() {
+  const dots = [];
+  for (const [lat, ...runs] of land) {
+    const step = 1 / Math.max(.06, Math.cos(lat * rad));
+    for (let i = 0; i < runs.length; i += 2) {
+      for (let k = Math.ceil(runs[i] / (10 * step)); k * step <= runs[i + 1] / 10; k++) {
+        dots.push(point(k * step, lat));
+      }
     }
   }
-  const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  let angle = -.32, frame = 0, lastTime = 0;
-  const project = (lat, lon, radius, cx, cy) => {
-    const cl = Math.cos(lat), x = cl * Math.sin(lon + angle), y = -Math.sin(lat), z = cl * Math.cos(lon + angle);
-    return [cx + x * radius, cy + y * radius, z];
-  };
-  function draw(time = 0) {
+  return dots;
+}
+const hubs = [[-74,41],[-43,-22],[0,51],[21,52],[55,25],[104,1],[18,-34],[-17,15],[77,28],[139,35],[-123,48],[151,-34],[-99,19],[37,-1]];
+const routes = [[0,2],[0,7],[1,7],[2,7],[2,4],[3,8],[3,13],[4,6],[4,5],[5,9],[8,9],[6,1],[10,12],[12,1],[11,5],[9,10],[8,13]];
+function arc([start, end], index) {
+  const a = point(...hubs[start]), b = point(...hubs[end]);
+  const omega = Math.acos(a.reduce((sum, coord, i) => sum + coord * b[i], 0));
+  return Array.from({ length: 65 }, (_, step) => {
+    const t = step / 64;
+    const radius = 1 + Math.sin(Math.PI * t) * (.13 + (index % 3) * .055);
+    return a.map((v, i) => radius * (Math.sin((1 - t) * omega) * v + Math.sin(t * omega) * b[i]) / Math.sin(omega));
+  });
+}
+
+export function mountGlobe(canvas, { pause, reset, onMotion } = {}) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const dots = createLand(), paths = routes.map(arc), pins = hubs.map(pair => point(...pair));
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  let yaw = -12 * rad, pitch = 24 * rad, clock = 0, last = 0, frame = 0;
+  let visible = false, paused = motion.matches, drag = null;
+  const palette = ["#104387","#1469ba","#1586d9","#0ca7ee","#22c2fc","#47d8ff","#8ae9ff","#b2f6ff"];
+  const grid = [];
+  for (let lat = -75; lat < 90; lat += 15) grid.push(Array.from({length: 121}, (_, i) => point(i * 3, lat)));
+  for (let lon = 0; lon < 360; lon += 15) grid.push(Array.from({length: 61}, (_, i) => point(lon, i * 3 - 90)));
+
+  function draw(time) {
     frame = 0;
-    const width = canvas.clientWidth, height = canvas.clientHeight;
-    if (!width || !height || document.hidden) { lastTime = 0; return; }
-    const ratio = Math.min(devicePixelRatio || 1, 2);
-    if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) { canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio); }
-    context.setTransform(ratio, 0, 0, ratio, 0, 0); context.clearRect(0, 0, width, height);
-    if (!motion.matches && lastTime) angle += Math.min(time - lastTime, 40) * .000028;
-    lastTime = time;
-    const radius = Math.min(width * .36, height * .44), cx = width * .5, cy = height * .48;
-    const glow = context.createRadialGradient(cx, cy, radius * .35, cx, cy, radius * 1.3);
-    glow.addColorStop(0, '#0c2528'); glow.addColorStop(.69, '#0b292c'); glow.addColorStop(.78, '#123a3e'); glow.addColorStop(.81, '#28646944'); glow.addColorStop(1, '#0a121800');
-    context.fillStyle = glow; context.fillRect(0, 0, width, height);
-    context.lineWidth = .65;
-    for (let latitude = -60; latitude <= 60; latitude += 20) {
-      context.beginPath(); let started = false;
-      for (let l = -180; l <= 180; l += 3) { const [x,y,z] = project(latitude * Math.PI/180,l * Math.PI/180,radius,cx,cy); if (z < 0) { started=false; continue; } if (!started) context.moveTo(x,y); else context.lineTo(x,y); started=true; }
-      context.strokeStyle = '#4ca2a72c'; context.stroke();
+    if (!visible || document.hidden) { last = 0; return; }
+    if (last && time - last < 32 && !paused && !drag) { frame = requestAnimationFrame(draw); return; }
+    const dt = last ? Math.min(70, time - last) : 0;
+    if (!paused && !drag) {
+      clock += dt / 1000;
+      yaw += dt * .000035;
+      frame = requestAnimationFrame(draw);
     }
-    for (let longitude = -180; longitude < 180; longitude += 25) {
-      context.beginPath(); let started = false;
-      for (let l = -88; l <= 88; l += 3) { const [x,y,z] = project(l * Math.PI/180,longitude * Math.PI/180,radius,cx,cy); if (z < 0) { started=false; continue; } if (!started) context.moveTo(x,y); else context.lineTo(x,y); started=true; }
-      context.strokeStyle = '#4ca2a728'; context.stroke();
+    last = time;
+    const w = canvas.clientWidth, h = canvas.clientHeight, scale = Math.min(devicePixelRatio || 1, 2);
+    if (!w || !h) return;
+    if (canvas.width !== Math.round(w * scale) || canvas.height !== Math.round(h * scale)) {
+      canvas.width = Math.round(w * scale); canvas.height = Math.round(h * scale);
     }
-    for (const [lat,lon] of points) { const [x,y,z] = project(lat,lon,radius,cx,cy); if(z < .02) continue; context.fillStyle = `rgba(88,218,210,${.18 + z * .65})`; context.beginPath(); context.arc(x,y,Math.max(.55,radius * .006)*(.7+z*.3),0,Math.PI*2); context.fill(); }
-    context.strokeStyle='#68d9d04a'; context.lineWidth=.9; context.beginPath(); context.arc(cx,cy,radius,0,Math.PI*2); context.stroke();
-    context.save(); context.translate(cx,cy); context.rotate(-.45); context.strokeStyle='#6cebdd55'; context.beginPath(); context.ellipse(0,0,radius*1.17,radius*.42,0,0,Math.PI*2); context.stroke();
-    for (const p of [0.3,2.1,4.5]) { const x=Math.cos(p)*radius*1.17,y=Math.sin(p)*radius*.42; context.shadowColor='#72f4e1';context.shadowBlur=12;context.fillStyle='#a6f8eb'; context.beginPath();context.arc(x,y,2.4,0,Math.PI*2);context.fill(); } context.restore();
-    if (!motion.matches) frame = requestAnimationFrame(draw);
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const r = Math.min(w * .397, h * .4);
+    ctx.translate(w / 2, h * .515);
+    ctx.rotate(-.13);
+    const cos = Math.cos(yaw), sin = Math.sin(yaw), up = Math.sin(pitch), tilt = Math.cos(pitch);
+    function project([x, y, z]) {
+      const depth = z * cos - x * sin;
+      return [(x * cos + z * sin) * r, (depth * up - y * tilt) * r, depth * tilt + y * up];
+    }
+    function circle(x, y, size, fill, stroke, width = 1) {
+      ctx.beginPath(); ctx.arc(x, y, size, 0, tau);
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.lineWidth = width; ctx.strokeStyle = stroke; ctx.stroke(); }
+    }
+    function glow(x, y, size, color) {
+      const g = ctx.createRadialGradient(x,y,0,x,y,size);
+      g.addColorStop(0, color); g.addColorStop(1, color.slice(0, 7) + "00");
+      circle(x, y, size, g);
+    }
+    const aura = ctx.createRadialGradient(0,0,r*.96,0,0,r*1.55);
+    for (const [offset, color] of [[0,"#28cdffb0"],[.09,"#008dff60"],[.3,"#006bff22"],[1,"#1434ac00"]]) aura.addColorStop(offset, color);
+    circle(0,0,r*1.55,aura);
+    for (const s of [1.09,1.27,1.48]) circle(0,0,r*s,null,"#438ddb32",.7);
+    for (let i = 0; i < 144; i++) {
+      const a = i * tau / 144 + clock * .02;
+      const x = Math.cos(a), y = Math.sin(a);
+      ctx.beginPath(); ctx.moveTo(x*r*1.09,y*r*1.09); ctx.lineTo(x*(r*1.09+(i%6?3:7)),y*(r*1.09+(i%6?3:7)));
+      ctx.strokeStyle = i%6 ? "#489fea55" : "#61c8ff90"; ctx.stroke();
+    }
+    const sea = ctx.createRadialGradient(0,0,0,0,0,r);
+    for (const [offset, color] of [[0,"#06152d"],[.66,"#072049"],[.91,"#073575"],[.986,"#0a63b2"],[1,"#4db8ee"]]) sea.addColorStop(offset,color);
+    circle(0,0,r,sea,"#80eaff",.9);
+    glow(-r*.43,-r*.56,r*.86,"#0079e955");
+    glow(r*.45,r*.45,r*.77,"#03205187");
+    for (const line of grid) {
+      ctx.beginPath();
+      let join = false;
+      for (const p of line) {
+        const [x,y,z] = project(p);
+        if (z < 0) { join = false; continue; }
+        if (join) ctx.lineTo(x,y); else ctx.moveTo(x,y);
+        join = true;
+      }
+      ctx.lineWidth = .55; ctx.strokeStyle = "#39b0ff45"; ctx.stroke();
+    }
+    // Batch dots by luminance to avoid thousands of canvas state changes per frame.
+    const buckets = palette.map(() => []);
+    for (let i = 0; i < dots.length; i++) {
+      const [x,y,z] = project(dots[i]);
+      if (z < .015) continue;
+      const light = 2.1 + 2.6*z - 2.25*y/r - 1.25*x/r + ((i*17)%13)/6 - 1;
+      buckets[clamp(Math.round(light),0,7)].push(x,y,z);
+    }
+    buckets.forEach((coords, i) => {
+      ctx.beginPath();
+      for (let j = 0; j < coords.length; j += 3) {
+        const size = Math.max(.6, r*.0059) * (.65 + .35*coords[j+2]);
+        ctx.moveTo(coords[j]+size, coords[j+1]); ctx.arc(coords[j],coords[j+1],size,0,tau);
+      }
+      ctx.fillStyle = palette[i]; ctx.fill();
+    });
+    for (const [i, path] of paths.entries()) {
+      const head = ((clock * .22 + i * .37) % 1) * 64;
+      const blue = i%3 === 1;
+      ctx.beginPath();
+      let join = false, tip;
+      for (const [step, p] of path.entries()) {
+        const [x,y,z] = project(p);
+        if (z < 0 && x*x + y*y < r*r) { join = false; continue; }
+        if (join) ctx.lineTo(x,y); else ctx.moveTo(x,y);
+        if (step === Math.floor(head)) tip = [x,y];
+        join = true;
+      }
+      ctx.strokeStyle = blue ? "#629fffcc" : "#56efffb5"; ctx.lineWidth = 1;
+      ctx.shadowBlur = 6; ctx.shadowColor = blue ? "#3285ff" : "#00dee9"; ctx.stroke(); ctx.shadowBlur = 0;
+      if (tip) { glow(...tip,7,"#83ffffba"); circle(...tip,1.3,"#fff"); }
+    }
+    pins.forEach((p,i) => {
+      const [x,y,z] = project(p);
+      if (z < .05) return;
+      const pulse = (clock * .54 + i * .27) % 1;
+      glow(x,y,14,"#1bfaffdd");
+      ctx.globalAlpha = 1-pulse;
+      circle(x,y,4+pulse*10,null,"#6cfbff",.9);
+      ctx.globalAlpha = 1;
+      circle(x,y,3.8,"#00d5ff","#d8ffff",.9); circle(x,y,1.9,"#fff");
+    });
+    glow(-r*.74, -r*.67, r*.21, "#30dcffad");
   }
-  const restart = () => { if (frame) cancelAnimationFrame(frame); frame = requestAnimationFrame(draw); };
+
+  function restart() {
+    last = 0;
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(draw);
+  }
+  function setPause(value) { paused = value; onMotion?.(!paused); restart(); }
+  function home() { yaw = -12*rad; pitch = 24*rad; clock = 0; restart(); }
+  pause?.addEventListener("click", () => setPause(!paused));
+  reset?.addEventListener("click", home);
+  if (canvas.hasAttribute("tabindex")) {
+    canvas.addEventListener("pointerdown", e => {
+      if (!e.isPrimary || e.button !== 0) return;
+      canvas.setPointerCapture(e.pointerId);
+      drag = { x: e.clientX, y: e.clientY, yaw, pitch };
+    });
+    canvas.addEventListener("pointermove", e => {
+      if (!drag || !canvas.hasPointerCapture(e.pointerId)) return;
+      yaw = drag.yaw + (e.clientX-drag.x)*.007;
+      pitch = clamp(drag.pitch + (e.clientY-drag.y)*.007, -1.3, 1.3);
+      restart();
+    });
+    canvas.addEventListener("lostpointercapture", () => { drag = null; restart(); });
+    canvas.addEventListener("keydown", e => {
+      if (e.key === "Home") return home();
+      if (!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key)) return;
+      e.preventDefault();
+      yaw += (Number(e.key === "ArrowRight") - Number(e.key === "ArrowLeft"))*.2;
+      pitch = clamp(pitch + (Number(e.key === "ArrowDown") - Number(e.key === "ArrowUp"))*.15, -1.3, 1.3);
+      restart();
+    });
+  }
   new ResizeObserver(restart).observe(canvas);
-  motion.addEventListener('change', restart);
-  document.addEventListener('visibilitychange', restart);
-  restart();
+  new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; restart(); }).observe(canvas);
+  document.addEventListener("visibilitychange", restart);
+  motion.addEventListener("change", () => setPause(motion.matches));
+  setPause(paused);
 }
