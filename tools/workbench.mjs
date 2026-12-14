@@ -79,24 +79,42 @@ export function briefFromData(data) {
   return {...brief, digest:crypto.createHash('sha256').update(JSON.stringify(brief)).digest('hex')};
 }
 
-export function createComparison(rootDir, { before, after, lang = 'pl' } = {}) {
-  if (!validName(before) || !validName(after) || before === after) throw new Error('INVALID_COMPARISON');
-  const store = new StateStore(rootDir);
-  const result = compareReports(store.read('reports', before), store.read('reports', after));
+// Shared by the read-only history view and the downloadable comparison.
+// Match both source digests before consulting the saved rule and file results.
+export function partitionRetests(store, result, accept = () => true) {
   const confirmations = [];
+  const confirmed = new Set();
+  const key = item => JSON.stringify([item.ruleId, item.path]);
   for (const candidate of store.list('reports').slice(-250)) {
+    if (confirmed.size === result.noLongerObserved.length) break;
     try {
       const retest = store.read('reports', candidate);
-      if (retest.format !== 'cda.retest.v1' || retest.baselineDigest !== result.baselineDigest || retest.currentDigest !== result.currentDigest || retest.scope?.rootKey !== result.scope.rootKey || !Array.isArray(retest.results)) continue;
+      if (retest.format !== 'cda.retest.v1' || retest.baselineDigest !== result.baselineDigest || retest.currentDigest !== result.currentDigest || retest.scope?.rootKey !== result.scope.rootKey || !Array.isArray(retest.results) || !accept(candidate, retest)) continue;
+      const statuses = new Map();
+      for (const item of retest.results) {
+        const id = key(item);
+        statuses.set(id, statuses.get(id) !== false && item.status === 'confirmed_fixed');
+      }
       for (const finding of result.noLongerObserved) {
-        if (retest.results.some(item=>item.status === 'confirmed_fixed' && item.ruleId === finding.ruleId && item.path === finding.path) && !confirmations.some(item=>item.fingerprint === finding.fingerprint)) confirmations.push({...finding, source:candidate, verifiedAt:retest.createdAt});
+        if (!confirmed.has(finding.fingerprint) && statuses.get(key(finding))) {
+          confirmed.add(finding.fingerprint);
+          confirmations.push({...finding, source:candidate, verifiedAt:retest.createdAt});
+        }
       }
     } catch { /* Unsupported or unreadable evidence cannot confirm a fix. */ }
   }
-  const unverified = result.noLongerObserved.filter(item=>!confirmations.some(finding=>finding.fingerprint === item.fingerprint));
+  return { confirmations, unverified:result.noLongerObserved.filter(item => !confirmed.has(item.fingerprint)) };
+}
+
+export function createComparison(rootDir, { before, after, lang = 'pl' } = {}) {
+  if (!validName(before) || !validName(after) || before === after) throw new Error('INVALID_COMPARISON');
+  const store = new StateStore(rootDir);
+  const current = store.read('reports', after);
+  const result = compareReports(store.read('reports', before), current);
+  const { confirmations, unverified } = partitionRetests(store, result);
   const pl = lang !== 'en';
   const name = `comparison-${crypto.randomBytes(8).toString('hex')}`;
-  const data = collect([[after, store.read('reports', after)]]);
+  const data = collect([[after, current]]);
   const labels = pl ? ['Nowe ustalenia', 'Nadal obecne', 'Nieobserwowane — wymagają weryfikacji', 'Potwierdzone w zapisanym reteście'] : ['New findings', 'Still present', 'No longer observed — verification required', 'Confirmed in the saved retest'];
   const groups = [result.added, result.existing, unverified, confirmations];
   data.verified = confirmations.map(item=>({label:`${item.ruleId} · ${item.path}`,status:'confirmed_fixed',source:item.source,at:Date.parse(item.verifiedAt)}));

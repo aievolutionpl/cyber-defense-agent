@@ -6,6 +6,8 @@ import { readStoredReports } from "./panel-api.mjs";
 import { collect } from "./visual.mjs";
 import { StateStore } from "./scope.mjs";
 import { redact } from "./redact.mjs";
+import { compareReports, validateSnapshot } from "./comparison.mjs";
+import { partitionRetests } from "./workbench.mjs";
 
 const cvePattern = /^CVE-\d{4}-\d{4,12}$/i;
 const date = (s) => typeof s === "string" && Number.isFinite(Date.parse(s)) ? new Date(Date.parse(s)).toISOString() : null;
@@ -18,6 +20,41 @@ const known = new Map([
 
 export function isDemo(name, report) {
   return report.demo === true || /^(?:demo(?:-|$)|run-demo-)/.test(name);
+}
+
+const observedAt = report => date(report.updatedAt ?? report.createdAt ?? report.observedAt);
+
+// Each response assigns temporary group numbers. Root identifiers stay server-side.
+function reviewTime(report, now) {
+  const time = Date.parse(observedAt(report));
+  if (report.source !== "local-review" || !Number.isFinite(time) || time > now + 300000) throw new Error("INCOMPATIBLE_REPORT");
+  return time;
+}
+
+/** Read-only comparison. Never generate a new report or infer fixes from missing observations. */
+export function compareHistory(rootDir, { before, after, includeDemo = false }, now = Date.now()) {
+  if (![before,after].every(name => typeof name === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(name)) || before === after) {
+    throw new Error("INVALID_COMPARISON");
+  }
+  const store = new StateStore(rootDir);
+  const a = store.read("reports",before), b = store.read("reports",after);
+  const demo = isDemo(before,a), end = reviewTime(b,now);
+  if (demo !== isDemo(after,b) || (demo && includeDemo !== true) || reviewTime(a,now) >= end) throw new Error("INCOMPATIBLE_REPORT");
+  const result = compareReports(a,b);
+  const { confirmations, unverified } = partitionRetests(store,result,(name,retest) => {
+    const time = Date.parse(date(retest.createdAt));
+    return isDemo(name,retest) === demo && time >= end && time <= now + 300000 && retest.results.length <= 10000;
+  });
+  function counts(items) {
+    const levels = { P0:0, P1:0, P2:0, P3:0 };
+    for (const item of items) levels[item.priority]++;
+    return levels;
+  }
+  return {
+    added:counts(result.added), existing:counts(result.existing),
+    unverified:counts(unverified), confirmed:counts(confirmations),
+    incomplete:result.incomplete, scopeChanged:result.coverage.after.reasons.includes("scope_changed"),
+  };
 }
 
 // Count observations independently in each snapshot. Never close a finding by
@@ -46,19 +83,26 @@ export function retestCounts(data) {
 }
 
 /** On-demand local detail, kept separate from the outbound summary. */
-export function snapshotDetail(rootDir, name) {
+export function snapshotDetail(rootDir, name, { priority = "all", page = 0 } = {}) {
+  if (!["all","P0","P1","P2","P3","IDEA"].includes(priority) ||
+      !Number.isSafeInteger(page) || page < 0 || page > 33) throw new Error("INVALID_PAYLOAD");
   const report = new StateStore(rootDir).read("reports", name);
   const data = summarizeSnapshot(name, report);
+  const filtered = data.findings.filter(f => priority === "all" || f.priority === priority);
+  const start = page * 12;
+  if (start && start >= filtered.length) throw new Error("INVALID_PAYLOAD");
   const clean = (text, max) => redact(text ?? "", max).replace(/[\u202a-\u202e\u2066-\u2069]/g, "");
   return {
     counts: data.counts,
     incomplete: report.incomplete === true || data.incomplete.length > 0,
     demo: isDemo(name, report),
     kind: known.get(report.format),
-    observed: date(report.updatedAt ?? report.createdAt ?? report.observedAt),
+    observed: observedAt(report),
     retest: report.format === "cda.retest.v1" ? retestCounts(data) : null,
     total: data.total,
-    findings: data.findings.slice(0, 12).map(f => ({
+    available:data.findings.length,
+    matching:filtered.length,
+    findings: filtered.slice(start, start+12).map(f => ({
       priority: f.priority, title: clean(f.title, 220), fix: clean(f.fix, 500), verify: clean(f.verify, 300),
     })),
   };
@@ -66,6 +110,7 @@ export function snapshotDetail(rootDir, name) {
 
 export function projectCommandCenter(stored, now = Date.now(), { includeDemo = false } = {}) {
   const snapshots = [], radar = [], patches = [];
+  const reviewGroups = new Map();
   const seen = new Map();
   let truncated = false;
   let demoExcluded = 0;
@@ -76,7 +121,7 @@ export function projectCommandCenter(stored, now = Date.now(), { includeDemo = f
     if (demo && !includeDemo) { demoExcluded++; continue; }
     const provenance = demo ? "demo" : "unclassified";
     const kind = known.get(report.format);
-    const observed = date(report.updatedAt ?? report.createdAt ?? report.observedAt);
+    const observed = observedAt(report);
     const stale = !observed || Date.parse(observed) > now + 300000 || now - Date.parse(observed) > 7 * 86400000;
     // Existing reports can be synthetic or historical; do not infer device identities or coverage.
     const snapshot = { name, kind, observed, stale, provenance, incomplete: report.incomplete === true, counts: null };
@@ -87,6 +132,15 @@ export function projectCommandCenter(stored, now = Date.now(), { includeDemo = f
     } catch {
       // Keep valid metadata visible, but never treat an unreadable result as a zero.
       snapshot.incomplete = true;
+    }
+    if (kind === "code" && snapshot.counts && report.source === "local-review") {
+      try {
+        validateSnapshot(report);
+        reviewTime(report,now);
+        const key = JSON.stringify([demo,report.scope.rootKey,report.scanner?.name,report.scanner?.adapterVersion]);
+        if (!reviewGroups.has(key)) reviewGroups.set(key,reviewGroups.size + 1);
+        snapshot.reviewGroup = reviewGroups.get(key);
+      } catch { /* Keep the report visible without offering an invalid comparison. */ }
     }
     snapshots.push(snapshot);
     if (kind === "advisory" && Array.isArray(report.findings)) {

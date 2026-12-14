@@ -28,6 +28,8 @@ The CLI's `explain --dry-run` shows its bounded brief before sending. Provider s
 
 ### Command Center
 
+Quick search uses the visible report metadata and CVE observations already loaded in the page. Search terms stay in the browser. Audit history, replay and comparison use saved reports. Comparison returns aggregate counts and coverage flags to this tab. It creates no new report and sends no model request. Choosing to plan a retest opens a separate preview workflow.
+
 Opening a report or preparing an agent preview makes local requests only. When you choose another agent from the project workspace, the report identifier passes through this tab's session storage and is removed on arrival. The question and approval stay behind. Copying writes the displayed instructions and brief to your clipboard.
 
 Sending requires separate approval each time. The selected provider receives the instructions, a fixed task and structured facts for one report, including up to 30 finding summaries. The request omits raw evidence, file paths, source names and conversation history. Review the destination and text first. This view does not save answers as conversation history. Native agent conversations have separate controls and local history.

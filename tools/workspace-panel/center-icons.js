@@ -6,6 +6,11 @@ export function svg(tag, attrs) {
 }
 
 const glyphs = {
+  search: "M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0Zm-2.25 5.25L21 21",
+  timeline: "M3 4v16h18M7 15v-4m5 4V5m5 10V9m4 6v-3",
+  compare: "M4 7h16l-4-4m4 14H4l4 4M4 4v6m16 4v6",
+  previous: "m15 5-7 7 7 7",
+  close: "M6 6l12 12M18 6 6 18",
   grid: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
   files: "M6 2h9l5 5v15H6zM14 2v6h6M9 12h7m-7 4h5",
   radar: "M21.2 8a10 10 0 1 1-5.2-5.2M17.9 11a6 6 0 1 1-4.9-4.9M12 12l8-8M13.5 12a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0",

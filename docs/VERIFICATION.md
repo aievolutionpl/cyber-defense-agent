@@ -1,5 +1,13 @@
 # Verification record
 
+## Audit history, comparison and quick search · 14 December 2026
+
+Linux with Node.js 24.19.0 and headless Chromium 154. The full check passed skill validation, 207 tests, lint, type checking and static export. One Windows-only CLI shim case was skipped. The synthetic Polish demo confirmed the scoped Lodash repair, kept the imported and incomplete cases unverified and blocked the out-of-scope path.
+
+- The dashboard passed 279 assertions in Polish and English, covering keyboard search, replay, seeking, priority filters, comparison, demo exclusion and opening the retest form without approval. The suite included clipboard and reduced motion checks and widths of 320, 390, 768 and 1440 px. The static export passed 164 assertions including policy navigation.
+- Additional browser checks used eight synthetic code reviews to exercise a second detail page, priority selection and comparison at seven viewport widths. A simulated overview with 21 dated reports and an undated record exercised navigation across chart windows, a seven-day filter, CVE search and stopping replay on navigation.
+- Regression tests covered source validation, changed file scope, mismatched report digests, inconsistent retest records, the local session token and a 420-finding fixture. The browser tests used synthetic data and intercepted model sends. No real asset, live advisory lookup or external model session was exercised.
+
 ## Command Center and agent previews · 14 December 2026
 
 Linux, Node.js 24.19.0 and headless Chromium 154. The clean install succeeded after restoring the optional SWC entries for Next.js 16.4.5 in the lockfile. The final `npm run check` passed skill validation, 201 tests, lint, type checking and static export. One Windows-only CLI shim test was skipped.

@@ -7,6 +7,7 @@
   <title>Cyber Defense Agent · Command Center</title>
   <link rel="icon" href="/panel-icon.svg">
   <link rel="stylesheet" href="/assets/command-center.css">
+  <link rel="stylesheet" href="/assets/history.css">
   <script type="module" src="/assets/command-center.js"></script>
 </head>
 <body>
@@ -26,6 +27,7 @@
     <div class="nav-group">
       <div class="eyebrow" data-label="monitoring"></div>
       <button data-view="overview" aria-current="page" data-icon="grid" data-label="overview"></button>
+      <button data-view="timeline" data-icon="timeline" data-label="timeline"></button>
       <button data-view="assets" data-icon="files" data-label="assets"></button>
       <button data-view="radar" data-icon="radar">Threat Radar</button>
       <button data-view="patches" data-icon="updates" data-label="patches"></button>
@@ -47,6 +49,7 @@
   <header>
     <div class="heading"><h1 id="title">Command Center</h1><span class="local" data-label="local"></span></div>
     <div class="actions">
+      <button id="quickOpen" data-icon="search" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k"><span data-label="search"></span><kbd>Ctrl K</kbd></button>
       <div class="languages"><a href="?lang=pl" lang="pl">PL</a><a href="?lang=en" lang="en">EN</a></div>
       <button id="refresh" data-icon="refresh" class="icon-only"></button>
       <button class="primary" data-view="start" data-icon="plus" data-label="newAudit"></button>
@@ -71,7 +74,10 @@
         <a class="pin code" href="/workspace?lang=__CDA_LANG__&amp;mission=project" data-icon="code" data-label="project"></a>
         <a class="pin pc" href="/workspace?lang=__CDA_LANG__&amp;mission=pc" data-icon="pc" data-label="pc"></a>
         <a class="pin web" href="/workspace?lang=__CDA_LANG__&amp;mission=web" data-icon="globe" data-label="web"></a>
-        <p class="map-caption" data-label="mapCaption" data-icon="hand"></p>
+        <div class="map-foot">
+          <p class="map-caption" data-label="mapCaption" data-icon="hand"></p>
+          <button class="to-history" data-view="timeline" data-icon="timeline" data-label="timeline"></button>
+        </div>
       </article>
       <article class="card integrations">
         <div class="card-head">
@@ -91,6 +97,46 @@
         <p class="muted" data-label="countNote"></p>
       </article>
     </div>
+  </section>
+  <section id="timeline" class="view" hidden>
+    <div class="board">
+      <article class="card history-chart">
+        <div class="card-head">
+          <h2 data-icon="timeline" data-label="historyTitle"></h2>
+          <select id="historyRange"></select>
+        </div>
+        <div id="historyLegend"></div>
+        <div id="historyPlot"></div>
+        <div id="historyControls">
+          <button id="historyPlay" class="icon-only"></button>
+          <button id="historyPrev" class="icon-only" data-icon="previous"></button>
+          <input id="historySeek" type="range" min="0" step="1">
+          <button id="historyNext" class="icon-only" data-icon="next"></button>
+          <span id="historyIndex"></span>
+        </div>
+        <p id="historyNote" class="muted"></p>
+      </article>
+      <article class="card history-info">
+        <div class="card-head"><h2 data-icon="files" data-label="chosenReport"></h2></div>
+        <div id="historyFocus" aria-live="polite" aria-atomic="true"></div>
+        <div class="actions" id="historyActions">
+          <button id="historyDetails" class="primary" data-label="details"></button>
+          <button id="historyDiscuss" data-icon="bot" data-label="discuss"></button>
+        </div>
+      </article>
+    </div>
+    <article class="card compare-card">
+      <div class="card-head"><h2 data-icon="compare" data-label="compareTitle"></h2></div>
+      <p class="muted" data-label="compareNote"></p>
+      <div id="compareInputs">
+        <label><span data-label="before"></span><select id="historyBefore"></select></label>
+        <span data-icon="arrow"></span>
+        <label><span data-label="after"></span><select id="historyAfter"></select></label>
+        <button id="compareRun" data-label="compare" data-icon="compare" class="primary"></button>
+      </div>
+      <p id="compareStatus" role="status"></p>
+      <div id="compareResult"></div>
+    </article>
   </section>
   <section id="start" class="view" hidden>
     <h2 data-label="startHeading"></h2><p class="muted" data-label="startNote"></p>
@@ -154,6 +200,15 @@
     </article>
   </section>
 </main>
+<dialog id="quick" class="card" aria-labelledby="quickTitle">
+  <div class="card-head">
+    <h2 id="quickTitle" data-icon="search" data-label="quickTitle"></h2>
+    <button class="icon-only" data-icon="close" id="quickClose"></button>
+  </div>
+  <input id="quickQuery" maxlength="100" type="search" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="quickList" autocomplete="off" spellcheck="false" autofocus>
+  <div id="quickList" role="listbox" aria-labelledby="quickTitle"></div>
+  <p id="quickNote" class="muted" role="status"></p>
+</dialog>
 <dialog id="detail" aria-labelledby="detailTitle" class="card">
   <div class="card-head"><h2 id="detailTitle"></h2><button id="closeDetail" class="icon-only" autofocus>×</button></div>
   <p class="muted" id="detailMeta" role="status"></p>

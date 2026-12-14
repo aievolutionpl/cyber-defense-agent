@@ -80,8 +80,9 @@ export function mountAgents({ $, el, t, lang, request, select, empty, when }) {
     if (!sources.length) $("noSource").replaceChildren(empty());
     choose(provider || selected || ids[0]);
   }
-  function discuss(name) {
+  function discuss(name, task) {
     $("agentSource").value = name;
+    if (task) $("agentTask").value = task;
     clear();
     select("agents");
     if ($("agentSource").value !== name) {

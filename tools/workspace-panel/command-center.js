@@ -1,9 +1,17 @@
 import { icon, miniature, svg } from "./center-icons.js";
 import { mountAgents } from "./agent-review.js";
+import { mountHistory } from "./history.js";
+import { mountSearch } from "./quick-search.js";
 
 const lang = document.documentElement.lang, pl = lang === "pl";
 const t = (a,b) => pl ? a : b, $ = id => document.getElementById(id);
 const labels = {
+  search:t("Szukaj","Search"), quickTitle:t("Szybkie wyszukiwanie","Quick search"),
+  timeline:t("Historia audytów","Audit history"), historyTitle:t("Ustalenia w czasie","Findings over time"),
+  chosenReport:t("Wybrany raport","Selected report"), details:t("Szczegóły","Details"),
+  compareTitle:t("Porównaj audyty kodu","Compare code reviews"), compare:t("Porównaj","Compare"),
+  compareNote:t("Wybierz dwa lokalne audyty tego samego projektu z wybranego okresu. Brak wcześniejszego ustalenia w nowym raporcie wymaga weryfikacji.","Select two local reviews of the same project in this period. A finding missing from a later report still needs verification."),
+  before:t("Wcześniejszy raport","Earlier report"), after:t("Późniejszy raport","Later report"),
   skip:t("Przejdź do treści","Skip to content"), monitoring:t("Centrum","Workspace"), tools:t("Narzędzia","Tools"),
   overview:t("Przegląd","Overview"), assets:t("Raporty","Reports"), radar:"Threat Radar", patches:t("Aktualizacje","Updates"),
   agents:t("Agenci AI","AI agents"), projects:t("Projekty","Projects"), findings:t("Ustalenia","Findings"),
@@ -73,6 +81,7 @@ async function request(action, payload) {
 
 let latest = null;
 const agents = mountAgents({ $, el, t, lang, request, select, empty, when });
+let timeline;
 let handoff;
 try {
   if (location.hash === "#agents") handoff = sessionStorage.getItem("cda-advice-source");
@@ -90,6 +99,7 @@ document.addEventListener("keydown", event => {
 });
 function select(view, focus = true) {
   if (!$(view)?.classList.contains("view")) view = "overview";
+  if (view !== "timeline") timeline?.stop();
   for (const section of document.querySelectorAll(".view")) section.hidden = section.id !== view;
   for (const button of document.querySelectorAll("nav [data-view]")) {
     if (button.dataset.view === view) button.setAttribute("aria-current","page");
@@ -185,6 +195,13 @@ function renderSummary(data) {
 }
 
 const kinds = {code:t("Kod","Code"),retest:"Retest",inventory:t("Inwentaryzacja","Inventory"),website:labels.web,host:labels.pc,advisory:"CVE",patch:labels.patches,expert:t("Ocena AI","Model judgment")};
+const shared = { $, el, t, labels, kinds, describe, when, pri, total, openDetail };
+timeline = mountHistory({ ...shared, lang, request, empty, discuss:agents.discuss });
+const search = mountSearch({ ...shared, select, showAssets, menu, stop:timeline.stop, showRadar(id) {
+  $("radarFilter").value = id;
+  renderRadar();
+  select("radar");
+}});
 const filters = {all:t("Wszystkie","All"), findings:t("Z ustaleniami P0–P3","With P0–P3 findings"),stale:t("Stare lub bez daty","Stale or undated"),incomplete:t("Niepełne","Incomplete")};
 for (const id of [...Object.keys(filters), ...pri, ...Object.keys(kinds)]) $("assetFilter").add(new Option(filters[id] || kinds[id] || id, id));
 function reportRow(s) {
@@ -193,7 +210,11 @@ function reportRow(s) {
   const name = el("div");
   const link = el("button",s.name,"report-name");
   link.setAttribute("aria-haspopup","dialog");
-  link.onclick = () => openDetail(s.name);
+  link.onclick = () => {
+    const value = $("assetFilter").value;
+    const priority = !$("assets").hidden && pri.includes(value) ? value : "all";
+    openDetail(s.name,{priority});
+  };
   name.append(link,el("small",[kinds[s.kind],when(s.observed),s.stale && t("Nieaktualny","Stale"),s.incomplete && t("Niepełny","Incomplete")].filter(Boolean).join(" · ")));
   row.append(name);
   if (s.provenance === "demo") row.append(el("span","DEMO","flag"));
@@ -212,22 +233,34 @@ function reportRow(s) {
 let detailRequest = 0;
 describe($("closeDetail"), t("Zamknij","Close"));
 $("closeDetail").onclick = () => $("detail").close();
-async function openDetail(name) {
+async function openDetail(name, { priority = "all", page = 0 } = {}) {
   const current = ++detailRequest, box = $("detailBody");
+  const paging = $("detail").open;
   $("detailTitle").textContent = name;
   $("detailMeta").textContent = labels.loading;
   $("json").href = "/report/"+encodeURIComponent(name)+".json";
   $("discuss").hidden = true;
   box.replaceChildren();
-  $("detail").showModal();
+  if (!paging) $("detail").showModal();
   try {
-    const data = await request("detail", { name });
+    const data = await request("detail", { name, priority, page });
     if (current !== detailRequest || !$("detail").open) return;
     $("detailMeta").textContent = [data.demo && "DEMO", kinds[data.kind], when(data.observed),
       data.incomplete && t("Niepełne dane","Incomplete data")].filter(Boolean).join(" · ");
     const stats = el("div",undefined,"detail-stats");
-    for (const p of [...pri,"IDEA"]) stats.append(el("span",p+" · "+data.counts[p],"flag "+p));
+    for (const p of ["all",...pri,"IDEA"]) {
+      const label = p === "all" ? filters.all+" · "+data.total : p+" · "+data.counts[p];
+      const button = el("button",label,"flag "+p);
+      button.setAttribute("aria-pressed",String(priority === p));
+      button.disabled = p !== "all" && !data.counts[p];
+      button.onclick = () => openDetail(name,{priority:p});
+      stats.append(button);
+    }
     box.append(stats);
+    if (paging) {
+      stats.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+      $("detail").scrollTop = 0;
+    }
     if (data.retest) {
       box.append(el("h3", t("W zapisanym reteście","In the saved retest")));
       const names = {confirmed_fixed:t("Potwierdzone naprawy","Confirmed fixes"),still_present:t("Nadal obecne","Still present"),insufficient_data:t("Brak wystarczających danych","Insufficient data")};
@@ -241,7 +274,21 @@ async function openDetail(name) {
       if (f.verify) section.append(el("p", f.verify, "muted"));
       box.append(section);
     }
-    if (data.total > data.findings.length) box.append(el("p", t("Pokazano 12 z ","Showing 12 of ")+data.total,"muted"));
+    if (data.matching > 12) {
+      const bar = el("div",undefined,"detail-pages");
+      for (const direction of [-1,1]) {
+        const button = el("button",undefined,"icon-only");
+        const prev = direction === -1;
+        button.append(icon(prev ? "previous" : "next"));
+        describe(button,prev ? t("Poprzednia strona","Previous page") : t("Następna strona","Next page"));
+        button.disabled = prev ? page === 0 : (page+1)*12 >= data.matching;
+        button.onclick = () => openDetail(name,{priority,page:page+direction});
+        bar.append(button);
+        if (prev) bar.append(el("span",(page*12+1)+"–"+(page*12+data.findings.length)+" / "+data.matching));
+      }
+      box.append(bar);
+    }
+    if (data.available < data.total) box.append(el("p",t("Filtry obejmują pierwsze ","Filters cover the first ")+data.available+" / "+data.total+t(" ustaleń. Pełna lista w źródle JSON."," findings. See the JSON source for the complete list."),"muted"));
     $("discuss").hidden = false;
     $("discuss").onclick = () => { $("detail").close(); agents.discuss(name); };
   } catch {
@@ -307,7 +354,7 @@ $("monitorStart").onclick = () => monitorAction("start");
 $("monitorStop").onclick = () => monitorAction("stop");
 setInterval(() => { if (latest?.monitor.active && !document.hidden) void load(); },15000);
 
-function render(data) {
+function render(data, refresh) {
   latest = data;
   const notes = [t("Zapisane raporty","Saved reports")+" · "+t("maks. 200","max. 200")];
   if (data.includeDemo) notes.push(data.snapshots.some(s => s.provenance === "demo") ?
@@ -317,6 +364,8 @@ function render(data) {
   renderMonitor(data.monitor);
   renderSummary(data);
   agents.render(data);
+  timeline.render(data, refresh);
+  search.render(data);
   if (handoff) {
     agents.discuss(handoff);
     handoff = null;
@@ -327,17 +376,19 @@ function render(data) {
   $("radarSummary").textContent = data.radarTruncated ? t("Widok ograniczony do 300 obserwacji. Dane mogą być niepełne.","View limited to 300 observations. Data may be incomplete.") : "";
   list("patchList",data.patches.map(s => entry(s.source,when(s.observed)+" · "+(s.basis === "operator_inventory"?t("Dane operatora","Operator inventory"):t("Raport komputera","Host posture"))+(s.stale?t(" · nieaktualne"," · stale"):""),(s.provenance === "demo"?"DEMO · ":"")+s.count+t(" zgłoszonych"," reported"))));
 }
-async function load() {
+async function load(refresh = false) {
   if ($("refresh").disabled || monitorActionPending) return;
   $("refresh").disabled = $("includeDemo").disabled = true;
-  try { render(await request("?demo="+($("includeDemo").checked ? "1" : "0"))); }
+  try { render(await request("?demo="+($("includeDemo").checked ? "1" : "0")), refresh); }
   catch {
     latest = null;
+    timeline.invalidate();
+    search.render(null);
     agents.invalidate();
     for (const id of ["metrics","snapshotList","recentList","priorityChart","radarList","patchList","radarSummary","monitorStatus","monitorMatches","shortlist","agentList","agentName"]) $(id).replaceChildren();
     $("monitorStart").disabled = $("monitorStop").disabled = true;
     $("notice").textContent = t("Nie udało się wczytać raportów. Odśwież panel.","Could not load reports. Refresh to retry.");
   } finally { $("refresh").disabled = $("includeDemo").disabled = false; }
 }
-$("refresh").onclick = $("includeDemo").onchange = load;
+$("refresh").onclick = $("includeDemo").onchange = () => load(true);
 load();
