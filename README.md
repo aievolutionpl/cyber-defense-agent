@@ -69,6 +69,9 @@ Program rozdziela obserwacje narzędzi od oceny modelu. Raport zawiera ustalenia
 - W **Przeglądzie** wybierz priorytet P0–P3, aby znaleźć raporty z takimi ustaleniami. Liczniki sumują obserwacje w zapisanych raportach. Ten sam problem może pojawiać się wielokrotnie.
 - **Nowy audyt** otwiera wybór scenariusza. Skróty na globusie prowadzą do formularzy. Sam wybór niczego nie uruchamia.
 - W **Raportach** wyszukaj nazwę, odfiltruj niepełne lub starsze wyniki i otwórz szczegóły ustaleń oraz retestów. **Projekty** i **Ustalenia** prowadzą do powiązanych narzędzi.
+- Otwórz **Historię audytów** i wybierz okres. Kliknij kolumnę, użyj suwaka lub włącz odtwarzanie. Każda kolumna pokazuje ustalenia P0–P3 z jednego raportu. [Zobacz przykład z ośmioma syntetycznymi raportami](docs/assets/audit-history-pl.jpg).
+- W **Porównaj audyty kodu** wybierz dwa lokalne raporty z tego samego projektu. Wynik rozdziela nowe i nadal obecne ustalenia, przypadki do weryfikacji oraz naprawy potwierdzone zapisanym retestem. **Zaplanuj retest z AI** otwiera formularz dla późniejszego raportu. Wysyłka wymaga osobnej zgody.
+- Naciśnij **Ctrl+K**, **⌘K** lub **/**, aby znaleźć raport, priorytet, CVE lub widok. W szczegółach raportu możesz filtrować według priorytetu i przeglądać po 12 pozycji. Panel obejmuje pierwszych 400 ustaleń. Pełną listę znajdziesz w źródle JSON.
 - **Threat Radar** pozwala wyszukać zapisane CVE. W **Aktualizacjach** znajdziesz zgłoszenia z poszczególnych raportów. Instalację wykonujesz samodzielnie.
 - Wybierz **Omów z AI** przy raporcie lub przejdź do **Agenci AI**. Wskaż dostawcę i zadanie, a następnie kliknij **Przygotuj podgląd**. Sprawdź odbiorcę, instrukcje i skrót do 30 ustaleń. Możesz skopiować treść albo osobno zaakceptować jedną wysyłkę. Konfigurację i test połączenia znajdziesz w **Konfiguracji AI**.
 

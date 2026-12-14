@@ -39,6 +39,7 @@ export function mountGlobe(canvas, { pause, reset, onMotion } = {}) {
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   let yaw = -12 * rad, pitch = 24 * rad, clock = 0, last = 0, frame = 0;
   let visible = false, paused = motion.matches, drag = null;
+  let velocity = 0;
   const palette = ["#104387","#1469ba","#1586d9","#0ca7ee","#22c2fc","#47d8ff","#8ae9ff","#b2f6ff"];
   const grid = [];
   for (let lat = -75; lat < 90; lat += 15) grid.push(Array.from({length: 121}, (_, i) => point(i * 3, lat)));
@@ -51,7 +52,8 @@ export function mountGlobe(canvas, { pause, reset, onMotion } = {}) {
     const dt = last ? Math.min(70, time - last) : 0;
     if (!paused && !drag) {
       clock += dt / 1000;
-      yaw += dt * .000035;
+      yaw += dt * (.000035 + velocity);
+      velocity *= Math.exp(-dt / 290);
       frame = requestAnimationFrame(draw);
     }
     last = time;
@@ -80,6 +82,30 @@ export function mountGlobe(canvas, { pause, reset, onMotion } = {}) {
       g.addColorStop(0, color); g.addColorStop(1, color.slice(0, 7) + "00");
       circle(x, y, size, g);
     }
+    // A circular orbit tilted relative to the camera. Paint the far half
+    // before the Earth, so the limb occludes the trail as well as the light.
+    function orbit(front) {
+      const radius = r*1.31, tilt = .34, angle = clock*.48 + .6;
+      ctx.save();
+      ctx.rotate(-.34);
+      ctx.beginPath();
+      ctx.ellipse(0,0,radius,radius*tilt,0,front ? 0 : Math.PI,front ? Math.PI : tau);
+      ctx.strokeStyle = front ? "#88ceff57" : "#7ab8f545";
+      ctx.lineWidth = .8;
+      ctx.stroke();
+      for (let i = 38; i >= 0; i--) {
+        const a = angle - .015*i;
+        if ((Math.sin(a) >= 0) !== front) continue;
+        const x = radius*Math.cos(a), y = radius*tilt*Math.sin(a);
+        ctx.globalAlpha = (1-i/39)**2;
+        if (!i) {
+          glow(x,y,18,"#41edffde");
+          circle(x,y,4.7,null,"#9fefffbd");
+        }
+        circle(x,y,i ? 1.45 : 2.4,i ? "#54edff" : "#fff");
+      }
+      ctx.restore();
+    }
     const aura = ctx.createRadialGradient(0,0,r*.96,0,0,r*1.55);
     for (const [offset, color] of [[0,"#28cdffb0"],[.09,"#008dff60"],[.3,"#006bff22"],[1,"#1434ac00"]]) aura.addColorStop(offset, color);
     circle(0,0,r*1.55,aura);
@@ -90,6 +116,7 @@ export function mountGlobe(canvas, { pause, reset, onMotion } = {}) {
       ctx.beginPath(); ctx.moveTo(x*r*1.09,y*r*1.09); ctx.lineTo(x*(r*1.09+(i%6?3:7)),y*(r*1.09+(i%6?3:7)));
       ctx.strokeStyle = i%6 ? "#489fea55" : "#61c8ff90"; ctx.stroke();
     }
+    orbit(false);
     const sea = ctx.createRadialGradient(0,0,0,0,0,r);
     for (const [offset, color] of [[0,"#06152d"],[.66,"#072049"],[.91,"#073575"],[.986,"#0a63b2"],[1,"#4db8ee"]]) sea.addColorStop(offset,color);
     circle(0,0,r,sea,"#80eaff",.9);
@@ -126,12 +153,16 @@ export function mountGlobe(canvas, { pause, reset, onMotion } = {}) {
       const head = ((clock * .22 + i * .37) % 1) * 64;
       const blue = i%3 === 1;
       ctx.beginPath();
-      let join = false, tip;
+      let join = false, tip, previous;
       for (const [step, p] of path.entries()) {
         const [x,y,z] = project(p);
         if (z < 0 && x*x + y*y < r*r) { join = false; continue; }
         if (join) ctx.lineTo(x,y); else ctx.moveTo(x,y);
-        if (step === Math.floor(head)) tip = [x,y];
+        if (join && step === Math.floor(head)+1) {
+          const f = head - Math.floor(head);
+          tip = [previous[0]+(x-previous[0])*f,previous[1]+(y-previous[1])*f];
+        }
+        previous = [x,y];
         join = true;
       }
       ctx.strokeStyle = blue ? "#629fffcc" : "#56efffb5"; ctx.lineWidth = 1;
@@ -149,6 +180,7 @@ export function mountGlobe(canvas, { pause, reset, onMotion } = {}) {
       circle(x,y,3.8,"#00d5ff","#d8ffff",.9); circle(x,y,1.9,"#fff");
     });
     glow(-r*.74, -r*.67, r*.21, "#30dcffad");
+    orbit(true);
   }
 
   function restart() {
@@ -156,27 +188,36 @@ export function mountGlobe(canvas, { pause, reset, onMotion } = {}) {
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(draw);
   }
-  function setPause(value) { paused = value; onMotion?.(!paused); restart(); }
-  function home() { yaw = -12*rad; pitch = 24*rad; clock = 0; restart(); }
+  function setPause(value) { velocity = 0; paused = value; onMotion?.(!paused); restart(); }
+  function home() { velocity = 0; yaw = -12*rad; pitch = 24*rad; clock = 0; restart(); }
   pause?.addEventListener("click", () => setPause(!paused));
   reset?.addEventListener("click", home);
   if (canvas.hasAttribute("tabindex")) {
     canvas.addEventListener("pointerdown", e => {
       if (!e.isPrimary || e.button !== 0) return;
       canvas.setPointerCapture(e.pointerId);
-      drag = { x: e.clientX, y: e.clientY, yaw, pitch };
+      velocity = 0;
+      drag = { x: e.clientX, y: e.clientY, yaw, pitch, time:e.timeStamp };
     });
     canvas.addEventListener("pointermove", e => {
       if (!drag || !canvas.hasPointerCapture(e.pointerId)) return;
-      yaw = drag.yaw + (e.clientX-drag.x)*.007;
+      const next = drag.yaw + (e.clientX-drag.x)*.007;
+      if (!paused && !motion.matches) velocity = clamp((next-yaw)/Math.max(10,e.timeStamp-drag.time),-.0025,.0025);
+      drag.time = e.timeStamp;
+      yaw = next;
       pitch = clamp(drag.pitch + (e.clientY-drag.y)*.007, -1.3, 1.3);
       restart();
     });
-    canvas.addEventListener("lostpointercapture", () => { drag = null; restart(); });
+    canvas.addEventListener("lostpointercapture", e => {
+      if (!drag || e.timeStamp-drag.time > 80) velocity = 0;
+      drag = null;
+      restart();
+    });
     canvas.addEventListener("keydown", e => {
-      if (e.key === "Home") return home();
+      if (e.key === "Home") { e.preventDefault(); return home(); }
       if (!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key)) return;
       e.preventDefault();
+      velocity = 0;
       yaw += (Number(e.key === "ArrowRight") - Number(e.key === "ArrowLeft"))*.2;
       pitch = clamp(pitch + (Number(e.key === "ArrowDown") - Number(e.key === "ArrowUp"))*.15, -1.3, 1.3);
       restart();

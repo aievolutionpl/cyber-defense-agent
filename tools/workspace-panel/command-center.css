@@ -347,3 +347,5 @@ pre { padding:16px; background:var(--bg); font:13px/1.65 ui-monospace,monospace;
 #closeDetail { font-size:20px }
 .detail-stats { gap:8px; margin-bottom:14px }
 .detail-stats .flag { padding:6px 10px; font-size:13px }
+.detail-stats button[aria-pressed=true] { background:#113047; border-color:var(--priority,var(--cyan)) }
+.detail-pages { display:flex; gap:12px; justify-content:center; align-items:center; font-size:13px; margin-top:16px }

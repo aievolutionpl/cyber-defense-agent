@@ -68,6 +68,9 @@ The program separates tool observations from model judgment. Reports provide fin
 - In **Overview**, select a priority from P0 to P3 to see matching reports. Counters add up saved observations. Findings may recur in several snapshots.
 - **New audit** opens the scenario picker. The globe shortcuts open individual forms. Selecting an area starts no checks.
 - In **Reports**, search by name, filter for incomplete or stale snapshots and open a report to see findings and recorded retests. **Projects** and **Findings** open the related tools.
+- Open **Audit history** and pick a period. Select a column, move the slider or start replay. Each column shows P0–P3 findings from a single report. [See an example with eight synthetic snapshots](docs/assets/audit-history-pl.jpg).
+- Under **Compare code reviews**, select two local reviews of the same project. The results distinguish new, persistent and missing findings from fixes confirmed by a matching saved retest. **Plan a retest with AI** preselects the later report. Sending requires separate approval.
+- Press **Ctrl+K**, **⌘K** or **/** to find a report, priority, CVE or view. Filter details by priority and browse 12 entries per page. The panel covers the first 400 findings. Open the JSON source for the full list.
 - Search saved CVEs in **Threat Radar**. **Updates** lists update observations by report. Installation remains manual.
 - Choose **Discuss with AI** in a report or open **AI agents**. Pick a provider and task, then select **Prepare preview**. Check the recipient, instructions and up to 30 summarized findings. Copy the text or approve one send. **AI setup** lets you configure and test a connection.
 
