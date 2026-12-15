@@ -81,11 +81,12 @@
   function showView(view) {
     if (!$('view-' + view)) view = 'overview';
     state.view = view;
+    for (const link of document.querySelectorAll('.languages a')) link.hash = view;
     history.replaceState(null, '', '#' + view);
     for (const el of document.querySelectorAll('.view')) el.hidden = el.id !== 'view-' + view;
     for (const el of document.querySelectorAll('.nav-item[data-view]')) { const active = el.dataset.view === ({ start: 'projects', detail: 'projects', compare: 'reports', guide: 'overview' }[view] || view); el.classList.toggle('active', active); if (active) el.setAttribute('aria-current', 'page'); else el.removeAttribute('aria-current'); }
     $('view-label').textContent = ({ overview: t('Przegląd', 'Overview'), start: t('Nowe sprawdzenie', 'New review'), reports: t('Moje raporty', 'My reports'), guide: t('Jak to działa', 'How it works'), agents: t('Ustawienia agenta', 'Agent settings') })[view];
-    if (view === 'overview') $('view-label').textContent = t('Start', 'Home');
+    if (view === 'overview') $('view-label').textContent = t('Aktywność', 'Activity');
     if (view === 'projects') {
       $('view-label').textContent = t('Projekty', 'Projects');
       renderProjects();
@@ -727,7 +728,7 @@
     showView('start');
   } else {
     selectWorkflow('demo');
-    showView(location.hash.slice(1) || 'overview');
+    showView(location.hash.slice(1) || 'projects');
   }
   async function restoreWorkspace() {
     await loadStatus();

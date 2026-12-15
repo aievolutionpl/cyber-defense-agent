@@ -1,4 +1,6 @@
+import { menu, navigationLabels } from "./navigation.js";
 import { icon, miniature, svg } from "./center-icons.js";
+import { mountConnections } from "./setup.js";
 import { mountAgents } from "./agent-review.js";
 import { mountPlan } from "./repair-plan.js";
 import { localizeFinding } from "./report-copy.js";
@@ -9,17 +11,14 @@ const lang = document.documentElement.lang, pl = lang === "pl";
 const t = (a,b) => pl ? a : b, $ = id => document.getElementById(id);
 const labels = {
   search:t("Szukaj","Search"), quickTitle:t("Szybkie wyszukiwanie","Quick search"),
-  plan:t("Plan napraw","Repair plan"), queue:t("Kolejka zadań","Task queue"), copyPlan:t("Kopiuj listę bez nazw","Copy anonymous list"),
+  queue:t("Kolejka zadań","Task queue"), copyPlan:t("Kopiuj listę bez nazw","Copy anonymous list"),
   planNote:t("Etapy zapisują się lokalnie. Zadanie oznaczone „Do retestu” nadal wymaga weryfikacji.","Stages are saved locally. A task marked “Ready for retest” still needs verification."),
-  timeline:t("Historia audytów","Audit history"), historyTitle:t("Ustalenia w czasie","Findings over time"),
+  historyTitle:t("Ustalenia w czasie","Findings over time"),
   chosenReport:t("Wybrany raport","Selected report"), details:t("Szczegóły","Details"),
   compareTitle:t("Porównaj audyty kodu","Compare code reviews"), compare:t("Porównaj","Compare"),
   compareNote:t("Wybierz dwa lokalne audyty tego samego projektu z wybranego okresu. Brak wcześniejszego ustalenia w nowym raporcie wymaga weryfikacji.","Select two local reviews of the same project in this period. A finding missing from a later report still needs verification."),
   before:t("Wcześniejszy raport","Earlier report"), after:t("Późniejszy raport","Later report"),
-  skip:t("Przejdź do treści","Skip to content"), monitoring:t("Centrum","Workspace"), tools:t("Narzędzia","Tools"),
-  overview:t("Przegląd","Overview"), assets:t("Raporty","Reports"), radar:"Threat Radar", patches:t("Aktualizacje","Updates"),
-  agents:t("Agenci AI","AI agents"), projects:t("Projekty","Projects"), findings:t("Ustalenia","Findings"),
-  setup:t("Konfiguracja AI","AI setup"), demo:t("Otwórz demo","Open demo"), local:t("Tryb lokalny","Local mode"),
+  ...navigationLabels,
   newAudit:t("Nowy audyt","New audit"), loading:t("Wczytuję raporty…","Loading reports…"), demoLabel:t("Pokaż demo","Include demo"),
   globeTitle:t("Obszary audytu","Audit areas"), project:t("Projekt i kod","Project & code"), pc:t("Komputer","Computer"), web:t("Strona WWW","Website"),
   mapCaption:t("Przeciągnij, aby obrócić","Drag to rotate"), allAgents:t("Wszystkie integracje","All integrations"),
@@ -60,7 +59,6 @@ const when = time => time ? new Date(time).toLocaleString(pl?"pl-PL":"en-GB", {d
 for (const node of document.querySelectorAll("[data-label]")) node.textContent = labels[node.dataset.label];
 for (const node of document.querySelectorAll("[data-icon]")) node.prepend(icon(node.dataset.icon));
 describe($("refresh"), t("Odśwież raporty","Refresh reports"));
-describe($("menu"), t("Menu nawigacji","Navigation menu"));
 describe($("agentSetup"), labels.setup);
 describe($("reset"), t("Przywróć widok","Reset view"));
 describe($("world"), t("Globus poglądowy. Obracaj strzałkami. Home przywraca widok. Łuki są ilustracją.","Illustrative globe. Rotate with arrow keys. Home resets the view. Arcs are decorative."));
@@ -86,7 +84,20 @@ async function request(action, payload) {
 }
 
 let latest = null;
-const agents = mountAgents({ $, el, t, lang, request, select, empty, when });
+const connections = mountConnections({ $, el, t, lang, token, select,
+  onSaved(config) {
+    agents.use(config.provider);
+    if (latest) {
+      latest.provider = config.provider;
+      agents.render(latest);
+    }
+  },
+  onStatus: states => agents.updateStates(states),
+  useAgent: id => agents.use(id),
+});
+const agents = mountAgents({ $, el, t, lang, request, select, empty, when, configure: connections.configure });
+$("advanced").textContent = t("Zaawansowane narzędzia i eksport ustaleń →","Advanced tools and finding export →");
+$("showFindings").onclick = () => showAssets("findings");
 let timeline, plan;
 let handoff;
 try {
@@ -95,18 +106,13 @@ try {
 } catch { /* The source picker also works without browser storage. */ }
 if (handoff && /^(?:demo(?:-|$)|run-demo-)/.test(handoff)) $("includeDemo").checked = true;
 
-function menu(open) {
-  $("menu").setAttribute("aria-expanded", String(open));
-  $("navigation").classList.toggle("expanded",open);
-}
-$("menu").onclick = () => menu($("menu").getAttribute("aria-expanded") !== "true");
-document.addEventListener("keydown", event => {
-  if (event.key === "Escape" && $("navigation").classList.contains("expanded")) { menu(false); $("menu").focus(); }
-});
 function select(view, focus = true) {
   if (!$(view)?.classList.contains("view")) view = "overview";
   if (view !== "timeline") timeline?.stop();
   if (view === "plan") plan?.open();
+  document.querySelector(".statusbar").hidden = $("refresh").hidden = view === "setup";
+  if (view === "setup") connections.open();
+  else connections.leave();
   for (const section of document.querySelectorAll(".view")) section.hidden = section.id !== view;
   for (const button of document.querySelectorAll("nav [data-view]")) {
     if (button.dataset.view === view) button.setAttribute("aria-current","page");
@@ -123,6 +129,15 @@ function select(view, focus = true) {
 }
 for (const button of document.querySelectorAll("[data-view]")) button.onclick = () => select(button.dataset.view);
 addEventListener("popstate", () => select(location.hash.slice(1), false));
+const initial = location.hash.slice(1);
+if (location.pathname === "/setup" || initial === "ai") {
+  history.replaceState(null, "", "/command-center"+location.search+"#setup");
+}
+if (initial === "findings") {
+  history.replaceState(null, "", "#assets");
+} else if (["system", "audit", "expert"].includes(initial)) {
+  location.replace("/tools?lang="+lang+"#"+initial);
+} else if (initial === "reports") history.replaceState(null, "", "#assets");
 select(location.hash.slice(1), false);
 
 const missions = [
@@ -228,6 +243,7 @@ const search = mountSearch({ ...shared, select, showAssets, menu, stop:timeline.
 }});
 const filters = {all:t("Wszystkie","All"), findings:t("Z ustaleniami P0–P3","With P0–P3 findings"),stale:t("Stare lub bez daty","Stale or undated"),incomplete:t("Niepełne","Incomplete")};
 for (const id of [...Object.keys(filters), ...pri, ...Object.keys(kinds)]) $("assetFilter").add(new Option(filters[id] || kinds[id] || id, id));
+if (initial === "findings") $("assetFilter").value = "findings";
 function reportRow(s) {
   const row = el("div", undefined, "report-row");
   row.append(icon(({code:"code",host:"pc",website:"globe",retest:"refresh",advisory:"radar",expert:"bot"})[s.kind] || "files"));

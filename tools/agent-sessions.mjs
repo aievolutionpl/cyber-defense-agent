@@ -588,6 +588,10 @@ export async function checkCodexConnection(agent, { consent, run = execFile } = 
   const invocation = agent.commandPath ? { command: agent.commandPath, args: agent.commandArgs || [] } : agentInvocation(agent.executablePath);
   return new Promise(resolve => run(invocation.command, [...invocation.args, 'login', 'status'], { timeout: 10000, windowsHide: true, encoding: 'utf8', maxBuffer: 32000 }, (error, stdout, stderr) => {
     const output = String(stdout || '') + String(stderr || '');
-    resolve({ installed: true, version: agent.version, authenticated: !error && /logged in|authenticated/i.test(output), status: error?.killed ? 'timeout' : error ? 'needs_login' : /logged in|authenticated/i.test(output) ? 'ready' : 'unknown', checkedAt: new Date().toISOString() });
+    const authenticated = !error && /^\s*(?:logged in|authenticated)\b/im.test(output)
+      && !/\b(?:not (?:logged in|authenticated)|unauthenticated)\b/i.test(output);
+    resolve({ installed: true, version: agent.version, authenticated,
+      status: error?.killed ? 'timeout' : error ? 'needs_login' : authenticated ? 'ready' : 'unknown',
+      checkedAt: new Date().toISOString() });
   }));
 }

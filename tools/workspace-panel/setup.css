@@ -1,16 +1,81 @@
-:root{color-scheme:dark;--bg:#0b1117;--surface:#13212a;--border:#36505a;--accent:#84cccf;--text:#edf6f7;--muted:#a7bac2;font:16px/1.55 system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0%,#20343e,var(--bg) 48%);color:var(--text)}main{max-width:900px;margin:auto;padding:clamp(18px,5vw,50px)}header,nav,.actions{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}header{margin-bottom:40px}.brand{color:var(--accent);font-weight:750;letter-spacing:.06em}.brand small{display:block;color:var(--muted);font-size:10px}.eyebrow{color:var(--accent);letter-spacing:.14em;font-size:12px}h1{font-size:clamp(30px,5vw,52px);line-height:1.1;letter-spacing:-.04em;margin:8px 0}h2{font-size:21px;margin:0 0 12px}.muted,footer{color:var(--muted)}.card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:clamp(16px,4vw,28px);margin:22px 0}.providers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}button,a.primary,.actions a{font:inherit;border:1px solid var(--border);border-radius:10px;padding:12px 16px;background:#1b3039;color:var(--text);cursor:pointer;text-decoration:none;min-height:44px}button[aria-pressed=true],a.primary,#save{background:var(--accent);color:#0b2024;font-weight:700}button:disabled{opacity:.45;cursor:not-allowed}a{color:var(--accent)}label:not(.check){display:block;margin:16px 0 6px}input:not([type=checkbox]){width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:12px;font:inherit}.check{display:flex;align-items:start;gap:10px;margin:16px 0;font-size:14px}.check input{width:18px;height:18px;accent-color:var(--accent);flex:none}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);padding:14px;border-radius:8px}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:3px}[hidden]{display:none!important}.actions{justify-content:flex-start}@media(max-width:480px){.providers{grid-template-columns:1fr}}
-#modelList{width:100%;padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font:inherit}#localBox{padding:12px 0}#discoverStatus{font-size:14px;color:var(--muted)}
-
-main>section.card{background:linear-gradient(110deg,#153337,#112129);border-color:#456869}
-#ai summary{cursor:pointer;font-weight:650;color:var(--accent);padding:6px 0}
-#ai summary:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
-.actions a{display:inline-flex;align-items:center;min-height:46px}
-@media(max-width:480px){.actions a{width:100%;justify-content:center}header{margin-bottom:24px}.card{padding:18px}}
-
-/* Keep the model configuration step visually connected to Command Center. */
-:root { --bg:#060b14; --surface:#0e1828; --border:#263a51; --accent:#4de5f7; --text:#f1f6ff; --muted:#a5b6cc }
-body { background:radial-gradient(ellipse at 65% 0%,#122744,transparent 65%),var(--bg) }
-main>section.card { background:linear-gradient(115deg,#10263b,#0d1523); border-color:#214359 }
-#ai { scroll-margin:16px }
-button,.actions a { background:#132539 }
-.providers button { font-size:14px; text-align:left }
+/* Model connections share the Command Center navigation, type and color tokens. */
+#setup { max-width:1240px; margin-inline:auto }
+#setup :is(h2,h3,p,pre) { margin:0 }
+#setup p,#setup small { overflow-wrap:anywhere; line-height:1.55 }
+#setup .connect-toolbar,.connect-row,#connectHeader { display:flex; align-items:center; flex-wrap:wrap; gap:12px }
+#setup .connect-toolbar,.connect-row { justify-content:space-between }
+#setup #connectTitle { font-size:clamp(20px,2vw,26px) }
+#setup #connectHint { margin-top:5px }
+#setup #connectStatus { font-size:13px; color:var(--quiet); margin:10px 0 20px }
+.connect-layout { display:grid; grid-template-columns:minmax(268px, .8fr) minmax(0,1.65fr); gap:var(--gap); align-items:start }
+#setup #providers { padding:10px }
+#setup #providers h3 { font-size:11px; letter-spacing:.11em; text-transform:uppercase; color:var(--quiet); padding:13px 12px 7px }
+#providers button { display:flex; width:100%; text-align:left; gap:11px; padding:9px 10px; margin:1px 0; justify-content:start; background:transparent; border-color:transparent }
+#providers button[aria-pressed=true] { background:linear-gradient(105deg,#12334a,#0c2034); border-color:#2b9db2 }
+#providers button:hover:enabled { background-color:#13283f }
+#providers button:disabled { opacity:.84 }
+#providers .logo { width:38px; height:38px }
+#providers small { display:block; font-size:12px; font-weight:550 }
+#providers strong { font-size:14px; font-weight:720; overflow-wrap:anywhere }
+.default-mark { margin-left:auto; color:var(--cyan); font-size:11px }
+:is(#providers,#setup,.agent) [data-tone=ok] { color:var(--mint) }
+:is(#providers,#setup,.agent) [data-tone=warn] { color:#ffc38e }
+:is(#providers,#setup,.agent) [data-tone=info] { color:#8bc7ff }
+.connection-state:empty { display:none }
+.connection-state:not(:empty)::before,#providers button small::before {
+  content:""; display:inline-block; width:6px; height:6px; border-radius:50%; background:currentColor; margin-right:6px; vertical-align:middle }
+#setup #config { min-width:0; padding:clamp(16px,2.2vw,32px); background:radial-gradient(ellipse at 90% -10%,#123152,transparent 54%),var(--surface) }
+#connectHeader h2 { font-size:21px }
+#connectHeader small { margin-left:auto; color:var(--cyan) }
+#setup #instructions { margin:16px 0; color:#c2cfe0 }
+#setup #modelHint,#setup #keySource,#setup .check { display:flex; margin:7px 0; color:var(--quiet); font-size:13px; font-weight:550; line-height:1.55 }
+#setup input:not([type=checkbox]),#setup select,#setup pre {
+  background:#070f1c; color:var(--text); padding:12px 14px; border:1px solid var(--line); border-radius:10px; font:14px/1.4 ui-monospace,monospace; width:100%; min-width:0 }
+#setup pre { color:var(--mint); white-space:pre-wrap; overflow-wrap:anywhere }
+#setup :is(label:not(.check)) { display:block; font-weight:680; margin:18px 0 7px }
+.model-row,#cliBox { display:flex; align-items:center; gap:10px }
+.model-row button,#cliBox button { flex:none }
+#setup .probe { padding:16px 18px; border:1px solid #224058; background:#0b1b2c; border-radius:14px; margin:20px 0 }
+#setup .probe h3 { font-size:16px }
+#setup .probe .check { color:#b9cee4; margin:12px 0; overflow-wrap:anywhere }
+#setup #test { color:var(--cyan); background:#103045; border-color:#276078 }
+#setup [role=status]:not(:empty) { margin-top:12px; font-size:13px }
+#setup [data-tone=pending] { color:var(--cyan) }
+#setup .connect-row { gap:8px }
+#setup #dashboard { background:transparent; border:none; padding:0 }
+@media (prefers-reduced-motion:no-preference) {
+  #setup:not([hidden]) .connect-layout { animation:connect-in .25s ease-out }
+  #setup #result[data-tone=pending] { animation:connect-pulse 1.25s ease-in-out infinite alternate }
+  @keyframes connect-in { from { opacity:0; transform:translateY(6px) } }
+  @keyframes connect-pulse { to { opacity:.5 } }
+}
+@media(max-width:1120px) {
+  .model-row,#cliBox { flex-wrap:wrap }
+  #setup #providers button { flex-wrap:wrap; gap:6px }
+}
+@media(max-width:870px) {
+  .connect-layout { display:flex; flex-direction:column; gap:0 }
+  #setup .card { width:100% }
+  #providers { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:6px }
+  #providers h3 { grid-column:1/-1 }
+  #providers .logo { width:26px; height:26px; border-radius:7px }
+  #providers .logo svg { width:17px }
+  #providers button { padding:6px }
+  #setup .connect-row button { flex:1 1 185px }
+}
+@media(max-width:510px) {
+  #providers .logo { display:none }
+  #providers small { font-size:11px }
+  #providers button { display:block }
+  #setup #providers button { padding:6px }
+  #providers strong { font-size:13px }
+  #setup .probe { padding:13px }
+  #connectHeader small { margin-left:0 }
+  #setup .model-row button,#copyLogin { width:100% }
+}
+#setup:not([hidden]) { padding-top:24px }
+#setup #loginCheck { margin-top:10px }
+#agentSetup { width:auto; padding:6px 10px; font-size:12px; color:var(--cyan) }
+@media (max-width:1200px) and (min-width:981px), (max-width:380px) {
+  #agentSetup span { display:none }
+}

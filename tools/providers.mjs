@@ -162,9 +162,17 @@ export function loadModelConfig(rootDir = ROOT) {
     const provider = Object.hasOwn(PROVIDERS, raw?.provider) ? raw.provider : null;
     let model = null;
     try { model = validateModelName(raw?.model); } catch { model = null; }
+    // Migrate the original single-provider configuration on the next save.
+    const models = {};
+    for (const id of Object.keys(PROVIDERS)) {
+      try {
+        const value = localModelName(id, id === provider ? model : raw.models?.[id]);
+        if (value) models[id] = value;
+      } catch { /* Ignore a malformed entry without losing other profiles. */ }
+    }
     const localPorts={};
     for(const id of ["ollama","local-openai"]) { try { const p=validateLocalPort(raw?.localPorts?.[id]); if(p!==null)localPorts[id]=p; } catch { /* invalid stored port: use default */ } }
-    return { provider, model, lang: raw?.lang === "en" ? "en" : "pl", ...(Object.keys(localPorts).length?{localPorts}:{}) };
+    return { provider, model: models[provider] ?? null, models, lang: raw?.lang === "en" ? "en" : "pl", ...(Object.keys(localPorts).length?{localPorts}:{}) };
   } catch {
     return { provider: null, model: null, lang: "pl" };
   }
@@ -172,9 +180,14 @@ export function loadModelConfig(rootDir = ROOT) {
 
 export function saveModelConfig({ provider, model = null, lang, port } = {}, rootDir = ROOT) {
   validateProvider(provider);
-  const localPorts={...loadModelConfig(rootDir).localPorts};
+  const previous = loadModelConfig(rootDir);
+  const localPorts = { ...previous.localPorts };
+  const models = { ...previous.models };
+  const name = localModelName(provider, model);
+  if (name) models[provider] = name;
+  else delete models[provider];
   if(port!==undefined){if(!PROVIDERS[provider].local)fail("NOT_LOCAL_PROVIDER");localPorts[provider]=validateLocalPort(port)??PROVIDERS[provider].defaultPort;}
-  const clean = { provider, model: PROVIDERS[provider].local?localModelName(provider,model):validateModelName(model), lang: lang === "en" ? "en" : "pl", updatedAt: new Date().toISOString(), ...(Object.keys(localPorts).length?{localPorts}:{}) };
+  const clean = { provider, model: name, models, lang: lang === "en" ? "en" : "pl", updatedAt: new Date().toISOString(), ...(Object.keys(localPorts).length?{localPorts}:{}) };
   // Link-safe and atomic, like StateStore: a symlinked .cda or config.json is refused.
   writeStateFile(rootDir, configFile(rootDir), `${JSON.stringify(clean, null, 2)}\n`);
   return clean;
@@ -197,12 +210,17 @@ function readStoredKeys(env = process.env) {
   }
 }
 
+function checkedKey(key) {
+  const clean = typeof key === "string" ? key.trim() : "";
+  if (clean.length < 16 || clean.length > 400 || /\s/.test(clean)) fail("INVALID_API_KEY_FORMAT");
+  return clean;
+}
+
 export function storeApiKey(provider, key, env = process.env) {
   validateProvider(provider);
   const spec = PROVIDERS[provider];
   if (spec.kind !== "http" || !spec.env) fail("PROVIDER_HAS_NO_KEY");
-  const clean = String(key || "").trim();
-  if (clean.length < 16 || clean.length > 400 || /\s/.test(clean)) fail("INVALID_API_KEY_FORMAT");
+  const clean = checkedKey(key);
   const file = credentialsFile(env);
   const base = path.dirname(path.dirname(file));
   fs.mkdirSync(base, { recursive: true, mode: 0o700 });
@@ -228,7 +246,7 @@ export function forgetApiKey(provider, env = process.env) {
 function apiKeyFor(provider, env = process.env) {
   const spec = PROVIDERS[provider];
   if (!spec.env) return { key: null, source: null };
-  if (env[spec.env]) return { key: String(env[spec.env]).trim(), source: "env" };
+  if (env[spec.env]?.trim()) return { key: env[spec.env].trim(), source: "env" };
   const stored = readStoredKeys(env)[spec.env];
   return stored ? { key: String(stored).trim(), source: "file" } : { key: null, source: null };
 }
@@ -363,7 +381,7 @@ export function briefPrompt(brief, lang = "pl", question = "") {
 
 /* ------------------------------- transports -------------------------------- */
 
-async function readBounded(response) {
+async function readBounded(response, limit = MAX_RESPONSE_BYTES) {
   const reader = response.body?.getReader?.();
   if (!reader) return response.text();
   const chunks = [];
@@ -372,7 +390,7 @@ async function readBounded(response) {
     const { done, value } = await reader.read();
     if (done) break;
     size += value.byteLength;
-    if (size > MAX_RESPONSE_BYTES) {
+    if (size > limit) {
       try { await reader.cancel(); } catch { /* ignore */ }
       fail("RESPONSE_TOO_LARGE");
     }
@@ -431,25 +449,31 @@ function directLocalFetch(value,options){
     req.on("error",reject);req.end(options.body);
   });
 }
-async function callHttp(provider, model, system, messages, { env, fetchImpl, timeoutMs, rootDir, expectedPort }) {
+async function callHttp(provider, model, system, messages, { env, fetchImpl, timeoutMs, rootDir, expectedPort, testPort, probe }) {
   const spec = PROVIDERS[provider];
-  const port = spec.local ? localPort(provider, rootDir) : undefined;
+  const port = spec.local ? (testPort ?? localPort(provider, rootDir)) : undefined;
   if (expectedPort !== undefined && port !== expectedPort) fail("DESTINATION_CHANGED");
   const url = spec.local ? localUrl(provider, port) : spec.url;
   if (!spec.local&&!ALLOWED_URLS.has(url)) fail("HOST_NOT_ALLOWED");
   const { key } = apiKeyFor(provider, env);
   if (spec.env && !key) fail("API_KEY_MISSING", spec.env);
   const req = httpRequest(provider, model, system, messages, key);
+  if (probe) {
+    if (provider === "openai") req.body.max_completion_tokens = 512;
+    else if (provider === "ollama") req.body.options = { num_predict: 512 };
+    else req.body.max_tokens = 512;
+  }
   let response;
   try {
     response = await (spec.local&&fetchImpl===globalThis.fetch?directLocalFetch:fetchImpl)(url, { method: "POST", headers: req.headers, body: JSON.stringify(req.body), redirect: "error", signal: AbortSignal.timeout(timeoutMs) });
   } catch (error) {
     if (error instanceof ProviderError) throw error;
+    if (error?.name === "TimeoutError") fail("PROVIDER_TIMEOUT");
     fail(spec.local ? "LOCAL_MODEL_UNREACHABLE" : "PROVIDER_UNREACHABLE", error?.name === "TimeoutError" ? "timeout" : "");
   }
   const raw = await readBounded(response);
   if (!response.ok) {
-    const code = response.status === 401 || response.status === 403 ? "PROVIDER_AUTH_FAILED" : response.status === 429 ? "PROVIDER_RATE_LIMITED" : response.status === 404 ? "MODEL_NOT_FOUND" : "PROVIDER_HTTP_ERROR";
+    const code = responseError(response.status);
     let message = "";
     try { message = JSON.parse(raw)?.error?.message ?? ""; } catch { /* not JSON */ }
     fail(code, `${response.status} ${redact(message).slice(0, 200)}`);
@@ -568,6 +592,7 @@ export async function callModel({
   execImpl = execFileSync,
   rootDir = ROOT,
   expectedPort,
+  testPort, probe = false,
   timeoutMs = 180000,
 }) {
   if (consent !== true) fail("CONSENT_REQUIRED");
@@ -582,7 +607,8 @@ export async function callModel({
   const started = Date.now();
   const result = spec.kind === "cli"
     ? await callCli(provider, chosen, system, clean, { spawnImpl, execImpl, timeoutMs })
-    : await callHttp(provider, chosen, system, clean, { env, fetchImpl, timeoutMs, rootDir, expectedPort });
+    : await callHttp(provider, chosen, system, clean, { env, fetchImpl, timeoutMs, rootDir, expectedPort, testPort: probe ? validateLocalPort(testPort) : undefined, probe });
+  if (probe && typeof result.text !== "string") fail("INVALID_PROVIDER_RESPONSE");
   const text = String(result.text || "").trim();
   if (!text) fail("EMPTY_MODEL_RESPONSE");
   return {
@@ -613,4 +639,77 @@ export function sanitizeModelMarkdown(text) {
     // Redact the whole response at once so multi-line secrets (PEM blocks) still match; newlines survive.
     .replace(/^[\s\S]*$/, (all) => redact(all, MAX_OUTPUT_CHARS * 2))
     .slice(0, MAX_OUTPUT_CHARS);
+}
+
+// Model metadata is retrieved only on request, using the same provider and key as chat.
+const catalogs = Object.freeze({
+  openai: "https://api.openai.com/v1/models",
+  anthropic: "https://api.anthropic.com/v1/models",
+  gemini: "https://generativelanguage.googleapis.com/v1beta/openai/models",
+  openrouter: "https://openrouter.ai/api/v1/models",
+});
+
+function responseError(status) {
+  if (status === 401 || status === 403) return "PROVIDER_AUTH_FAILED";
+  if (status === 429) return "PROVIDER_RATE_LIMITED";
+  if (status === 404) return "MODEL_NOT_FOUND";
+  return "PROVIDER_HTTP_ERROR";
+}
+
+function testEnvironment(provider, key, env) {
+  if (key === undefined || key === "") return env;
+  const variable = PROVIDERS[provider].env;
+  if (!variable) fail("PROVIDER_HAS_NO_KEY");
+  return { [variable]: checkedKey(key) };
+}
+
+export async function listApiModels({ provider, key, listConsent }, { env = process.env, fetchImpl = globalThis.fetch } = {}) {
+  if (listConsent !== true) fail("CONSENT_REQUIRED");
+  validateProvider(provider);
+  if (!Object.hasOwn(catalogs, provider)) fail("UNKNOWN_PROVIDER");
+  const auth = apiKeyFor(provider, testEnvironment(provider, key, env));
+  if (!auth.key) fail("API_KEY_MISSING");
+  const headers = provider === "anthropic"
+    ? { "x-api-key": auth.key, "anthropic-version": "2023-06-01" }
+    : { authorization: "Bearer " + auth.key };
+  let response;
+  try {
+    response = await fetchImpl(catalogs[provider], {
+      method: "GET", headers, redirect: "error", signal: AbortSignal.timeout(12000),
+    });
+  } catch (error) {
+    fail(error?.name === "TimeoutError" ? "PROVIDER_TIMEOUT" : "PROVIDER_UNREACHABLE");
+  }
+  if (!response.ok) {
+    await response.body?.cancel().catch(() => {});
+    fail(responseError(response.status));
+  }
+  const raw = await readBounded(response, 4 * 1024 * 1024);
+  let catalog;
+  try { catalog = JSON.parse(raw); } catch { fail("INVALID_PROVIDER_RESPONSE"); }
+  if (!Array.isArray(catalog?.data)) fail("INVALID_PROVIDER_RESPONSE");
+  const models = new Set();
+  for (const row of catalog.data.slice(0, 1000)) {
+    try {
+      const id = validateModelName(row?.id);
+      if (id && !id.includes(auth.key)) models.add(id);
+    } catch { /* Unsupported IDs cannot be used in this client. */ }
+  }
+  return { provider, models: [...models].sort(), truncated: catalog.data.length > 1000 || catalog.has_more === true };
+}
+
+// Fixed message only. No report, prompt, user key or provider text is returned.
+export async function testConnection({ provider, model, key, port, testConsent }, { rootDir = ROOT, env = process.env, call = callModel } = {}) {
+  if (testConsent !== true) fail("CONSENT_REQUIRED");
+  const spec = PROVIDERS[validateProvider(provider)];
+  const chosen = localModelName(provider, model) || spec.defaultModel;
+  if (spec.local && !chosen) fail("LOCAL_MODEL_REQUIRED");
+  if (!spec.local && port !== undefined) fail("NOT_LOCAL_PROVIDER");
+  const testPort = spec.local ? validateLocalPort(port) ?? spec.defaultPort : undefined;
+  const result = await call({
+    provider, model: chosen, rootDir, env: testEnvironment(provider, key, env),
+    consent: true, timeoutMs: 45000, testPort, probe: true,
+    system: "Reply only with OK.", messages: [{ role: "user", content: "Connection test." }],
+  });
+  return { ok: true, provider, model: chosen, port: testPort, ms: result.ms };
 }

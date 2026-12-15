@@ -1,6 +1,9 @@
 import {
   detectProviders,
   discoverLocalModels,
+  listApiModels,
+  testConnection,
+  ProviderError,
   saveModelConfig,
   loadModelConfig,
   callModel,
@@ -30,6 +33,7 @@ export { resolveContainedPath };
 
 import { StateStore, scopeDigest } from "./scope.mjs";
 import { renderPanel } from "./panel.mjs";
+
 import { repairPlan } from "./repair-plan.mjs";
 import { commandCenterData, compareHistory, snapshotDetail } from "./command-center.mjs";
 import { agentPreview, requestAgentReview } from "./agent-review.mjs";
@@ -38,6 +42,10 @@ import { listModules } from "./module-runner.mjs";
 import { projectFindings, projectLocalHistory } from "./finding-v2.mjs";
 import { createPdf, isPdf } from "./pdf.mjs";
 import { reportCatalog, reportBrief, reportSources, reportActions, createComparison, renameConversation } from "./workbench.mjs";
+
+function navigation() {
+  return fs.readFileSync(resolveContainedPath(ROOT, "tools", "workspace-panel", "navigation.html"), "utf8");
+}
 
 /**
  * Verify that an HTTP request originates from localhost (127.0.0.1 / localhost)
@@ -223,7 +231,7 @@ export async function exportReportPdf(params, { rootDir = ROOT, pdfCreator = cre
 }
 
 const PANEL_ASSETS = new Set([
-  "setup.css", "setup.js", "command-center.css", "command-center.js", "center-icons.js", "agent-review.js",
+  "navigation.css", "navigation.js", "setup.css", "setup.js", "command-center.css", "command-center.js", "center-icons.js", "agent-review.js",
   "history.js", "history.css", "quick-search.js", "repair-plan.js", "repair-plan.css", "report-copy.js",
   "fleet.js", "fleet-score.js", "fleet-demo.js", "fleet.css",
   "glass.css", "panel.css", "panel.js", "projects.js", "globe.js", "land.js",
@@ -237,7 +245,7 @@ export async function explainReportsWithModel(payload = {}, { rootDir = ROOT, ca
   const config = loadModelConfig(rootDir);
   const provider = validateProvider(payload.provider || config.provider || "");
   // A string (even empty) is the operator's explicit choice; only an omitted field falls back to the saved model.
-  const model = typeof payload.model === "string" ? payload.model.trim() || null : config.provider === provider ? config.model : null;
+  const model = typeof payload.model === "string" ? payload.model.trim() || null : config.models?.[provider] ?? null;
   const requested = Array.isArray(payload.reports) ? payload.reports.filter((n) => typeof n === "string" && /^[a-zA-Z0-9_-]{1,64}$/.test(n)) : [];
   // Reads go through StateStore (no symlinked or hard-linked state). Without an explicit selection,
   // explain the 20 most recently written reports and say how many were left out.
@@ -304,25 +312,18 @@ export async function startMiniUi({ port = 3109, lang = "pl", openBrowser = true
         res.end(fs.readFileSync(file));
         return;
       }
-      if (req.method === "GET" && url.pathname === "/setup") {
-        const language = (url.searchParams.get("lang") ?? lang) === "en" ? "en" : "pl";
-        const file = resolveContainedPath(ROOT, "tools", "workspace-panel", "setup.html");
-        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", ...secure });
-        res.end(fs.readFileSync(file, "utf8").replaceAll("__CDA_LANG__", language).replace("__CDA_TOKEN__", token));
-        return;
-      }
       if (req.method === "GET" && url.pathname === "/api/setup/providers") {
         verifyLocalRequest(req, actualPort, { token, requireToken: true });
         const status = detectProviders({ rootDir });
         res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", ...secure });
-        res.end(JSON.stringify({ config: status.config, providers: status.providers.map(({id,kind,label,labelPl,defaultModel,installed,ready,local,login,install,keyUrl,variable,port}) => ({id,kind,label,labelPl,defaultModel,installed,ready,local,login,install,keyUrl,variable,port})) }));
+        res.end(JSON.stringify({ config: status.config, providers: status.providers.map(({id,kind,label,labelPl,defaultModel,installed,ready,keySource,local,login,install,keyUrl,variable,port}) => ({id,kind,label,labelPl,defaultModel,installed,ready,keySource,local,login,install,keyUrl,variable,port})) }));
         return;
       }
-      if (req.method === "GET" && url.pathname === "/command-center") {
+      if (req.method === "GET" && ["/", "/command-center", "/setup"].includes(url.pathname)) {
         const language = (url.searchParams.get("lang") ?? lang) === "en" ? "en" : "pl";
         const file = resolveContainedPath(ROOT, "tools", "workspace-panel", "command-center.html");
         res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", ...secure });
-        res.end(fs.readFileSync(file, "utf8").replaceAll("__CDA_LANG__", language).replace("__CDA_TOKEN__", token));
+        res.end(fs.readFileSync(file, "utf8").replace("__CDA_NAV__", navigation()).replaceAll("__CDA_LANG__", language).replace("__CDA_TOKEN__", token));
         return;
       }
       if (req.method === "GET" && url.pathname === "/api/findings/history") {
@@ -352,7 +353,7 @@ export async function startMiniUi({ port = 3109, lang = "pl", openBrowser = true
       }
       if (req.method === "GET" && url.pathname === "/workspace") {
         res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
-        res.end(renderPanel(token, url.searchParams.get("lang") === "en" ? "en" : url.searchParams.get("lang") === "pl" ? "pl" : lang));
+        res.end(renderPanel(token, url.searchParams.get("lang") === "en" ? "en" : url.searchParams.get("lang") === "pl" ? "pl" : lang, navigation()));
         return;
       }
       if (req.method === "GET" && url.pathname === "/api/project-history") {
@@ -376,7 +377,7 @@ export async function startMiniUi({ port = 3109, lang = "pl", openBrowser = true
         res.end(JSON.stringify({ run }));
         return;
       }
-      if (req.method === "GET" && url.pathname === "/") {
+      if (req.method === "GET" && url.pathname === "/tools") {
         res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", ...secure });
         res.end(renderMiniUiHtml(token, url.searchParams.get("lang") ?? lang));
         return;
@@ -449,8 +450,10 @@ export async function startMiniUi({ port = 3109, lang = "pl", openBrowser = true
         return;
       }
       if (req.method === "GET" && url.pathname === "/api/providers") {
-        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
-        res.end(JSON.stringify(detectProviders({ rootDir })));
+        verifyLocalRequest(req, actualPort, { token, requireToken: true });
+        const { config, providers } = detectProviders({ rootDir });
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", ...secure });
+        res.end(JSON.stringify({ config, providers: providers.map(({ keyHint, executablePath, ...info }) => info) }));
         return;
       }
       if (req.method === "GET" && url.pathname === "/api/workflows") {
@@ -628,6 +631,20 @@ export async function startMiniUi({ port = 3109, lang = "pl", openBrowser = true
           res.end(JSON.stringify({ ok: true, run }));
           return;
         }
+        if (url.pathname === "/api/setup/test" || url.pathname === "/api/setup/models") {
+          // Keep external messages, endpoint errors and credential details out of responses.
+          try {
+            const result = url.pathname.endsWith("/test")
+              ? await testConnection(payload, { rootDir }) : await listApiModels(payload);
+            res.writeHead(200, { "Content-Type": "application/json", ...secure });
+            res.end(JSON.stringify(result));
+          } catch (error) {
+            const code = error instanceof ProviderError ? error.code : "PROVIDER_UNREACHABLE";
+            res.writeHead(code === "CONSENT_REQUIRED" ? 403 : 400, { "Content-Type": "application/json", ...secure });
+            res.end(JSON.stringify({ ok: false, error: code }));
+          }
+          return;
+        }
         if (url.pathname === "/api/setup/local-models") {
           const models = await discoverLocalModels({ provider: payload.provider, port: payload.port, consent: payload.consent, rootDir });
           res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", ...secure });
@@ -639,6 +656,8 @@ export async function startMiniUi({ port = 3109, lang = "pl", openBrowser = true
           const model = validateModelName(payload.model);
           if (payload.key !== undefined && payload.key !== "") {
             if (payload.storeKey !== true || typeof payload.key !== "string" || !PROVIDERS[provider].env) throw new Error("CONSENT_REQUIRED");
+            if (process.env[PROVIDERS[provider].env]?.trim()) throw new Error("ENV_KEY_ACTIVE");
+            if (payload.port !== undefined) throw new Error("NOT_LOCAL_PROVIDER");
             storeApiKey(provider, payload.key);
           }
           const config = saveModelConfig({ provider, model, lang: payload.lang, port: payload.port }, rootDir);

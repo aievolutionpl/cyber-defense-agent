@@ -105,7 +105,7 @@ export async function chatWithModel(payload = {}, { rootDir, call = callModel } 
   const config = loadModelConfig(rootDir);
   const provider = validateProvider(payload.provider || config.provider || "");
   // A string (even empty) is the operator's explicit choice; only an omitted field falls back to the saved model.
-  const model = typeof payload.model === "string" ? payload.model.trim() || null : config.provider === provider ? config.model : null;
+  const model = typeof payload.model === "string" ? payload.model.trim() || null : config.models?.[provider] ?? null;
   const raw = Array.isArray(payload.messages) ? payload.messages.slice(-30) : [];
   const messages = raw
     .filter((m) => m && typeof m.content === "string" && m.content.trim())

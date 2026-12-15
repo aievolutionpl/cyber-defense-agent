@@ -23,7 +23,7 @@ export function agentPreview({ name, task, provider, lang }, rootDir) {
   if (typeof task !== "string" || !Object.hasOwn(tasks, task) || !["en", "pl"].includes(lang)) deny("INVALID_REVIEW");
   const spec = PROVIDERS[validateProvider(provider)];
   const config = loadModelConfig(rootDir);
-  const model = (config.provider === provider && config.model) || spec.defaultModel;
+  const model = config.models?.[provider] ?? spec.defaultModel;
   const port = spec.local ? config.localPorts?.[provider] ?? spec.defaultPort : undefined;
   const destination = spec.local ? "127.0.0.1:" + port : spec.bin ?? new URL(spec.url).hostname;
   const report = new StateStore(rootDir).read("reports", name);

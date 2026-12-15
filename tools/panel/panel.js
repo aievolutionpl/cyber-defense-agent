@@ -154,7 +154,7 @@ const t = (key, vars = {}) => (I18N[state.lang][key] ?? I18N.pl[key] ?? key).rep
 
 /* ---------- API ---------- */
 async function api(path, body) {
-  const init = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json", "x-cda-token": TOKEN }, body: JSON.stringify(body) };
+  const init = body === undefined ? { headers: { "x-cda-token": TOKEN } } : { method: "POST", headers: { "Content-Type": "application/json", "x-cda-token": TOKEN }, body: JSON.stringify(body) };
   let res;
   try {
     res = await fetch(path, init);
@@ -213,7 +213,7 @@ function md(text) {
 /* ---------- i18n ---------- */
 function applyLang() {
   document.documentElement.lang = state.lang;
-  document.getElementById('workspace-switch').href = '/workspace?lang=' + state.lang;
+  document.getElementById('workspace-switch').href = '/workspace?lang=' + state.lang + '#projects';
   document.querySelector('a[href^="/command-center?"]').href = '/command-center?lang=' + state.lang;
   $$("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
   $$("[data-i18n-ph]").forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
@@ -227,6 +227,7 @@ function applyLang() {
 
 /* ---------- navigation ---------- */
 function setView(view, focus = true) {
+  if (view === "overview") return location.assign("/command-center?lang=" + state.lang);
   if (!VIEWS.includes(view)) return;
   state.view = view;
   $$("[data-view]").forEach((s) => { s.hidden = s.dataset.view !== view; });
@@ -554,9 +555,9 @@ function renderExpert() {
     <button type="button" class="provider" role="radio" aria-checked="${p.id === state.provider}" data-provider="${esc(p.id)}">
       <span class="pi">${esc(ICON[p.id] ?? "•")}</span>
       <span><strong>${esc(p.id)}</strong><small>${esc(state.lang === "en" ? p.label : p.labelPl)}</small></span>
-      <span class="st ${p.ready ? "ready" : "setup"}" title="${esc(p.ready ? "" : p.setup)}">${p.ready ? "READY" : p.local ? "LOCAL" : "SETUP"}</span>
+      <span class="st ${p.ready ? "ready" : "setup"}" title="${esc(p.ready ? "" : p.setup)}">${p.ready ? (p.kind === "cli" ? "CLI" : "API") : p.local ? "LOCAL" : "SETUP"}</span>
     </button>`).join("");
-  if (state.config?.model && !$("#ex-model").dataset.touched) $("#ex-model").value = state.config.provider === state.provider ? state.config.model : "";
+  if (!$("#ex-model").dataset.touched) $("#ex-model").value = state.config?.models?.[state.provider] || "";
   const p = state.providers?.find((x) => x.id === state.provider);
   $("#ex-target").textContent = p ? `${p.id} · ${$("#ex-model").value.trim() || p.defaultModel || "CLI default"}${p.ready ? "" : ` · ${p.setup}`}` : "—";
   const sug = ["ex.s1", "ex.s2", "ex.s3", "ex.s4"];
@@ -680,7 +681,7 @@ document.addEventListener("click", async (e) => {
   else if (d.provider) {
     if (state.provider !== d.provider) {
       // A new destination needs its own consent; earlier messages were approved only for the old one.
-      $("#ex-model").value = ""; $("#ex-model").dataset.touched = "1";
+      delete $("#ex-model").dataset.touched;
       const hadSomething = state.chat.length || $("#ex-consent").checked;
       $("#ex-consent").checked = false; resetChat();
       if (hadSomething) toast(t("t.provider"));

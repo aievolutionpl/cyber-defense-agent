@@ -111,7 +111,17 @@ W audycie kodu użyj formularza w panelu albo komend `scope`, `approve`, `review
 
 ## Integracja ze sztuczną inteligencją
 
-W **Konfiguracji AI** wybierz Codex, Claude Code, OpenAI, Anthropic, Gemini, OpenRouter, Ollama lub lokalny serwer zgodny z OpenAI API. Dostęp i koszty zależą od dostawcy. W **Agenci AI → Przygotuj podgląd** sprawdź odbiorcę, instrukcje i skrót do 30 ustaleń. Możesz go skopiować lub zatwierdzić jedną wysyłkę.
+Otwórz **Command Center → Połączenia AI**. Wybierz sposób dostępu.
+
+| Dostęp | Jak zacząć |
+|---|---|
+| Subskrypcja obejmująca CLI | Zaloguj się w terminalu przez `codex login` albo uruchom `claude` i wpisz `/login`. W panelu odśwież stan lokalny. Dla Codex możesz też sprawdzić logowanie. |
+| OpenAI, Anthropic, Gemini lub OpenRouter | Ustaw zmienną środowiskową przed uruchomieniem panelu albo wklej klucz do próby. Dostęp API jest rozliczany oddzielnie od subskrypcji czatu. |
+| Ollama, LM Studio lub llama.cpp | Uruchom zaufany serwer lokalny i podaj jego port. |
+
+**Pobierz modele** pyta wybrany serwer o listę. Możesz też wpisać identyfikator ręcznie. Wykrycie klucza lub CLI nie potwierdza dostępu do modelu. Zatwierdź jedną wiadomość bez raportu i kliknij **Sprawdź połączenie**. Próba może zużyć limit lub środki. Wynik i czas odpowiedzi zobaczysz w tej karcie przeglądarki.
+
+Wybierz **Zapisz jako domyślny**, aby zapamiętać wybór modelu dla danego dostawcy. Zapis klucza wymaga osobnej zgody. Plik użytkownika poza repozytorium jest niezaszyfrowany. W **Agenci AI → Przygotuj podgląd** sprawdź odbiorcę, instrukcje i skrót do 30 ustaleń. Możesz go skopiować lub zatwierdzić jedną wysyłkę.
 
 ```bash
 node tools/cda.mjs providers
@@ -137,7 +147,7 @@ W repozytorium otwartym w Claude Code wpisz `/cyber-defense demo`.
 
 [Instrukcja skilla](skills/cyber-defense/SKILL.md) opisuje przebieg przeglądu. Możliwości Cursor, Antigravity i Hermes zależą od hosta. Zobacz [zgodność hostów](docs/HOST_COMPATIBILITY.md) i [dostawców](docs/MODEL_PROVIDERS.md).
 
-Dla Ollama domyślny port to 11434, dla lokalnego API 1234. Wybierz model, zapisz konfigurację i przetestuj połączenie. Sprawdź, czy serwer przetwarza dane lokalnie. [Konfiguracja modeli lokalnych](docs/LOCAL_MODELS.md).
+Dla Ollama domyślny port to 11434, dla lokalnego API 1234. Przetestuj model przed zapisaniem konfiguracji. Sprawdź, czy serwer przetwarza dane lokalnie. [Konfiguracja modeli lokalnych](docs/LOCAL_MODELS.md).
 
 ## Rozwiązywanie problemów
 

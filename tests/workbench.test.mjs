@@ -73,6 +73,10 @@ test('connection checks require consent and expose status, not CLI output',async
   const agent={installed:true,executablePath:'codex',version:'test'};
   await assert.rejects(checkCodexConnection(agent),/CONSENT_REQUIRED/);
   const result=await checkCodexConnection(agent,{consent:true,run:(cmd,args,options,cb)=>{assert.deepEqual(args,['login','status']);cb(null,'Logged in using ChatGPT\nPRIVATE','');}});
+  for (const output of ['Not logged in', 'Unauthenticated', 'Not authenticated']) {
+    const signedOut = await checkCodexConnection(agent, {consent:true,run:(_cmd,_args,_options,cb) => cb(null,output,'')});
+    assert.equal(signedOut.authenticated,false);
+  }
   assert.equal(result.authenticated,true);assert.doesNotMatch(JSON.stringify(result),/PRIVATE/);
 });
 test('report transmission rejects missing sharing consent and stale preview before spawning',t=>{

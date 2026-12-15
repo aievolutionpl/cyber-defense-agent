@@ -1,6 +1,6 @@
 import { icon } from "./center-icons.js";
 
-export function mountAgents({ $, el, t, lang, request, select, empty, when }) {
+export function mountAgents({ $, el, t, lang, request, select, empty, when, configure }) {
   const providers = new Map([
     ["codex", ["Codex", "OpenAI · CLI"]],
     ["claude-code", ["Claude Code", "Anthropic · CLI"]],
@@ -40,9 +40,18 @@ export function mountAgents({ $, el, t, lang, request, select, empty, when }) {
   function choose(id) {
     provider = id;
     clear();
-    $("configure").href = "/setup?lang=" + lang + "&provider=" + id + "#ai";
+    $("configure").onclick = () => configure(id);
     $("agentName").textContent = providers.get(id)[0];
     for (const button of $("agentList").children) button.setAttribute("aria-pressed", String(button.dataset.id === id));
+  }
+  let states = new Map();
+  function updateStates(next) {
+    states = next;
+    for (const node of document.querySelectorAll(".agent .connection-state")) {
+      const state = states.get(node.closest(".agent").dataset.id);
+      node.textContent = state?.text || "";
+      node.dataset.tone = state?.tone || "";
+    }
   }
   function card(id, compact) {
     const [name, subtitle] = providers.get(id);
@@ -52,6 +61,9 @@ export function mountAgents({ $, el, t, lang, request, select, empty, when }) {
     logo.append(icon(id));
     const label = el("span");
     label.append(el("strong", name), el("small", subtitle));
+    const state = el("small",states.get(id)?.text || "","connection-state");
+    state.dataset.tone = states.get(id)?.tone || "";
+    label.append(state);
     button.append(logo, label);
     if (id === selected) button.append(el("span",t("Domyślny","Default"),"flag"));
     if (compact) button.append(icon("next"));
@@ -155,5 +167,5 @@ export function mountAgents({ $, el, t, lang, request, select, empty, when }) {
     $("agentSource").replaceChildren();
     $("compose").hidden = $("noSource").hidden = true;
   }
-  return { render, discuss, invalidate };
+  return { render, discuss, invalidate, updateStates, use: choose };
 }

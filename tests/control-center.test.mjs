@@ -41,7 +41,9 @@ test('project API rejects empty scope before executing or saving any run',async 
   }
   const page=await fetch(ui.url);
   assert.equal(page.status,200);
-  assert.match(await page.text(), /<script[^>]+src="\/panel\.js"/);
+  assert.match(await page.text(), /src="\/assets\/command-center\.js"/);
+  const tools = await fetch(ui.url + "tools");
+  assert.match(await tools.text(), /<script[^>]+src="\/panel\.js"/);
   assert.equal(fs.existsSync(path.join(root,'.cda','runs')),false);
 });
 
