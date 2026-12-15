@@ -74,7 +74,11 @@ function clamav(text, at) {
   const errors = field('Total errors', 0);
   requireValid(detections <= files);
   // Native clamscan times have no offset. Only the envelope supplies a trusted zone.
-  const completed = errors === 0 && lines.some(line => /^End Date: +\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(line));
+  const ends = lines.filter(line => line.startsWith('End Date:'));
+  const match = /^End Date: +(\d{4}([:-])\d\d\2\d\d) (?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.exec(ends[0]);
+  const day = match?.[1].replaceAll(':', '-');
+  const completed = errors === 0 && ends.length === 1 && Number.isFinite(Date.parse(day)) &&
+    new Date(day).toISOString().slice(0, 10) === day;
   return [{ source: 'clamav', at, files, detections, errors, completed, databaseVersion: field('Database version', null) }];
 }
 function restic(rows, at) {
@@ -83,7 +87,9 @@ function restic(rows, at) {
   let failed = false;
   for (const row of rows) {
     switch (row.message_type) {
-      case 'status': case 'verbose_status': break;
+      case 'status': case 'verbose_status':
+        if (optional(row.error_count) > 0) failed = true;
+        break;
       case 'error': case 'exit_error': failed = true; break;
       case 'summary':
         requireValid(!summary && !Object.hasOwn(row, 'num_errors'));

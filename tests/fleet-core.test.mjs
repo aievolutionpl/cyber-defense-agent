@@ -41,6 +41,21 @@ test('missing, stale, failed and limited evidence remain separate',()=>{
   assert.equal(assess(demo(now),now).scores.length,29);
 });
 
+test('failed checks reference the evidence that caused the failure',()=>{
+  const now=Date.parse('2026-01-20T00:00:00Z');
+  const latest={asset:'a',at:'2026-01-19T00:00:00Z',ref:'unrelated'};
+  const records=[
+    {...latest,source:'wazuh',level:4},
+    {...latest,source:'wazuh',level:13,at:'2026-01-18T00:00:00Z',ref:'alert'},
+    {...latest,source:'restic',status:'completed'},
+    {...latest,source:'restic',status:'failed',ref:'backup'},
+    {...latest,source:'clamav',detections:0,files:10,completed:true},
+    {...latest,source:'clamav',detections:1,ref:'scan'}
+  ];
+  const [score]=assess({assets:[{id:'a'}],records},now).scores;
+  assert.deepEqual(score.checks.filter(c=>c.status==='fail').map(c=>c.ref),['scan','backup','alert']);
+});
+
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 test('CLI filters, invalid ranges and demo isolation',()=>{
