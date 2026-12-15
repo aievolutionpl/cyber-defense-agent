@@ -1,5 +1,9 @@
 # Verification record
 
+## Offline fleet preview · 15 December 2026
+
+On Linux and Node 24.24, 22 focused tests passed in a partial checkout. This includes the offline suites from #37, recomputation, attribution, and PL/EN controls with a minimal DOM test double. The existing synthetic demo passed with a confirmed local repair, insufficient evidence for imported and incomplete results, and rejected out-of-scope access. No real device or service was queried. The Chromium launcher lacked its executable. Browser layout, full repository CI and other operating systems were not verified locally.
+
 ## Audit history, comparison and quick search · 14 December 2026
 
 Linux with Node.js 24.19.0 and headless Chromium 154. The full check passed skill validation, 207 tests, lint, type checking and static export. One Windows-only CLI shim case was skipped. The synthetic Polish demo confirmed the scoped Lodash repair, kept the imported and incomplete cases unverified and blocked the out-of-scope path.

@@ -89,6 +89,7 @@ function mount(root) {
     search.setAttribute('aria-label',search.placeholder);
     const filter=add(controls,'select'); filter.setAttribute('aria-label',t('Stan zasobu','Asset status'));
     for (const [value,label] of [['all',t('Wszystkie','All')],['fail',states.fail],['stale',states.stale],['unknown',states.unknown]]) add(filter,'option',label).value=value;
+    filter.value='all';
     const list=add(content,'div','','fleet-list');
     function draw() {
       list.replaceChildren();
