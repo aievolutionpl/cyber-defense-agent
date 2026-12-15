@@ -405,3 +405,5 @@ The reference was the static export served by GitHub Pages from `codex/node-v01-
 ## 2026-12-15 · Local plan continuity
 
 Node 24.24.0, Linux. All seven tests in tests/repair-plan.test.mjs passed, including changed evidence, stale revisions, demo separation, scope and incomplete snapshots. The synthetic demo returned confirmed_fixed and insufficient_data as expected. Client JS passed node --check. Full workspace CI, static export, browser widths and keyboard checks remain unverified.
+
+Follow-up on the local dashboard with synthetic demo data and fallback fonts. Headless Chromium at 320/768 px (EN) and 390/1440 px (PL), reduced motion enabled. No horizontal overflow observed. Clipboard included the demo marker. Escape closed the client summary. A4 print included the typed agency name, priorities and stage counts without the underlying dashboard. No static site browser test.

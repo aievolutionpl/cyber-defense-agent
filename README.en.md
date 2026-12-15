@@ -38,6 +38,7 @@ Choose a report and a priority from P0 to P3. The queue puts the most urgent tas
 
 - The counters filter the queue. **Copy anonymous list** copies the entire plan as task numbers, priorities, areas and stages. It omits titles, paths and evidence.
 - Stages are saved in `.cda/plans/` for that report version. A different report has its own plan. If another tab changes the plan, refresh before editing again.
+- **Client summary / PDF** shows counts with an optional company name entered for this preview only. Review print preview and disable browser headers before saving as PDF.
 - **Resume previous work** brings matching active tasks from the nearest earlier report into In progress. Both local reviews must cover the same scope completely. Existing in-progress and ready tasks are preserved. History shows observation counts, not confirmed fixes.
 - **Discuss repairs with AI** and **Plan retest with AI** select the report and task in the form. Review the brief for the whole report. Sending requires separate approval.
 

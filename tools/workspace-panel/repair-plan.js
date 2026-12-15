@@ -13,10 +13,49 @@ export function mountPlan({ $, el, t, labels, pri, total, describe, empty, reque
 
   const continuity = el("div", "", "plan-continuity");
   $("planInfo").after(continuity);
+  function present() {
+    if (!plan) return;
+    const dialog = el("dialog", "", "plan-brief");
+    dialog.setAttribute("aria-label",t("Podsumowanie planu","Plan summary"));
+    const heading = el("h2",labels.plan);
+    const brand = el("input");
+    brand.type = "text";
+    brand.maxLength = 72;
+    brand.placeholder = t("Nazwa firmy (opcjonalna)","Company name (optional)");
+    brand.setAttribute("aria-label",brand.placeholder);
+    brand.autocomplete = "off";
+    const client = el("p","");
+    brand.oninput = () => { client.textContent = brand.value; };
+    dialog.append(el("strong","CYBER DEFENSE AGENT"),brand,client,heading,
+      el("p",[plan.demo && "DEMO",kinds[report.kind],when(report.observed),
+        plan.expert && t("Ocena modelu","Model judgment"),
+        report.stale && t("Nieaktualny","Stale"),
+        plan.incomplete && t("Niepełne dane","Incomplete data")].filter(Boolean).join(" · ")),
+      el("p",t("Zadania w planie: ","Tasks in plan: ")+plan.tasks.length+" / "+plan.total));
+    for (const [key,label] of Object.entries(stages)) {
+      const row = el("div",label);
+      row.append(el("strong",String(plan.tasks.filter(task => task.stage === key).length)));
+      dialog.append(row);
+    }
+    dialog.append(el("p",pri.map(level => level+" · "+plan.tasks.filter(task => task.priority === level).length).join("   /   ")),
+      el("p",t("Etapy pracy nie potwierdzają naprawy. Wymagany jest retest.","Task stages do not confirm a fix. Retesting is required.")));
+    const print = el("button",t("Drukuj / PDF","Print / PDF"));
+    print.onclick = () => window.print();
+    const close = el("button",t("Zamknij","Close"));
+    close.onclick = () => dialog.close();
+    dialog.onclose = () => dialog.remove();
+    dialog.append(print,close);
+    document.body.append(dialog);
+    dialog.showModal();
+  }
   function showHistory() {
     continuity.replaceChildren();
     const ready = plan.tasks.filter(task => task.stage === "ready").length;
     if (ready) continuity.append(el("p",t("Do ponownego sprawdzenia: ","Awaiting retest: ")+ready));
+    const summary = el("button",t("Podsumowanie dla klienta / PDF","Client summary / PDF"));
+    summary.type = "button";
+    summary.onclick = present;
+    continuity.append(summary);
     if (!report.reviewGroup) return;
     const earlier = data.snapshots.filter(s => s.reviewGroup === report.reviewGroup &&
       Date.parse(s.observed) < Date.parse(report.observed)).sort((a,b) => Date.parse(b.observed)-Date.parse(a.observed));
