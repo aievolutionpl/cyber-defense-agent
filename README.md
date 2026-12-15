@@ -61,6 +61,7 @@ Pracuj wyłącznie na zasobach, do których masz uprawnienia. Wybierz **Nowy aud
 | Komputer i aktualizacje | Po zgodzie sprawdzić lokalne ustawienia, oprogramowanie, porty i dostępne informacje o aktualizacjach. Instalację wykonuje operator. |
 | Strona WWW | Pasywnie sprawdzić wskazany publiczny adres, TLS, nagłówki i ustawienia ciasteczek. |
 | Raporty i historia | Filtrować raporty, odtworzyć historię i porównać audyty kodu z tego samego projektu. Panel obejmuje do 200 raportów i pierwszych 400 ustaleń w szczegółach raportu. Pełne dane są w JSON. |
+| [Stan zasobów](docs/FLEET.md) | Raporty → Stan zasobów → Wypróbuj demo. Otwórz lokalny eksport JSON z Wazuh, ClamAV, Restic i AdGuard Home. |
 | Threat Radar | Wyszukać zapisane CVE. Po zgodzie panel pobiera katalog CISA KEV od razu i co godzinę podczas pracy serwera. Dopasowanie do maks. 300 obserwacji odbywa się lokalnie. |
 | Agenci AI | Przygotować podgląd, ustalić priorytety lub zaplanować retest. [Poradniki eksperckie](docs/EXPERT_CAPABILITIES.md) obejmują też agentów, MCP, bazy danych i reakcję na incydenty. |
 

@@ -60,6 +60,7 @@ Work only on assets you are authorised to review. Choose **New audit** and check
 | Computer and updates | With approval, inspect local settings, software, ports and available update information. The operator installs updates. |
 | Website | Passively check a public URL, TLS, headers and cookie settings. |
 | Reports and history | Filter reports, replay history and compare code reviews of the same project. The panel covers up to 200 reports and the first 400 findings in report details. Open the JSON source for the full list. |
+| [Asset health](docs/FLEET.md) | Reports → Asset health → Try demo. Open a local fleet JSON export covering Wazuh, ClamAV, Restic and AdGuard Home. |
 | Threat Radar | Search saved CVEs. With approval, the dashboard downloads CISA KEV immediately and hourly while running. Matching covers up to 300 observations locally. |
 | AI agents | Preview a brief, prioritise findings or plan a retest. [Expert guides](docs/EXPERT_CAPABILITIES.md) also cover agents, MCP, databases and incident response. |
 

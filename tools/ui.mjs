@@ -225,6 +225,7 @@ export async function exportReportPdf(params, { rootDir = ROOT, pdfCreator = cre
 const PANEL_ASSETS = new Set([
   "setup.css", "setup.js", "command-center.css", "command-center.js", "center-icons.js", "agent-review.js",
   "history.js", "history.css", "quick-search.js", "repair-plan.js", "repair-plan.css", "report-copy.js",
+  "fleet.js", "fleet-score.js", "fleet-demo.js", "fleet.css",
   "glass.css", "panel.css", "panel.js", "projects.js", "globe.js", "land.js",
   "vendor/manrope-latin.woff2", "vendor/manrope-latin-ext.woff2",
   "vendor/ui-generation.js", "vendor/text-image-generation.js", "vendor/ui-generation.css", "vendor/text-image-generation.css",

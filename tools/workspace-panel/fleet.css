@@ -1,0 +1,12 @@
+#fleet { margin-bottom:var(--gap); overflow-wrap:anywhere; min-width:0 }
+#fleet .fleet-bar { display:flex; flex-wrap:wrap; gap:10px; margin:14px 0 }
+#fleet :is(button,input,select) { max-width:100%; min-width:0; border:1px solid var(--line); background:var(--layer); border-radius:10px; padding:9px 14px }
+#fleet button:first-child { color:var(--cyan) }
+#fleet :is(button,summary) { cursor:pointer }
+#fleet :is(button,summary):hover { color:var(--mint) }
+#fleet :focus-visible { outline:2px solid var(--cyan); outline-offset:2px }
+#fleet [role=status] { color:var(--mint) }
+#fleet .fleet-list { max-height:52vh; overflow:auto; padding:4px }
+#fleet details { border-top:1px solid var(--line); padding:12px 0 }
+#fleet summary span { display:block; font-size:13px; color:var(--quiet); margin:4px 0 0 16px }
+#fleet .issue { color:#ffb798 }
