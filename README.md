@@ -15,7 +15,7 @@
 
 <p align="center">
   🇵🇱 <strong>Polski (Domyślny)</strong> ·
-  <a href="#english-documentation">🇬🇧 Read in English</a> ·
+  <a href="README.en.md">🇬🇧 Read in English</a> ·
   <a href="#szybki-start-w-60-sekund">🚀 Szybki start</a> ·
   <a href="https://aievolutionpl.github.io/cyber-defense-agent/">🌐 Strona PL</a> ·
   <a href="https://aievolutionpl.github.io/cyber-defense-agent/en/">🌐 Website EN</a> ·
@@ -23,6 +23,16 @@
 </p>
 
 ---
+
+## Wersja testowa · Raporty zasobów offline
+
+W katalogu projektu uruchom poniższe polecenie w Node.js 22 lub nowszym. Otwórz wygenerowany plik HTML w przeglądarce.
+
+```sh
+node tools/fleet.mjs --demo --lang pl > fleet-demo.html
+```
+
+[Instrukcja importu i ograniczenia](docs/FLEET.md) · [Zrzut ekranu z demo](docs/assets/fleet-demo.png) · [English](README.en.md)
 
 ## 💡 O co chodzi w 30 sekund?
 
@@ -94,7 +104,7 @@ Każdy audyt opiera się na **6-stopniowej drabinie zgód (`L0–L5`)**. Agent n
 Wymagane: **Node.js 22+** oraz **Git**. Lokalne narzędzie CLI nie wymaga żadnych zewnętrznych pakietów npm ani płatnych kluczy API.
 
 ```sh
-git clone --branch codex/node-v0.1 https://github.com/aievolutionpl/cyber-defense-agent.git
+git clone --branch main https://github.com/aievolutionpl/cyber-defense-agent.git
 cd cyber-defense-agent
 node tools/demo.mjs
 ```
@@ -165,6 +175,8 @@ Otwórz repozytorium w środowisku Hermes i poproś agenta o wczytanie [`skills/
 <a id="english-documentation"></a>
 ## 🇬🇧 English Documentation
 
+[Try offline fleet reports with 29 synthetic assets](README.en.md)
+
 **Cyber Defense Agent (v0.2)** is a Polish-born, open-source defensive security skill and zero-dependency Node.js CLI created by **[AI Evolution Polska](https://github.com/aievolutionpl)**. It turns your AI coding agent (**Codex**, **Claude Code**, **Cursor**, **Google Antigravity**, **Lovable**, **Hermes**) into a structured security reviewer.
 
 - 🌐 **Live Interactive Presentation**: [Polish (Default)](https://aievolutionpl.github.io/cyber-defense-agent/) · [English Version](https://aievolutionpl.github.io/cyber-defense-agent/en/)
@@ -182,7 +194,7 @@ Otwórz repozytorium w środowisku Hermes i poproś agenta o wczytanie [`skills/
 
 ### Quick Start (English)
 ```sh
-git clone --branch codex/node-v0.1 https://github.com/aievolutionpl/cyber-defense-agent.git
+git clone --branch main https://github.com/aievolutionpl/cyber-defense-agent.git
 cd cyber-defense-agent
 node tools/demo.mjs
 ```

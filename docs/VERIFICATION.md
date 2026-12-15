@@ -1,5 +1,19 @@
 # Verification record
 
+## Offline fleet integration on main · PR #37
+
+- On Linux with Node 24, `npm run check` passed all 97 tests, skill checks, lint, type checking and static export. The synthetic CLI demo passed. The 19 fleet and parser tests include native ClamAV dates, Restic progress errors and the source of each failed check.
+- In headless Chromium, the PL and EN standalone reports showed 29 synthetic assets. Keyboard expansion and all three filters worked at 320, 390, 768 and 1440 px with reduced motion. No external requests or horizontal overflow were observed in the reports.
+- The legacy website acceptance script expects English at the Polish root and a missing Scope tab. A separate smoke test of the unchanged export passed on `/pl/` and `/en/` for keyboard copy, policy navigation and the same four widths after layout settled.
+- All report inputs were synthetic. Live services, model responses and backup recovery were outside this check.
+
+## Offline fleet preview · 2026-12-11
+
+- GitHub [run 48878110370](https://github.com/aievolutionpl/cyber-defense-agent/actions/runs/48878110370) passed on Windows, Ubuntu and macOS at c6e72e8. This predates CLI scope filters and the integration status footer.
+- Local Node 26 on Windows passed 16 targeted tests including filters. Original npm run demo passed. The partial source mirror lacked the static workspace and skill tree, blocking local check, lint, typecheck and build. A legacy panel test failed locally with loopback EACCES.
+- Chrome, reduced motion, PL and EN at 320, 390, 768, 1024, 1440 and 1920 px before the footer addition. No document overflow. Keyboard toggling and failure/reset filters passed. [Demo screenshot](assets/fleet-demo.png).
+- No live service, model, portable package or recovery testing.
+
 ## Evidence adapters, comparison and PR review — 10 November 2026
 
 - Based on `e4bc7a4`, including the preceding report-correctness fixes from PR #11.
