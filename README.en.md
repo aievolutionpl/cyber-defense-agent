@@ -110,7 +110,17 @@ For code reviews, use the guided form or the `scope`, `approve`, `review` and `r
 
 ## Optional AI integration
 
-In **AI setup**, choose Codex, Claude Code, OpenAI, Anthropic, Gemini, OpenRouter, Ollama or a local OpenAI-compatible server. Costs and availability depend on the provider. In **AI agents → Prepare preview**, check the recipient, instructions and up to 30 summarised findings. Copy the brief or approve a single send.
+Open **Command Center → AI connections** and choose how to connect.
+
+| Access | First step |
+|---|---|
+| Subscription with CLI access | Run `codex login` or start `claude` and enter `/login` in your terminal. Refresh local status in the panel. Codex also offers a sign-in check. |
+| OpenAI, Anthropic, Gemini or OpenRouter | Set the environment variable before starting the panel or paste a one-off key. API billing is separate from chat subscriptions. |
+| Ollama, LM Studio or llama.cpp | Start a trusted local server and enter its port. |
+
+**Fetch models** requests a list from the selected server. You can also type a model ID. Detecting a key or CLI does not confirm model access. Approve one message without a report and choose **Test connection**. Charges or usage limits may apply. The result and response time stay in the current tab.
+
+Choose **Save as default** to remember the model for that provider. Saving a key requires separate approval and uses an unencrypted user file outside the repository. In **AI agents → Prepare preview**, check the recipient, instructions and up to 30 summarised findings. Copy the brief or approve a single send.
 
 ```bash
 node tools/cda.mjs providers
@@ -132,7 +142,7 @@ Open this repository in Claude Code and enter `/cyber-defense demo`.
 
 The [canonical skill](skills/cyber-defense/SKILL.md) describes the review process. Cursor, Antigravity and Hermes capabilities depend on the host. See [host compatibility](docs/HOST_COMPATIBILITY.md) and [model providers](docs/MODEL_PROVIDERS.md).
 
-Ollama defaults to port 11434 and the local API to 1234. Select a model, save and test the connection. Confirm the server actually processes data locally. See the [local model guide](docs/LOCAL_MODELS.md).
+Ollama defaults to port 11434 and the local API to 1234. Test a model before saving the configuration. Confirm the server actually processes data locally. See the [local model guide](docs/LOCAL_MODELS.md).
 
 ## Troubleshooting
 

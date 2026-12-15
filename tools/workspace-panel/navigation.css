@@ -1,0 +1,82 @@
+@font-face {
+  font-family:Manrope; font-weight:200 800; font-display:swap;
+  src:url(/assets/vendor/manrope-latin-ext.woff2) format("woff2");
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+  font-family:Manrope; font-weight:200 800; font-display:swap;
+  src:url(/assets/vendor/manrope-latin.woff2) format("woff2");
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+.project-shell { display:grid; grid-template-columns:clamp(218px,16.5vw,260px) minmax(0,1fr) }
+.project-shell .workspace { margin-left:0; min-width:0 }
+.project-tabs { display:flex; gap:6px; padding:16px 24px 0; flex-wrap:wrap }
+.project-tabs .nav-item { display:inline-flex; width:auto; flex-direction:row; align-items:center; gap:7px; min-height:40px; padding:7px 12px; font-size:13px; margin:0 }
+.project-tabs .nav-item svg { width:17px; height:17px }
+.project-shell .rail { --cyan:#4de5f7; --soft:#1c2a3c; --line:#213044; --quiet:#98aac2; color:#f1f6ff; font:550 14px/1.5 Manrope,system-ui,sans-serif }
+.rail a { text-decoration:none }
+.rail button { font-family:inherit; cursor:pointer; text-align:left }
+.rail svg { width:20px; height:20px; flex:none; display:block }
+.rail #menu { align-items:center; justify-content:center; background:#111e30; border:1px solid var(--line); border-radius:10px; color:#f1f6ff; padding:0 }
+.rail .brand { color:inherit; text-decoration:none }
+.rail { position:sticky; top:0; height:100dvh; display:flex; flex-direction:column; padding:31px 16px 22px; border-right:1px solid var(--soft); background:#090f1bec; overflow:auto }
+.brand { display:flex; align-items:center; gap:11px; padding:0 8px; margin-bottom:54px; font-size:18px; letter-spacing:-.04em; font-weight:800; line-height:1.1 }
+.brand svg { width:36px; height:41px; filter:drop-shadow(0 0 10px #18ccff27) }
+.brand small { display:block; font-size:10px; font-weight:780; letter-spacing:.37em; color:var(--cyan); margin-top:6px }
+#menu { display:none }
+#navigation { display:flex; flex:1; flex-direction:column; gap:38px }
+.nav-group { display:grid; gap:6px }
+.rail .eyebrow { font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.17em; color:#7e91aa; padding:0 15px 8px }
+#navigation button,#navigation a { position:relative; justify-content:start; display:flex; align-items:center; gap:14px; min-height:46px; font-size:14px; font-weight:620; background:transparent; border:1px solid transparent; border-radius:9px; padding:10px 14px; color:#a5b5cc }
+#navigation button:hover:enabled,#navigation a:hover { color:white; background:#122033; border-color:transparent }
+#navigation [aria-current] { color:var(--cyan); background:linear-gradient(105deg,#0d3444,#0b2132); border-color:#184054 }
+#navigation [aria-current]::before { content:""; position:absolute; width:3px; height:24px; left:-1px; top:calc(50% - 12px); background:var(--cyan); border-radius:4px; box-shadow:0 0 12px #22d3ee7a }
+.nav-foot { margin-top:auto }
+#demo { border-color:#294158; color:#c9edff; justify-content:center; gap:10px; background:linear-gradient(120deg,#142539,#101b2b) }
+#demo svg { color:var(--cyan) }
+#demo:hover { border-color:#4489a7 }
+.version { display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--quiet); margin:20px 4px 0 }
+.version span { font:11px ui-monospace,monospace }
+@media (max-width:1110px) {
+  .project-shell { grid-template-columns:195px minmax(0,1fr) }
+  .rail { padding-inline:12px }
+  .brand { font-size:16px; padding-inline:4px }
+  .brand svg { width:31px }
+}
+@media (max-width:980px) {
+  .project-shell { display:block }
+  .rail { position:relative; width:100%; height:auto; padding:12px 20px; display:grid; grid-template-columns:1fr auto; align-items:center; border:0; border-bottom:1px solid var(--line); overflow:visible }
+  .brand { margin:0; width:max-content; align-items:center }
+  .brand small { font-size:9px }
+  #menu { display:flex; width:42px; height:42px }
+  #navigation { display:none; grid-column:1/-1; grid-template-columns:1fr 1fr; gap:14px; padding-top:18px }
+  #navigation.expanded { display:grid }
+  .nav-foot { display:flex; grid-column:1/-1; gap:20px; align-items:center }
+  .version { margin:0; gap:12px }
+  .nav-group { gap:2px }
+}
+@media (max-width:490px) {
+  .project-tabs { padding:10px 12px 0; gap:4px }
+  .project-tabs .nav-item { padding:6px 8px; font-size:12px }
+  .rail { padding:10px 14px }
+  #navigation button,#navigation a { gap:9px; padding-inline:8px; font-size:13px }
+  .nav-foot { gap:10px }
+  .version { font-size:10px }
+}
+@media (max-width:374px) {
+  .version { display:none }
+  #navigation .nav-group button,#navigation .nav-group a { font-size:12px; gap:6px }
+  #navigation { gap:7px }
+}
+.project-shell.glass-shell {
+  --glass-fill:linear-gradient(130deg,#112034,#0d1523);
+  --glass-edge:#223449;
+  --glass-accent:#4de5f7;
+  background:radial-gradient(ellipse at 50% -30%,#10223b,transparent 57%),#060b14;
+  font-family:Manrope,system-ui,sans-serif;
+}
+.project-shell .topbar { background:#0b1524 }
+.project-shell .workspace .view > h1 { font-size:clamp(27px,2.13vw,36px); line-height:1.25 }
+.project-shell .nav-item.active { background:#0d3444; color:var(--glass-accent) }
+.project-shell .button.primary { background:var(--glass-accent); border-color:var(--glass-accent) }

@@ -28,6 +28,8 @@ The CLI's `explain --dry-run` shows its bounded brief before sending. Provider s
 
 ### Command Center
 
+AI connections checks local key presence and CLI installation. Fetching models sends the selected API key to that provider for a model list, or asks the chosen local server for metadata. Each connection test sends a fixed test message through the chosen adapter. It includes no report. Providers can charge for the test. Results stay in page memory until reload. A pasted key is used for the chosen request and is written to the unencrypted user credentials file only when you explicitly opt in and save. The environment key has priority. Model IDs and local ports are remembered in `.cda/config.json`.
+
 Repair plan stages are manual notes. Changing a stage stores a format identifier and stage list in `.cda/plans/`, under a digest of the local report and ordered tasks. Replacing a report creates a separate plan. Earlier stage files can remain until you remove them. Treat the whole `.cda/` directory as private. The plan’s copy button writes task numbers, areas, priority levels, counts and stages to your clipboard. Review these details before sharing. The plan adds no stages to an AI brief. Choosing an AI task opens the existing report preview workflow.
 
 Quick search uses the visible report metadata and CVE observations already loaded in the page. Search terms stay in the browser. Audit history, replay and comparison use saved reports. Comparison returns aggregate counts and coverage flags to this tab. It creates no new report and sends no model request. Choosing to plan a retest opens a separate preview workflow.

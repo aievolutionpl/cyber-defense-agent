@@ -1,5 +1,11 @@
 # Verification record
 
+## Unified Command Center and model connections
+
+- Linux, Node 24.19.0. The synthetic Polish demo and `npm run check` passed. Skill checks, lint, type checking and static export passed along with 247 tests. One Windows-only test was skipped.
+- In headless Chromium, the site passed 164 checks including clipboard and policy links. Command Center passed 279 checks. The connection workflow in `scripts/connections-acceptance.js` passed 83 more with Polish and English, keyboard input, clipboard, reduced motion and widths of 320, 390, 768 and 1440 px.
+- A temporary loopback server received the fixed test message on the draft port and returned synthetic success and authentication errors. Fixtures covered separate list and test approvals, temporary keys, remembering a tested model, provider-specific selection and navigation back to agents. Live subscriptions, billing, API accounts and inference engines were outside these tests.
+
 ## Repair plans and offline reports · PRs #45 and #46
 
 - Linux with Node 24.19.0. Both revisions passed `npm run check` with 240 tests passed, one Windows-only test skipped, skill checks, lint, type checking and static export. The synthetic demo passed on both. All 32 focused fleet, parser and repair plan tests passed on the combined revision.

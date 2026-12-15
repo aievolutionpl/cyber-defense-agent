@@ -214,7 +214,9 @@ test("local panel serves both languages with valid scripts and blocks linked rep
     assert.equal(response.headers.get("cache-control"), "no-store");
     const html = await response.text();
     assert.match(html, new RegExp(`<html lang="${lang}">`));
-    assert.match(html, /<script[^>]+src="\/panel\.js"/);
+    assert.match(html, /<script[^>]+src="\/assets\/command-center\.js"/);
+    const tools = await fetch(`${ui.url}tools?lang=${lang}`);
+    assert.match(await tools.text(), /<script[^>]+src="\/panel\.js"/);
     const script = await fetch(`${ui.url}panel.js`);
     assert.equal(script.status, 200);
     const source = await script.text();

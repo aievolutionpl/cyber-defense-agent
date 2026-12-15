@@ -3,9 +3,16 @@
 Cyber Defense Agent works two ways:
 
 1. **As a skill** inside an agent host (Claude Code, Codex, Cursor, Antigravity, Hermes). The host's model reads `skills/cyber-defense/SKILL.md` and drives the trusted CLI under the consent ladder.
-2. **As a standalone program.** The CLI collects evidence itself and, optionally, asks a model you connect to explain the results, answer questions and plan fixes — in the terminal (`chat`, `explain`, `ask`) or in the local Command Center (`ui`, view "AI expert", key `4`), where every finding also has an "Ask the expert" button that sends only that finding's priority, area and scrubbed title and fix hint.
+2. **As a standalone program.** Use the terminal (`chat`, `explain`, `ask`) or Command Center (`ui`). **AI agents** previews a bounded, redacted brief before you approve each send. Advanced tools include a separate expert chat.
 
-In program mode the model is an **advisor without hands**: it gets no tools, no files and no shell. It receives a fixed defensive system prompt plus a bounded, redacted brief of findings you chose to send.
+## Check a connection
+
+The local paths `/` and `/command-center` share one home. **AI connections** opens at `/command-center?lang=en#setup`. Old `/setup` links open that same view. Projects use the shared menu. The advanced explorer remains available at `/tools?lang=en#findings`.
+
+1. Refresh local status after installation or sign-in. Restart the UI to inherit newly exported keys. For Codex, **Check sign-in** runs the local login status check on request. A subscription must include access to the relevant CLI. API billing is separate.
+2. For API or local access, choose **Fetch models** to request a list. A catalog may contain models without chat support or account access. You can enter an ID manually. For CLI access leave the model empty to use its configured default.
+3. Approve one **Test connection** request. This can use a pasted key, model or port before saving. A response confirms the chosen adapter returned text at that time. Costs or usage limits may apply. For access errors, review CLI sign-in or key permissions. For throttling, check your quota. For a local connection failure, check the server and port.
+4. **Save as default** remembers one model per provider and the local server ports. The environment key takes priority. Storing a pasted key requires explicit opt-in and replaces the previous key for that provider. The user credentials file is unencrypted. The test result stays in the open page and clears on reload. Sharing a report requires its own preview and approval.
 
 ## Supported providers
 
@@ -16,7 +23,11 @@ In program mode the model is an **advisor without hands**: it gets no tools, no 
 | `openrouter` | API key | `OPENROUTER_API_KEY` | `openrouter/auto` | `https://openrouter.ai/api/v1/chat/completions` |
 | `anthropic` | API key | `ANTHROPIC_API_KEY` | `claude-opus-5-5` | `https://api.anthropic.com/v1/messages` |
 | `openai` | API key | `OPENAI_API_KEY` | `gpt-5` | `https://api.openai.com/v1/chat/completions` |
-| `ollama` | local | none | `llama3.2` | `http://127.0.0.1:11434/api/chat` (stays on the machine) |
+| `gemini` | API key | `GEMINI_API_KEY` | `gemini-4-hydrogen` | `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions` |
+| `ollama` | local | none | `llama3.2` | `http://127.0.0.1:11434/api/chat` |
+| `local-openai` | local | none | required | `http://127.0.0.1:1234/v1/chat/completions` |
+
+The defaults are configuration values. Availability depends on your account and server. Verify that a local server processes data offline.
 
 Override the model with `--model`, e.g. `--model anthropic/claude-sonnet-5.5` on OpenRouter or `--model claude-sonnet-5-5` on the Anthropic API.
 

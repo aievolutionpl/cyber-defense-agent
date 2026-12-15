@@ -7,7 +7,9 @@
   <title>Cyber Defense Agent · Command Center</title>
   <link rel="icon" href="/panel-icon.svg">
   <link rel="stylesheet" href="/assets/command-center.css">
+  <link rel="stylesheet" href="/assets/navigation.css">
   <link rel="stylesheet" href="/assets/history.css">
+  <link rel="stylesheet" href="/assets/setup.css">
   <link rel="stylesheet" href="/assets/repair-plan.css">
   <script type="module" src="/assets/command-center.js"></script>
   <link rel="stylesheet" href="/assets/fleet.css">
@@ -15,40 +17,7 @@
 </head>
 <body>
 <a class="skip" href="#main" data-label="skip"></a>
-<aside class="rail">
-  <a class="brand" href="/command-center?lang=__CDA_LANG__">
-    <svg viewBox="0 0 44 48" aria-hidden="true">
-      <defs><linearGradient id="shield" x2=".7" y2="1"><stop stop-color="#95ffff"/><stop offset=".52" stop-color="#21e4f2"/><stop offset="1" stop-color="#2a7dff"/></linearGradient></defs>
-      <path fill="url(#shield)" d="M22 1 42 8v12c0 11-8 21-20 27C9 40 2 31 2 20V8z"/>
-      <path fill="#0a1528" d="M22 6 37 11v9c0 9-6 16-15 22C12 36 7 29 7 20v-9z"/>
-      <path fill="url(#shield)" d="m22 10 11 4v5l-11-4-6 2v4l10 4 7-3q-2 9-11 15l-10-9 10 4 3-3-14-5V14z"/>
-    </svg>
-    <span>Cyber Defense<small>AGENT</small></span>
-  </a>
-  <button class="icon-only" id="menu" data-icon="menu" aria-expanded="false" aria-controls="navigation"></button>
-  <nav id="navigation" aria-label="Command Center">
-    <div class="nav-group">
-      <div class="eyebrow" data-label="monitoring"></div>
-      <button data-view="overview" aria-current="page" data-icon="grid" data-label="overview"></button>
-      <button data-view="timeline" data-icon="timeline" data-label="timeline"></button>
-      <button data-view="plan" data-icon="plan" data-label="plan"></button>
-      <button data-view="assets" data-icon="files" data-label="assets"></button>
-      <button data-view="radar" data-icon="radar">Threat Radar</button>
-      <button data-view="patches" data-icon="updates" data-label="patches"></button>
-    </div>
-    <div class="nav-group">
-      <div class="eyebrow" data-label="tools"></div>
-      <button data-view="agents" data-icon="bot" data-label="agents"></button>
-      <a data-icon="folder" href="/workspace?lang=__CDA_LANG__#projects" data-label="projects"></a>
-      <a data-icon="scan" href="/?lang=__CDA_LANG__#findings" data-label="findings"></a>
-      <a data-icon="settings" id="setupLink" href="/setup?lang=__CDA_LANG__#ai" data-label="setup"></a>
-    </div>
-    <div class="nav-foot">
-      <a href="/workspace?lang=__CDA_LANG__&amp;mission=demo" id="demo" data-icon="demo" data-label="demo"></a>
-      <div class="version">AI Evolution Polska <span>v0.4.0</span></div>
-    </div>
-  </nav>
-</aside>
+__CDA_NAV__
 <main id="main" tabindex="-1">
   <header>
     <div class="heading"><h1 id="title">Command Center</h1><span class="local" data-label="local"></span></div>
@@ -86,7 +55,7 @@
       <article class="card integrations">
         <div class="card-head">
           <h2 data-label="agents" data-icon="bot"></h2>
-          <a class="icon-only" href="/setup?lang=__CDA_LANG__#ai" id="agentSetup" data-icon="settings"></a>
+          <button class="icon-only" data-view="setup" id="agentSetup" data-icon="settings"><span data-label="setup"></span></button>
         </div>
         <div id="shortlist"></div>
         <button class="all-agents" data-view="agents"><span data-label="allAgents"></span><span data-icon="arrow"></span></button>
@@ -190,6 +159,7 @@
         <label><span data-label="filter"></span><select id="assetFilter"></select></label>
       </div>
       <div id="snapshotList"></div>
+      <a class="link" href="/tools?lang=__CDA_LANG__#findings" id="advanced"></a>
     </article>
   </section>
   <section id="radar" class="view" hidden>
@@ -208,13 +178,59 @@
   <section id="patches" class="view" hidden>
     <article class="card"><h2 data-label="patchHeading" data-icon="updates"></h2><p data-label="patchNote" class="muted"></p><div id="patchList"></div></article>
   </section>
+  <section id="setup" class="view" hidden>
+    <div class="connect-toolbar">
+      <div><h2 id="connectTitle"></h2><p id="connectHint" class="muted"></p></div>
+      <button id="rescan" data-icon="refresh"><span id="rescanLabel"></span></button>
+    </div>
+    <p id="connectStatus" role="status"></p>
+    <div class="connect-layout">
+      <article class="card" id="providers"></article>
+      <article id="config" class="card" tabindex="-1" aria-labelledby="connectHeader" hidden>
+        <div id="connectHeader"></div>
+        <p id="instructions"></p>
+        <div id="cliBox" hidden>
+          <pre id="command"></pre><button id="copyLogin" data-icon="copy"><span id="copyLoginLabel"></span></button>
+        </div>
+        <button id="loginCheck" hidden></button>
+        <p id="loginStatus" role="status"></p>
+        <div id="keyBox" hidden>
+          <label for="key" id="keyLabel"></label>
+          <input type="password" id="key" autocomplete="off" spellcheck="false" maxlength="400">
+          <div class="connect-row"><small id="keySource"></small><a class="link" id="keyLink" target="_blank" rel="noopener noreferrer"></a></div>
+          <label class="check" id="storeLine" hidden><input type="checkbox" id="storeKey"><span id="storeLabel"></span></label>
+        </div>
+        <div id="localBox" hidden>
+          <label for="port" id="portLabel"></label>
+          <input id="port" type="number" min="1024" max="65535" step="1" required>
+        </div>
+        <label for="model" id="modelLabel"></label>
+        <div class="model-row">
+          <input id="model" maxlength="100" autocomplete="off" spellcheck="false">
+          <button id="discover"></button>
+        </div>
+        <small id="modelHint"></small>
+        <p id="discoverStatus" role="status"></p>
+        <label for="modelList" id="modelListLabel" hidden></label><select id="modelList" hidden></select>
+        <div class="probe">
+          <h3 id="probeTitle"></h3>
+          <label class="check"><input type="checkbox" id="testConsent"><span id="testLabel"></span></label>
+          <button id="test" data-icon="play" disabled><span id="testText"></span></button>
+          <p id="result" role="status"></p>
+        </div>
+        <div class="connect-row"><button class="primary" id="save"></button><button id="toAgent" data-icon="bot"><span id="toAgentLabel"></span></button></div>
+        <p id="saveStatus" role="status"></p>
+      </article>
+    </div>
+    <button id="dashboard" class="link" data-view="overview"></button>
+  </section>
   <section id="agents" class="view" hidden>
     <article class="card">
       <div class="card-head"><h2 data-label="chooseAgent" data-icon="bot"></h2><a class="link" href="/workspace?lang=__CDA_LANG__#terminal" data-label="chats"></a></div>
       <p class="muted" data-label="agentNote"></p>
       <div id="agentList"></div>
       <div class="card-head" id="agentSelected">
-        <h2 id="agentName"></h2><a class="link" id="configure" data-label="configure"></a>
+        <h2 id="agentName"></h2><button class="link" id="configure" data-label="configure"></button>
       </div>
       <div id="noSource" hidden></div>
       <div id="compose" hidden>

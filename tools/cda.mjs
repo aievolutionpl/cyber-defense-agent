@@ -187,18 +187,18 @@ async function modelCommand(command, v) {
     }
     let stored = null;
     if (v["key-stdin"]) stored = storeApiKey(v.provider, await readStdin());
-    const config = saveModelConfig({ provider: v.provider, model: v.model, lang }, ROOT);
+    const config = saveModelConfig({ provider: v.provider, model: v.model ?? loadModelConfig(ROOT).models?.[v.provider], lang }, ROOT);
     const spec = PROVIDERS[config.provider];
     process.stdout.write(`${JSON.stringify({ provider: config.provider, model: config.model ?? spec.defaultModel, keyStored: stored ? stored.file : null, next: spec.kind === "cli" ? `Make sure you are logged in: ${spec.login}` : spec.env ? `Key from ${spec.env} or the credentials file. Test: node tools/cda.mjs ask --question "ping" --send-question` : "Start your trusted local model server. Configure its port in the setup panel.", network: false })}\n`);
     return;
   }
   if (command === "chat") {
     const provider = resolveProvider(v.provider, { rootDir: ROOT });
-    await chatTerminal({ provider, model: v.model ?? (loadModelConfig(ROOT).provider === provider ? loadModelConfig(ROOT).model : null), lang, store });
+    await chatTerminal({ provider, model: v.model ?? loadModelConfig(ROOT).models?.[provider], lang, store });
     return;
   }
   const provider = command === "explain" && v["dry-run"] ? v.provider ?? loadModelConfig(ROOT).provider ?? "none" : resolveProvider(v.provider, { rootDir: ROOT });
-  const model = v.model ?? (loadModelConfig(ROOT).provider === provider ? loadModelConfig(ROOT).model : null);
+  const model = v.model ?? loadModelConfig(ROOT).models?.[provider];
   if (command === "ask") {
     if (!v.question || v.question.length > 4000) deny("INVALID_ARGUMENTS");
     if (v["send-question"] !== true) deny("CONSENT_REQUIRED");
@@ -336,7 +336,7 @@ async function main() {
         `\x1b[38;2;52;211;153m│\x1b[0m  🌐 URL: \x1b[1m\x1b[38;2;56;189;248m${ui.url}command-center?lang=${v.lang || "pl"}\x1b[0m                               \x1b[38;2;52;211;153m│\x1b[0m\n` +
         `\x1b[38;2;52;211;153m│\x1b[0m  🤖 Claude Code CLI & Codex CLI Bridge + Local 1-Click Runner            \x1b[38;2;52;211;153m│\x1b[0m\n` +
         `\x1b[38;2;52;211;153m╰──────────────────────────────────────────────────────────────────────────╯\x1b[0m\n` +
-        `AI setup: ${ui.url}setup?lang=${v.lang || "pl"}\n` +
+        `AI setup: ${ui.url}command-center?lang=${v.lang || "pl"}#setup\n` +
         `Press Ctrl+C to stop the local interface.\n`,
     );
     await new Promise((resolve) => process.once("SIGINT", resolve));
