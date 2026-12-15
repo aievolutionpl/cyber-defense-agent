@@ -38,7 +38,7 @@ try {
     data.records=data.records.filter(r=>r.at&&(!v.from||r.at.slice(0,10)>=v.from)&&(!v.to||r.at.slice(0,10)<=v.to));
   }
   data.filtered=Boolean(v.source||v.from||v.to||v.asset||v.search);
-  const report=assess(data);
+  const report=assess({...data,format:'cda.fleet.v1'});
   const csv=()=>['demo,asset,score,coverage,freshness',...report.scores.map(s=>
     [report.demo,'asset_'+s.asset,s.score,s.coverage,s.freshness].join(','))].join('\r\n');
   console.log(({html:()=>render(report,v.lang),json:()=>JSON.stringify(report,null,2),

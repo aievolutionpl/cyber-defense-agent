@@ -2,6 +2,22 @@
 
 The playbooks in this folder are original summaries written for this skill. They are distilled from the public standards and open repositories below. Consult these when a task needs more depth than a playbook gives. None of them is bundled, installed or executed by this skill, and mentioning a tool is not permission to run it.
 
+## Agent review sources checked on 13 November 2026
+
+- [OWASP Top 10 for Agentic Applications 2026](https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/): official resource page, published 9 December 2025. Used to frame the review of authority, tools, memory and trust boundaries.
+- [OWASP ASVS 5.0.0](https://asvs.owasp.org/): the official site identifies 5.0.0 as its downloadable release. Used for testable application controls; no claim of full ASVS coverage.
+- [MCP security best practices, revision 2026-07-28](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices): current documentation reached from the latest-security URL. Used for token audience, proxy consent, state ownership, local server trust and outbound-request boundaries. Apply the revision supported by the reviewed target.
+
+These are public documentation reads, not checks of a user asset. The [agent playbook](agent-security.md) is original guidance, not a bundled scanner. Recheck sources when a version-specific decision depends on them.
+
+## CI/CD and container sources checked on 23 November 2026
+
+- [GitHub Actions secure use reference](https://docs.github.com/en/actions/reference/security/secure-use): script-injection mitigations and pinning third-party actions to a full-length commit SHA. Used in [supply chain and CI](supply-chain-and-ci.md).
+- [Securely using `pull_request_target`](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target): GitHub's own insecure example of checking out PR head code in a privileged trigger.
+- [Kubernetes Pod Security Standards](https://kubernetes.io/docs/concepts/security/pod-security-standards/): Privileged, Baseline and Restricted profiles and the fields each restricts. Used in [containers and cloud](containers-and-cloud.md).
+
+Background frameworks named in those playbooks (OWASP Top 10 CI/CD Security Risks, SLSA, OpenSSF Scorecard, OWASP Docker Security Cheat Sheet, CIS Benchmarks) frame questions; recheck them before quoting a specific requirement.
+
 ## Standards and catalogues
 
 | Source | Use it for |
@@ -38,7 +54,7 @@ The playbooks in this folder are original summaries written for this skill. They
 | anthropics/claude-code-security-review | diff-focused security review with false-positive filtering |
 | agamm/claude-code-owasp | compact OWASP Top 10:2025 / ASVS 5.0 reference for coding agents |
 | mukul975/Anthropic-Cybersecurity-Skills | a large community library of analyst playbooks mapped to ATT&CK and NIST CSF (includes dual-use material: stay within this skill's hard lines) |
-| OWASP Agentic Skills Top 10 | risks of skills and agent configuration themselves |
+| OWASP Top 10 for Agentic Applications 2026 | trust boundaries, tools and agent authority; see the checked primary sources above |
 
 ## Open-source tools a user may already run
 
@@ -54,6 +70,8 @@ Reports from these can be triaged with `import` when exported as SARIF or `cda.s
 | PyCQA/bandit, securego/gosec, eslint security plugins | language-specific code checks |
 | bridgecrewio/checkov, tfsec | infrastructure-as-code misconfiguration |
 | ossf/scorecard | supply-chain health of a repository |
+| zizmorcore/zizmor, rhysd/actionlint | GitHub Actions workflow security and correctness |
+| kubernetes Pod Security Admission, kyverno, open-policy-agent/gatekeeper | admission policy for Kubernetes workloads |
 | CISOfy/lynis | Linux and macOS host hardening audit |
 | drwetter/testssl.sh | TLS configuration detail |
 | OWASP ZAP (baseline scan), projectdiscovery/nuclei | web checks - active tools: authorized targets and a lab only |

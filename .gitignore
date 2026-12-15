@@ -12,3 +12,6 @@ test-results/
 .playwright-cli/
 .claude/settings.local.json
 .DS_Store
+
+/dist/portable/
+/runtime/

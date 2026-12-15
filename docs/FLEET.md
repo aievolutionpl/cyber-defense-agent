@@ -1,6 +1,16 @@
 # Offline fleet reports | Raporty zasobów
 
-![Synthetic demo](assets/fleet-demo.png)
+**Command Center → Raporty → Stan zasobów → Wypróbuj demo** uruchamia lokalny przykład bez dostępu do plików. Wybierz **Otwórz JSON**, aby zastąpić go własnym eksportem. **Wyczyść** usuwa podgląd. Dane nie trafiają do historii ani do AI.
+
+**Command Center → Reports → Asset health → Try demo** opens a synthetic example. Choose **Open JSON** for your own export. Clear or reload to remove it. Only one snapshot is displayed at a time. This tab does not upload data or add it to report history or AI context.
+
+Generate a private export using the example manifest below. Use a new filename.
+
+```sh
+node tools/fleet.mjs --root ../private --manifest fleet.json --approve backup.json --format json > ../private/summary.json
+```
+
+Open summary.json in Reports. Only cda.fleet.v1 exports up to 4 MiB are accepted. Use --asset to narrow a large export. Raw scanner files go through the CLI only. Scores are recalculated when opened, using local time. Evidence is operator-supplied and unauthenticated. Expand an asset for UTC timestamps and digest prefixes. Use the original report for full references.
 
 ## Szybki start
 
@@ -12,6 +22,8 @@ node tools/fleet.mjs --demo --format md --mode weekly
 ```
 
 Otwórz fleet-demo.html w przeglądarce. Każde uruchomienie generuje od nowa 30 dni fikcyjnej historii 29 zasobów. Aby uzyskać PDF, rozwiń potrzebne sekcje, wybierz Drukuj i sprawdź podgląd przed zapisaniem. Wynik dotyczy wyłącznie dostępnych kontroli. 100% przy pokryciu 25% oznacza jedną zaliczoną kontrolę z czterech możliwych.
+
+![Raport demo dla 29 fikcyjnych zasobów · Standalone report for 29 synthetic assets](assets/fleet-demo.png)
 
 ## Import | Windows, macOS and Linux
 
@@ -54,6 +66,6 @@ Four equal checks. Latest dated completed nonempty scan without detections passe
 | Individual audits and retests | Manifest and history across assets | Editable registry inside Command Center |
 | Existing scanner imports | Four independent offline parsers | Verified online connectivity and marketplace |
 | Consent-gated analyst | Local deterministic Markdown summaries | Reviewed model handoff and evidence-level recommendations |
-| Current dashboard and PDF workflow | Standalone bilingual HTML, JSON and CSV | Native fleet PDF, portable launchers and full UI integration |
+| Current dashboard and PDF workflow | Bilingual HTML, JSON, CSV and tab-only dashboard preview | Native fleet PDF, portable launchers and full UI integration |
 
 [Architecture](ARCHITECTURE_V2.md) · [Upstream documentation](OPEN_SOURCE_INTEGRATIONS.md) · [Roadmap](UPGRADE_PLAN.md) · [Responsible use](RESPONSIBLE_USE.md)

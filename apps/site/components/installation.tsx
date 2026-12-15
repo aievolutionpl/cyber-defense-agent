@@ -8,14 +8,14 @@ type MissionId = 'demo' | 'code' | 'pc' | 'web';
 
 export function Installation({ locale }: { locale: Locale }) {
   const pl = locale === 'pl';
-  const [active, setActive] = useState('claude');
+  const [active, setActive] = useState('ui');
   const [mission, setMission] = useState<MissionId>('demo');
 
   const missions: { id: MissionId; label: [string, string]; cmd: string; promptSuffix: [string, string] }[] = [
     {
       id: 'demo',
       label: ['Quick Demo', 'Szybkie Demo'],
-      cmd: 'node tools/demo.mjs',
+      cmd: `node tools/demo.mjs --lang ${locale}`,
       promptSuffix: [
         'Run the bundled demo (node tools/demo.mjs) and summarize the finding, blocked out-of-scope file and retest.',
         'Uruchom lokalne demo (node tools/demo.mjs) i podsumuj wykrytą lukę, zablokowany plik poza zakresem oraz retest.',
@@ -24,7 +24,7 @@ export function Installation({ locale }: { locale: Locale }) {
     {
       id: 'code',
       label: ['Code Audit', 'Audyt kodu'],
-      cmd: 'node tools/cda.mjs scope --root . --git-staged --name audit',
+      cmd: 'node tools/cda.mjs start',
       promptSuffix: [
         'Review my project before release. Propose an exact file scope first and wait for my approval.',
         'Przejrzyj mój projekt przed publikacją. Najpierw zaproponuj dokładny zakres plików i poczekaj na moją zgodę.',
@@ -33,19 +33,19 @@ export function Installation({ locale }: { locale: Locale }) {
     {
       id: 'pc',
       label: ['Computer & CVEs', 'Komputer i CVE'],
-      cmd: 'node tools/cda.mjs inventory --name pc --yes',
+      cmd: 'node tools/cda.mjs start',
       promptSuffix: [
-        'Check my computer for installed software, open ports and known vulnerabilities (OSV.dev + CISA KEV).',
-        'Sprawdź mój komputer: zainstalowane programy, otwarte porty oraz znane luki w OSV.dev i CISA KEV.',
+        'Plan a computer review. Ask before local inventory, then ask separately before sharing package names, versions and ecosystems with OSV.dev and downloading CISA KEV.',
+        'Zaplanuj przegląd komputera. Zapytaj o zgodę na lokalną inwentaryzację, a osobno o wysłanie nazw, wersji i ekosystemów pakietów do OSV.dev oraz pobranie CISA KEV.',
       ],
     },
     {
       id: 'web',
       label: ['Website Check', 'Strona WWW'],
-      cmd: 'node tools/cda.mjs web --url https://your-site.pl --name site --authorized',
+      cmd: 'node tools/cda.mjs start',
       promptSuffix: [
-        'Passively check my website security headers (HTTPS, HSTS, CSP, cookies, CORS, TLS).',
-        'Sprawdź pasywnie zabezpieczenia mojej strony WWW (HTTPS, HSTS, CSP, cookies, CORS, certyfikat TLS).',
+        'Plan a passive website check. Confirm the exact URL and my authorization before sending requests. Explain the scope and limits.',
+        'Zaplanuj pasywną kontrolę strony. Potwierdź dokładny adres i moje uprawnienia przed wysłaniem zapytań. Wyjaśnij zakres i ograniczenia.',
       ],
     },
   ];
@@ -66,21 +66,21 @@ export function Installation({ locale }: { locale: Locale }) {
       label: 'Codex CLI',
       command: `node tools/cda.mjs agent --host codex --mission ${mission} --lang ${locale}\ncodex`,
       prompt: `$cyber-defense ${currentMission.promptSuffix[i]}`,
-      anchor: '#codex',
+      anchor: '#openai-codex',
     },
     {
       id: 'ui',
-      label: pl ? 'Mini Interfejs GUI' : 'Mini Web UI',
+      label: pl ? 'Panel lokalny' : 'Local dashboard',
       command: `node tools/cda.mjs ui --lang ${locale}`,
       prompt: currentMission.cmd,
-      anchor: '#szybki-start-w-60-sekund',
+      anchor: pl ? '#szybki-start' : '#quick-start',
     },
     {
       id: 'tui',
       label: pl ? 'Terminal Pro (PL/EN)' : 'Pro Terminal (PL/EN)',
       command: `node tools/cda.mjs start`,
       prompt: currentMission.cmd,
-      anchor: '#szybki-start-w-60-sekund',
+      anchor: pl ? '#szybki-start' : '#quick-start',
     },
   ];
 
@@ -104,7 +104,7 @@ export function Installation({ locale }: { locale: Locale }) {
         label={pl ? 'Środowisko agenta' : 'Agent environment'}
       />
 
-      <div className="mission-picker-bar" role="group" aria-label={pl ? 'Wybierz scenariusz' : 'Choose scenario'}>
+      {active !== 'ui' && <div className="mission-picker-bar" role="group" aria-label={pl ? 'Wybierz scenariusz' : 'Choose scenario'}>
         <span className="mission-picker-label">
           <Sparkles size={13} aria-hidden="true" />
           {pl ? 'Scenariusz:' : 'Mission:'}
@@ -120,8 +120,7 @@ export function Installation({ locale }: { locale: Locale }) {
             {m.label[i]}
           </button>
         ))}
-      </div>
-
+      </div>}
       {hosts.map(host => (
         <div
           key={host.id}
@@ -157,13 +156,21 @@ export function Installation({ locale }: { locale: Locale }) {
               </code>
             </pre>
 
+            {host.id === 'ui' ? (
+              <div className="install-status">
+                <strong>{pl ? 'Pierwszy raport' : 'Your first report'}</strong>
+                <p>{pl
+                  ? 'Otwórz adres z terminala. Wybierz Otwórz demo → Uruchom demo. Wróć do Command Center, włącz Pokaż demo i otwórz Plan napraw. Wybierz zadanie P1 z raportu sprzed zmiany.'
+                  : 'Open the address printed in the terminal. Choose Open demo → Run demo. Return to Command Center, turn on Include demo and open Repair plan. Select the P1 task from the original report.'}</p>
+              </div>
+            ) : (<>
             <div className="command-caption">
               <span>
                 02 /{' '}
-                {host.id === 'ui' || host.id === 'tui'
+                {host.id === 'tui'
                   ? pl
-                    ? 'LUB WYWOŁAJ BEZPOŚREDNIO KOMENDĘ'
-                    : 'OR RUN DIRECT CLI COMMAND'
+                    ? 'BEZPIECZNY PUNKT STARTU'
+                    : 'A SAFE STARTING POINT'
                   : pl
                     ? 'GOTOWY PROMPT DO CZATU AGENTA'
                     : 'READY PROMPT FOR AGENT CHAT'}
@@ -178,14 +185,15 @@ export function Installation({ locale }: { locale: Locale }) {
               <code>{host.prompt}</code>
             </pre>
 
+            </>)}
             <p className="install-status">
               {pl
-                ? 'Kolorowy terminal (PL/EN) oraz lokalny Mini Interfejs (127.0.0.1:3109) łączą się z Claude Code CLI i Codex CLI. Zero zewnętrznych zależności npm.'
-                : 'The bilingual color TUI (PL/EN) and local Mini Web Interface (127.0.0.1:3109) bridge directly with Claude Code CLI and Codex CLI. Zero external npm dependencies.'}
+                ? 'CLI i panel lokalny działają bez instalacji pakietów npm. Możesz omówić raport z modelem lokalnym, przez API lub zalogowane narzędzie Codex albo Claude Code. Przed wysłaniem sprawdź podgląd i warunki dostawcy.'
+                : 'The CLI and local dashboard need no npm install. Discuss a report with a local model, an API or a signed-in Codex or Claude Code CLI. Review the preview and provider terms before sending.'}
             </p>
             <div className="install-footer">
-              <span>Node.js 22+ · Git · MIT · AI Evolution Polska</span>
-              <a href={github(`/blob/main/README.md${host.anchor}`)}>
+              <span>Node.js 22+ · Git · MIT · {pl ? 'Demo bez klucza API' : 'No API key for demo'}</span>
+              <a href={github(`/blob/main/${pl ? 'README.md' : 'README.en.md'}${host.anchor}`)}>
                 {pl ? 'Pełna instrukcja' : 'Full instructions'}
                 <ArrowUpRight size={14} />
               </a>

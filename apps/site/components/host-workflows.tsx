@@ -7,14 +7,14 @@ const hosts = [
     logo: "codex",
     tone: "#f8fafc",
     entry: "$cyber-defense",
-    label: ["Shared skill entry", "Gotowy punkt wejścia"],
+    label: ["Dedicated command", "Gotowe polecenie"],
   },
   {
     name: "Claude Code",
     logo: "claudecode",
     tone: "#f59e0b",
     entry: "/cyber-defense",
-    label: ["Shared skill entry", "Gotowy punkt wejścia"],
+    label: ["Dedicated command", "Gotowe polecenie"],
   },
   {
     name: "Cursor",
@@ -59,15 +59,15 @@ export function HostWorkflows({ locale }: { locale: Locale }) {
         <div className="host-heading">
           <div>
             <span className="eyebrow">
-              {pl ? "01 / UNIWERSALNA INTEGRACJA" : "01 / UNIVERSAL INTEGRATION"}
+              {pl ? "ZGODNOŚĆ" : "COMPATIBILITY"}
             </span>
             <h2 id="hosts-title">
-              {pl ? "Jeden skill. Każdy agent." : "One skill. Every agent."}
+              {pl ? "Wybierz swojego agenta." : "Choose your AI agent."}
             </h2>
             <p className="host-subtitle">
               {pl
-                ? "Otwórz sklonowane repozytorium w swoim ulubionym agencie. Skill jest od razu widoczny — bez instalacji wtyczek i bez konfiguracji."
-                : "Open the cloned repository in your favorite agent. The skill is immediately available — no plugins to install or configure."}
+                ? "Codex i Claude Code mają gotowe polecenia. Poniżej znajdziesz też informacje o obsłudze projektu w innych narzędziach."
+                : "Codex and Claude Code have dedicated commands. For other tools, check the support shown below."}
             </p>
           </div>
           <a className="host-compat-link" href={github("/blob/main/docs/HOST_COMPATIBILITY.md")}>

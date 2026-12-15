@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="__CDA_LANG__">
+<head>
+  <meta charset="utf-8">
+  <meta name="cda-token" content="__CDA_TOKEN__">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Cyber Defense Agent · Command Center</title>
+  <link rel="icon" href="/panel-icon.svg">
+  <link rel="stylesheet" href="/assets/command-center.css">
+  <link rel="stylesheet" href="/assets/history.css">
+  <link rel="stylesheet" href="/assets/repair-plan.css">
+  <script type="module" src="/assets/command-center.js"></script>
+  <link rel="stylesheet" href="/assets/fleet.css">
+  <script type="module" src="/assets/fleet.js"></script>
+</head>
+<body>
+<a class="skip" href="#main" data-label="skip"></a>
+<aside class="rail">
+  <a class="brand" href="/command-center?lang=__CDA_LANG__">
+    <svg viewBox="0 0 44 48" aria-hidden="true">
+      <defs><linearGradient id="shield" x2=".7" y2="1"><stop stop-color="#95ffff"/><stop offset=".52" stop-color="#21e4f2"/><stop offset="1" stop-color="#2a7dff"/></linearGradient></defs>
+      <path fill="url(#shield)" d="M22 1 42 8v12c0 11-8 21-20 27C9 40 2 31 2 20V8z"/>
+      <path fill="#0a1528" d="M22 6 37 11v9c0 9-6 16-15 22C12 36 7 29 7 20v-9z"/>
+      <path fill="url(#shield)" d="m22 10 11 4v5l-11-4-6 2v4l10 4 7-3q-2 9-11 15l-10-9 10 4 3-3-14-5V14z"/>
+    </svg>
+    <span>Cyber Defense<small>AGENT</small></span>
+  </a>
+  <button class="icon-only" id="menu" data-icon="menu" aria-expanded="false" aria-controls="navigation"></button>
+  <nav id="navigation" aria-label="Command Center">
+    <div class="nav-group">
+      <div class="eyebrow" data-label="monitoring"></div>
+      <button data-view="overview" aria-current="page" data-icon="grid" data-label="overview"></button>
+      <button data-view="timeline" data-icon="timeline" data-label="timeline"></button>
+      <button data-view="plan" data-icon="plan" data-label="plan"></button>
+      <button data-view="assets" data-icon="files" data-label="assets"></button>
+      <button data-view="radar" data-icon="radar">Threat Radar</button>
+      <button data-view="patches" data-icon="updates" data-label="patches"></button>
+    </div>
+    <div class="nav-group">
+      <div class="eyebrow" data-label="tools"></div>
+      <button data-view="agents" data-icon="bot" data-label="agents"></button>
+      <a data-icon="folder" href="/workspace?lang=__CDA_LANG__#projects" data-label="projects"></a>
+      <a data-icon="scan" href="/?lang=__CDA_LANG__#findings" data-label="findings"></a>
+      <a data-icon="settings" id="setupLink" href="/setup?lang=__CDA_LANG__#ai" data-label="setup"></a>
+    </div>
+    <div class="nav-foot">
+      <a href="/workspace?lang=__CDA_LANG__&amp;mission=demo" id="demo" data-icon="demo" data-label="demo"></a>
+      <div class="version">AI Evolution Polska <span>v0.4.0</span></div>
+    </div>
+  </nav>
+</aside>
+<main id="main" tabindex="-1">
+  <header>
+    <div class="heading"><h1 id="title">Command Center</h1><span class="local" data-label="local"></span></div>
+    <div class="actions">
+      <button id="quickOpen" data-icon="search" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k"><span data-label="search"></span><kbd>Ctrl K</kbd></button>
+      <div class="languages"><a href="?lang=pl" lang="pl">PL</a><a href="?lang=en" lang="en">EN</a></div>
+      <button id="refresh" data-icon="refresh" class="icon-only"></button>
+      <button class="primary" data-view="start" data-icon="plus" data-label="newAudit"></button>
+    </div>
+  </header>
+  <div class="statusbar">
+    <p id="notice" role="status" data-label="loading"></p>
+    <label class="toggle"><input id="includeDemo" type="checkbox" role="switch"><span data-label="demoLabel"></span></label>
+  </div>
+  <section id="overview" class="view">
+    <div id="metrics"></div>
+    <div class="board">
+      <article class="card map">
+        <div class="card-head">
+          <h2 data-label="globeTitle" data-icon="globe"></h2>
+          <div class="controls" hidden>
+            <button id="pause" class="icon-only"></button>
+            <button id="reset" data-icon="reset" class="icon-only"></button>
+          </div>
+        </div>
+        <canvas id="world" tabindex="0" role="img"></canvas>
+        <a class="pin code" href="/workspace?lang=__CDA_LANG__&amp;mission=project" data-icon="code" data-label="project"></a>
+        <a class="pin pc" href="/workspace?lang=__CDA_LANG__&amp;mission=pc" data-icon="pc" data-label="pc"></a>
+        <a class="pin web" href="/workspace?lang=__CDA_LANG__&amp;mission=web" data-icon="globe" data-label="web"></a>
+        <div class="map-foot">
+          <p class="map-caption" data-label="mapCaption" data-icon="hand"></p>
+          <button class="to-history" data-view="timeline" data-icon="timeline" data-label="timeline"></button>
+        </div>
+      </article>
+      <article class="card integrations">
+        <div class="card-head">
+          <h2 data-label="agents" data-icon="bot"></h2>
+          <a class="icon-only" href="/setup?lang=__CDA_LANG__#ai" id="agentSetup" data-icon="settings"></a>
+        </div>
+        <div id="shortlist"></div>
+        <button class="all-agents" data-view="agents"><span data-label="allAgents"></span><span data-icon="arrow"></span></button>
+      </article>
+      <article class="card recent">
+        <div class="card-head"><h2 data-label="recent" data-icon="clock"></h2><button class="link" data-view="assets"><span data-label="all"></span><span data-icon="arrow"></span></button></div>
+        <div id="recentList"></div>
+      </article>
+      <article class="card breakdown">
+        <div class="card-head"><h2 data-label="priorities" data-icon="chart"></h2></div>
+        <div id="priorityChart"></div>
+        <p class="muted" data-label="countNote"></p>
+      </article>
+    </div>
+  </section>
+  <section id="plan" class="view" hidden>
+    <div id="planEmpty" class="card" hidden></div>
+    <div id="planContent" hidden>
+      <article class="card plan-overview">
+        <div class="plan-top">
+          <label><span data-label="source"></span><select id="planSource"></select></label>
+          <div class="actions">
+            <button id="planDetails" data-icon="files" data-label="details"></button>
+            <button id="planCopy" data-icon="copy" data-label="copyPlan"></button>
+          </div>
+        </div>
+        <p id="planInfo"></p>
+        <div id="planStages" role="group"></div>
+        <svg id="planProgress" aria-hidden="true" viewBox="0 0 100 1" preserveAspectRatio="none"></svg>
+        <p id="planStatus" role="status"></p>
+      </article>
+      <div id="planBoard" hidden>
+        <article class="card">
+          <div class="card-head"><h2 data-icon="plan" data-label="queue"></h2><select id="planPriority"></select></div>
+          <div id="planItems"></div>
+          <div id="planPages" class="detail-pages"></div>
+        </article>
+        <article class="card" id="planFocus" aria-labelledby="planTitle" hidden>
+          <div id="planTag"></div>
+          <h2 id="planTitle" tabindex="-1"></h2>
+          <div id="planSteps"></div>
+          <div id="planActions" role="group"></div>
+          <p class="muted" data-label="planNote"></p>
+          <button id="planDiscuss" data-icon="bot"></button>
+        </article>
+      </div>
+    </div>
+  </section>
+  <section id="timeline" class="view" hidden>
+    <div class="board">
+      <article class="card history-chart">
+        <div class="card-head">
+          <h2 data-icon="timeline" data-label="historyTitle"></h2>
+          <select id="historyRange"></select>
+        </div>
+        <div id="historyLegend"></div>
+        <div id="historyPlot"></div>
+        <div id="historyControls">
+          <button id="historyPlay" class="icon-only"></button>
+          <button id="historyPrev" class="icon-only" data-icon="previous"></button>
+          <input id="historySeek" type="range" min="0" step="1">
+          <button id="historyNext" class="icon-only" data-icon="next"></button>
+          <span id="historyIndex"></span>
+        </div>
+        <p id="historyNote" class="muted"></p>
+      </article>
+      <article class="card history-info">
+        <div class="card-head"><h2 data-icon="files" data-label="chosenReport"></h2></div>
+        <div id="historyFocus" aria-live="polite" aria-atomic="true"></div>
+        <div class="actions" id="historyActions">
+          <button id="historyDetails" class="primary" data-label="details"></button>
+          <button id="historyDiscuss" data-icon="bot" data-label="discuss"></button>
+        </div>
+      </article>
+    </div>
+    <article class="card compare-card">
+      <div class="card-head"><h2 data-icon="compare" data-label="compareTitle"></h2></div>
+      <p class="muted" data-label="compareNote"></p>
+      <div id="compareInputs">
+        <label><span data-label="before"></span><select id="historyBefore"></select></label>
+        <span data-icon="arrow"></span>
+        <label><span data-label="after"></span><select id="historyAfter"></select></label>
+        <button id="compareRun" data-label="compare" data-icon="compare" class="primary"></button>
+      </div>
+      <p id="compareStatus" role="status"></p>
+      <div id="compareResult"></div>
+    </article>
+  </section>
+  <section id="start" class="view" hidden>
+    <h2 data-label="startHeading"></h2><p class="muted" data-label="startNote"></p>
+    <div id="missionCards" class="mission-grid"></div>
+    <article class="card"><h2 data-label="flowHeading"></h2><ol id="flowSteps"></ol><p class="muted" data-label="flowNote"></p></article>
+  </section>
+  <section id="assets" class="view" hidden>
+    <article id="fleet" class="card"></article>
+    <article class="card">
+      <div class="card-head"><h2 data-label="assetHeading"></h2><a class="link" href="/workspace?lang=__CDA_LANG__#reports" data-label="documents"></a></div>
+      <p class="muted" data-label="assetNote"></p>
+      <div class="filters">
+        <label><span data-label="searchReports"></span><input id="assetSearch" type="search" maxlength="64"></label>
+        <label><span data-label="filter"></span><select id="assetFilter"></select></label>
+      </div>
+      <div id="snapshotList"></div>
+    </article>
+  </section>
+  <section id="radar" class="view" hidden>
+    <article class="card">
+      <h2 data-label="monitorTitle" data-icon="radar"></h2>
+      <p class="muted" data-label="monitorNote"></p><p id="monitorStatus" role="status"></p>
+      <label class="check"><input type="checkbox" id="monitorConsent"><span data-label="monitorConsentLabel"></span></label>
+      <div class="actions"><button id="monitorStart" class="primary" disabled data-label="monitorStart"></button><button id="monitorStop" disabled data-label="monitorStop"></button></div>
+      <div id="monitorMatches"></div>
+    </article>
+    <article class="card">
+      <h2 data-label="advisoryHeading"></h2><p data-label="advisoryNote" class="muted"></p><p id="radarSummary"></p>
+      <label><span data-label="searchLabel"></span><input id="radarFilter" type="search" maxlength="100"></label><div id="radarList"></div>
+    </article>
+  </section>
+  <section id="patches" class="view" hidden>
+    <article class="card"><h2 data-label="patchHeading" data-icon="updates"></h2><p data-label="patchNote" class="muted"></p><div id="patchList"></div></article>
+  </section>
+  <section id="agents" class="view" hidden>
+    <article class="card">
+      <div class="card-head"><h2 data-label="chooseAgent" data-icon="bot"></h2><a class="link" href="/workspace?lang=__CDA_LANG__#terminal" data-label="chats"></a></div>
+      <p class="muted" data-label="agentNote"></p>
+      <div id="agentList"></div>
+      <div class="card-head" id="agentSelected">
+        <h2 id="agentName"></h2><a class="link" id="configure" data-label="configure"></a>
+      </div>
+      <div id="noSource" hidden></div>
+      <div id="compose" hidden>
+        <div class="filters">
+          <label><span data-label="source"></span><select id="agentSource"></select></label>
+          <label><span data-label="task"></span><select id="agentTask"></select></label>
+        </div>
+        <button id="preview" data-icon="files" data-label="preview"></button>
+        <div id="packet" hidden>
+          <h3 id="destination"></h3>
+          <p class="muted" data-label="briefNote"></p>
+          <details><summary data-label="system"></summary><pre id="system"></pre></details>
+          <pre tabindex="0" id="prompt"></pre>
+          <button data-icon="copy" id="copy" data-label="copy"></button>
+          <label class="check"><input type="checkbox" id="share"><span id="shareLabel"></span></label>
+          <button class="primary" id="send" data-label="send" disabled></button>
+        </div>
+        <p id="agentStatus" role="status"></p>
+        <div id="response" hidden><h3 id="answerLabel"></h3><pre id="answer"></pre></div>
+      </div>
+    </article>
+  </section>
+</main>
+<dialog id="quick" class="card" aria-labelledby="quickTitle">
+  <div class="card-head">
+    <h2 id="quickTitle" data-icon="search" data-label="quickTitle"></h2>
+    <button class="icon-only" data-icon="close" id="quickClose"></button>
+  </div>
+  <input id="quickQuery" maxlength="100" type="search" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="quickList" autocomplete="off" spellcheck="false" autofocus>
+  <div id="quickList" role="listbox" aria-labelledby="quickTitle"></div>
+  <p id="quickNote" class="muted" role="status"></p>
+</dialog>
+<dialog id="detail" aria-labelledby="detailTitle" class="card">
+  <div class="card-head"><h2 id="detailTitle"></h2><button id="closeDetail" class="icon-only" autofocus>×</button></div>
+  <p class="muted" id="detailMeta" role="status"></p>
+  <div id="detailBody"></div>
+  <div class="actions"><button id="openPlan" class="primary" data-icon="plan" data-label="plan" hidden></button><button id="discuss" data-icon="bot" data-label="discuss"></button><a id="json" target="_blank" rel="noopener" class="link" data-label="json"></a></div>
+</dialog>
+</body>
+</html>

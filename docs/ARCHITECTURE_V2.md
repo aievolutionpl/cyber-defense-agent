@@ -1,6 +1,6 @@
 # Offline evidence architecture
 
-The first v2 increment uses a separate local CLI and a static PL/EN report. The existing Command Center, project workspace and public site retain their own entry points. This document defines boundaries for the increment and for future extensions.
+The offline fleet CLI generates a standalone report in Polish or English. Command Center can open a `cda.fleet.v1` JSON export in the current tab. Both use the same [scoring rules](../tools/workspace-panel/fleet-score.js) and [synthetic data](../tools/workspace-panel/fleet-demo.js). See the [original design review](PROJECT_AUDIT.md) and [import guide](FLEET.md).
 
 ## Processing contract
 

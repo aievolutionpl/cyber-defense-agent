@@ -1,60 +1,43 @@
+import {
+  detectProviders,
+  discoverLocalModels,
+  saveModelConfig,
+  loadModelConfig,
+  callModel,
+  systemPrompt,
+  buildBrief,
+  briefPrompt,
+  renderExplanation,
+  validateProvider,
+  validateModelName,
+  storeApiKey,
+  PROVIDERS,
+} from "./providers.mjs";
+import { buildOverview, chatWithModel, readStoredReports } from "./panel-api.mjs";
+import { runDoctor } from "./doctor.mjs";
+import { createProject, listProjects, setArchived } from "./projects.mjs";
 import http from "node:http";
 import crypto from "node:crypto";
 import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { dashboardSessions, ALLOWED_AGENT_HOSTS, validateAgentHost, resolveAgentBinary, detectAgents, buildAgentBridge, detectAgentAuthError, getAgentSessions, stopAgentSession, launchAgentSession, checkCodexConnection } from "./agent-sessions.mjs";
+export { ALLOWED_AGENT_HOSTS, validateAgentHost, resolveAgentBinary, detectAgents, buildAgentBridge, detectAgentAuthError, getAgentSessions, stopAgentSession, launchAgentSession, checkCodexConnection };
+import { repairGuide, getGuidedAudit, listGuidedAudits, startGuidedAudit, cancelGuidedAudit, resumeGuidedAudit, approveGuidedAudit } from "./guided-reviews.mjs";
+export { getGuidedAudit, listGuidedAudits, startGuidedAudit, cancelGuidedAudit, resumeGuidedAudit, approveGuidedAudit };
+import { ROOT, resolveContainedPath } from "./local-paths.mjs";
+export { resolveContainedPath };
 
-const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-
-/** Strictly allowlisted AI agent hosts. Prevents path injection or arbitrary command lookup. */
-export const ALLOWED_AGENT_HOSTS = Object.freeze(["claude", "codex", "hermes"]);
-
-/** Validate agent host identifier against the strict allowlist. */
-export function validateAgentHost(host) {
-  if (typeof host !== "string" || !ALLOWED_AGENT_HOSTS.includes(host)) {
-    const err = new Error("INVALID_AGENT_HOST");
-    err.code = "INVALID_AGENT_HOST";
-    throw err;
-  }
-  return host;
-}
-
-/**
- * Resolve a path strictly inside baseDir. Rejects traversal (..), null bytes, drive prefixes,
- * or any resolved target that escapes baseDir.
- */
-export function resolveContainedPath(baseDir, ...segments) {
-  if (typeof baseDir !== "string" || !baseDir) {
-    const err = new Error("PATH_OUTSIDE_BOUNDARY");
-    err.code = "PATH_OUTSIDE_BOUNDARY";
-    throw err;
-  }
-  for (const seg of segments) {
-    if (
-      typeof seg !== "string" ||
-      !seg ||
-      seg.includes("\0") ||
-      seg.includes("..") ||
-      seg.includes(":") ||
-      seg.startsWith("/") ||
-      seg.startsWith("\\")
-    ) {
-      const err = new Error("PATH_OUTSIDE_BOUNDARY");
-      err.code = "PATH_OUTSIDE_BOUNDARY";
-      throw err;
-    }
-  }
-  const baseResolved = path.resolve(baseDir);
-  const targetResolved = path.resolve(baseResolved, ...segments);
-  const rel = path.relative(baseResolved, targetResolved);
-  if (!rel || rel.startsWith("..") || path.isAbsolute(rel)) {
-    const err = new Error("PATH_OUTSIDE_BOUNDARY");
-    err.code = "PATH_OUTSIDE_BOUNDARY";
-    throw err;
-  }
-  return targetResolved;
-}
+import { StateStore, scopeDigest } from "./scope.mjs";
+import { renderPanel } from "./panel.mjs";
+import { repairPlan } from "./repair-plan.mjs";
+import { commandCenterData, compareHistory, snapshotDetail } from "./command-center.mjs";
+import { agentPreview, requestAgentReview } from "./agent-review.mjs";
+import { createKevMonitor } from "./kev-monitor.mjs";
+import { listModules } from "./module-runner.mjs";
+import { projectFindings, projectLocalHistory } from "./finding-v2.mjs";
+import { createPdf, isPdf } from "./pdf.mjs";
+import { reportCatalog, reportBrief, reportSources, reportActions, createComparison, renameConversation } from "./workbench.mjs";
 
 /**
  * Verify that an HTTP request originates from localhost (127.0.0.1 / localhost)
@@ -65,8 +48,6 @@ export function verifyLocalRequest(req, port, { token = null, requireToken = fal
   const allowedHosts = new Set([
     `127.0.0.1:${port}`,
     `localhost:${port}`,
-    "127.0.0.1",
-    "localhost",
   ]);
   if (!hostHeader || !allowedHosts.has(hostHeader)) {
     const err = new Error("INVALID_HOST_HEADER");
@@ -78,8 +59,6 @@ export function verifyLocalRequest(req, port, { token = null, requireToken = fal
   const allowedOrigins = new Set([
     `http://127.0.0.1:${port}`,
     `http://localhost:${port}`,
-    "http://127.0.0.1",
-    "http://localhost",
   ]);
   if (origin && !allowedOrigins.has(origin)) {
     const err = new Error("INVALID_ORIGIN");
@@ -117,436 +96,9 @@ export function verifyLocalRequest(req, port, { token = null, requireToken = fal
   return true;
 }
 
-/**
- * Unified binary resolution across Node and PowerShell/cmd on Windows, macOS, and Linux.
- * Discovers all matching binaries on PATH, picks the canonical executable (.cmd / .exe on Windows),
- * probes its version, and flags when multiple shadowed versions exist on the machine.
- */
-export function resolveAgentBinary(host, { execSyncImpl = execFileSync, platform = process.platform } = {}) {
-  validateAgentHost(host);
-  const candidates = [];
-  if (platform === "win32") {
-    try {
-      const out = execSyncImpl("where.exe", [host], {
-        encoding: "utf8",
-        timeout: 2000,
-        stdio: ["ignore", "pipe", "ignore"],
-        windowsHide: true,
-      });
-      for (const line of String(out).split(/\r?\n/)) {
-        const trimmed = line.trim();
-        if (trimmed) candidates.push(trimmed);
-      }
-    } catch {
-      /* where.exe found nothing */
-    }
-  } else {
-    try {
-      const out = execSyncImpl("which", ["-a", host], {
-        encoding: "utf8",
-        timeout: 2000,
-        stdio: ["ignore", "pipe", "ignore"],
-      });
-      for (const line of String(out).split(/\r?\n/)) {
-        const trimmed = line.trim();
-        if (trimmed) candidates.push(trimmed);
-      }
-    } catch {
-      /* which found nothing */
-    }
-  }
-
-  // Prefer .cmd or .exe on Windows so Node and PowerShell invoke the exact same shim/binary
-  const ordered = [...candidates].sort((a, b) => {
-    const rank = (p) => (/\.exe$/i.test(p) ? 0 : /\.cmd$/i.test(p) ? 1 : /\.bat$/i.test(p) ? 2 : 3);
-    return rank(a) - rank(b);
-  });
-
-  const probeList = ordered.length
-    ? ordered
-    : platform === "win32"
-      ? [`${host}.cmd`, `${host}.exe`, host]
-      : [host];
-
-  const versionByPath = [];
-  let chosen = null;
-
-  for (const bin of probeList) {
-    try {
-      const out = execSyncImpl(bin, ["--version"], {
-        encoding: "utf8",
-        timeout: 2500,
-        stdio: ["ignore", "pipe", "ignore"],
-        windowsHide: true,
-      }).trim();
-      const ver = out.split(/\r?\n/)[0]?.slice(0, 80) || "detected";
-      versionByPath.push({ path: bin, version: ver });
-      if (!chosen) chosen = { executablePath: bin, version: ver };
-    } catch {
-      /* candidate failed */
-    }
-  }
-
-  const distinctVersions = [...new Set(versionByPath.map((v) => v.version))];
-  return {
-    installed: Boolean(chosen),
-    executablePath: chosen ? chosen.executablePath : host,
-    version: chosen ? chosen.version : null,
-    candidates: versionByPath,
-    multipleVersions: distinctVersions.length > 1,
-    versionWarning:
-      distinctVersions.length > 1
-        ? `Multiple ${host} versions found in PATH (${versionByPath.map((v) => `${v.path} -> ${v.version}`).join("; ")}). Using ${chosen.executablePath}.`
-        : null,
-  };
-}
-
-/** Safely detect installed AI agent CLIs without shell interpolation. */
-export function detectAgents(options = {}) {
-  const claude = resolveAgentBinary("claude", options);
-  const codex = resolveAgentBinary("codex", options);
-  const hermes = resolveAgentBinary("hermes", options);
-
-  return {
-    claude: {
-      name: "Claude Code CLI",
-      command: "claude",
-      entry: ".claude/skills/cyber-defense/SKILL.md",
-      entryExists: fs.existsSync(path.join(ROOT, ".claude/skills/cyber-defense/SKILL.md")),
-      ...claude,
-    },
-    codex: {
-      name: "OpenAI Codex CLI",
-      command: "codex",
-      entry: ".agents/skills/cyber-defense/SKILL.md",
-      entryExists: fs.existsSync(path.join(ROOT, ".agents/skills/cyber-defense/SKILL.md")),
-      ...codex,
-    },
-    hermes: {
-      name: "Hermes Agent",
-      command: "hermes",
-      entry: ".hermes/skills/cyber-defense/SKILL.md",
-      entryExists: fs.existsSync(path.join(ROOT, ".hermes/skills/cyber-defense/SKILL.md")),
-      ...hermes,
-    },
-  };
-}
-
-/** Build structured prompts and CLI invocations for Claude Code, Codex and Hermes. */
-export function buildAgentBridge({ host = "claude", mission = "demo", target = "", lang = "pl", executablePath = null } = {}) {
-  const safeHost = validateAgentHost(typeof host === "string" ? host.toLowerCase() : "");
-  const pl = lang === "pl";
-  const cleanTarget = String(target || "").replace(/[\r\n"`$]/g, "").trim().slice(0, 200);
-  const prefix = safeHost === "codex" ? "$cyber-defense" : "/cyber-defense";
-
-  const missions = {
-    demo: {
-      title: pl ? "Szybkie Demo End-to-End" : "Quick End-to-End Demo",
-      prompt: pl
-        ? `${prefix} Uruchom lokalne demo (node tools/demo.mjs), przeanalizuj wygenerowane raporty w .cda/reports/ i podsumuj po polsku wykrytą lukę lodash, zablokowany plik poza zakresem oraz wynik retestu.`
-        : `${prefix} Run the bundled demo (node tools/demo.mjs), inspect .cda/reports/, and summarize the lodash finding, blocked out-of-scope read, and retest verification.`,
-    },
-    code: {
-      title: pl ? "Audyt Kodu i Zależności" : "Code & Dependency Audit",
-      prompt: pl
-        ? `${prefix} Przeprowadź przegląd bezpieczeństwa projektu${cleanTarget ? ` w katalogu "${cleanTarget}"` : ""}. Najpierw zaproponuj dokładny zakres plików (scope) i poczekaj na moją zgodę (approve --yes), a następnie sprawdź zależności i 8 reguł lokalnych v0.2.`
-        : `${prefix} Conduct a security review of the project${cleanTarget ? ` at "${cleanTarget}"` : ""}. Propose an exact file allowlist (scope) and wait for my approval before running local rules and dependency checks.`,
-    },
-    pc: {
-      title: pl ? "Audyt Komputera i Luk CVE" : "Computer & CVE Audit",
-      prompt: pl
-        ? `${prefix} Sprawdź ten komputer pod kątem zainstalowanych programów, otwartych portów oraz znanych luk w OSV.dev, CISA KEV i katalogu producentów Windows. Przed każdym krokiem zapytaj mnie o zgodę na użycie flag --yes oraz --share-package-names.`
-        : `${prefix} Check this machine for installed software, open ports, and known vulnerabilities in OSV.dev, CISA KEV and Windows vendor catalog. Ask for my consent before using --yes and --share-package-names.`,
-    },
-    web: {
-      title: pl ? "Pasywny Audyt Strony WWW" : "Passive Website Audit",
-      prompt: pl
-        ? `${prefix} Sprawdź pasywnie zabezpieczenia mojej strony WWW${cleanTarget ? ` (${cleanTarget})` : " (<podaj-url>)"}: HTTPS, HSTS, CSP, flagi cookies, CORS oraz certyfikat TLS po moim potwierdzeniu uprawnień (--authorized).`
-        : `${prefix} Passively check the security posture of my website${cleanTarget ? ` (${cleanTarget})` : " (<your-url>)"}: HTTPS, HSTS, CSP, cookies, CORS and TLS certificate after my authorization (--authorized).`,
-    },
-    report: {
-      title: pl ? "Raport Wizualny HTML / PDF" : "Visual HTML / PDF Report",
-      prompt: pl
-        ? `${prefix} Zbierz dotychczasowe ustalenia i wygeneruj wizualny raport po polsku (node tools/cda.mjs report --lang pl) oraz odśwież panel dashboard.html.`
-        : `${prefix} Collect current findings and generate a visual report (node tools/cda.mjs report --lang en) and refresh dashboard.html.`,
-    },
-  };
-
-  const selectedKey = Object.hasOwn(missions, mission) ? mission : "demo";
-  const selected = missions[selectedKey];
-  const bin = safeHost === "codex" ? "codex" : safeHost === "hermes" ? "hermes" : "claude";
-  const resolvedBin = executablePath || bin;
-  const quotedBin = resolvedBin.includes(" ") ? `"${resolvedBin}"` : resolvedBin;
-  const cliCommand = `${quotedBin} "${selected.prompt.replace(/"/g, '\\"')}"`;
-
-  return {
-    host: safeHost,
-    bin,
-    executablePath: resolvedBin,
-    mission: selectedKey,
-    title: selected.title,
-    prompt: selected.prompt,
-    cliCommand,
-    interactiveCommand: quotedBin,
-  };
-}
-
-/** Detect common CLI authentication / login errors from stdout/stderr. */
-export function detectAgentAuthError(text, host = "claude", lang = "pl") {
-  const raw = String(text || "");
-  if (
-    /not logged in|please run .*login|authentication failed|unauthorized|invalid api key|missing api key|401|anthropic_api_key|openai_api_key|login required|token expired/i.test(
-      raw,
-    )
-  ) {
-    const loginCmd = host === "codex" ? "codex login" : host === "claude" ? "claude login" : `${host} login`;
-    return {
-      isAuthError: true,
-      hint:
-        lang === "en"
-          ? `Authentication required for ${host}. Run "${loginCmd}" in your terminal or configure the API key, then retry.`
-          : `Wymagane logowanie dla ${host}. Uruchom "${loginCmd}" w terminalu lub skonfiguruj klucz API, a następnie ponów próbę.`,
-    };
-  }
-  return { isAuthError: false, hint: null };
-}
-
-const activeAgentProcesses = new Map();
-
-function sessionsDir(rootDir = ROOT) {
-  const dir = resolveContainedPath(rootDir, ".cda", "sessions");
-  fs.mkdirSync(dir, { recursive: true });
-  return dir;
-}
-
-function saveSessionState(session, rootDir = ROOT) {
-  const dir = sessionsDir(rootDir);
-  const file = resolveContainedPath(dir, `${session.sessionId}.json`);
-  fs.writeFileSync(file, JSON.stringify(session, null, 2), "utf8");
-  return session;
-}
-
-/** List tracked agent CLI sessions (newest first). */
-export function getAgentSessions(rootDir = ROOT) {
-  const dir = path.join(rootDir, ".cda", "sessions");
-  if (!fs.existsSync(dir)) return [];
-  try {
-    return fs
-      .readdirSync(dir)
-      .filter((f) => f.endsWith(".json"))
-      .map((f) => {
-        try {
-          return JSON.parse(fs.readFileSync(resolveContainedPath(dir, f), "utf8"));
-        } catch {
-          return null;
-        }
-      })
-      .filter(Boolean)
-      .sort((a, b) => String(b.startedAt || "").localeCompare(String(a.startedAt || "")))
-      .slice(0, 20);
-  } catch {
-    return [];
-  }
-}
-
-/** Stop an active agent session by sessionId. */
-export function stopAgentSession(sessionId, rootDir = ROOT) {
-  const cleanId = String(sessionId || "").replace(/[^a-zA-Z0-9_-]/g, "");
-  if (!cleanId) throw new Error("INVALID_SESSION_ID");
-  const dir = sessionsDir(rootDir);
-  const file = resolveContainedPath(dir, `${cleanId}.json`);
-  if (!fs.existsSync(file)) throw new Error("SESSION_NOT_FOUND");
-  const session = JSON.parse(fs.readFileSync(file, "utf8"));
-  const proc = activeAgentProcesses.get(cleanId);
-  if (proc) {
-    try {
-      proc.kill("SIGTERM");
-    } catch {
-      /* process already exited */
-    }
-    activeAgentProcesses.delete(cleanId);
-  }
-  session.status = "cancelled";
-  session.endedAt = new Date().toISOString();
-  return saveSessionState(session, rootDir);
-}
-
-/**
- * Launch an AI agent session with the selected mission prompt, unified executable path,
- * live session state tracking, and login/error diagnostics.
- */
-export function launchAgentSession(
-  payload = {},
-  {
-    rootDir = ROOT,
-    agentsMap = null,
-    spawnImpl = spawn,
-    openTerminalWindow = process.platform === "win32",
-  } = {},
-) {
-  const rawHost = payload.host === undefined ? "claude" : payload.host;
-  const safeHost = validateAgentHost(typeof rawHost === "string" ? rawHost.toLowerCase() : "");
-  const lang = payload.lang === "en" ? "en" : "pl";
-  const agents = agentsMap || detectAgents();
-  const hostInfo = agents[safeHost] || {
-    name: safeHost,
-    installed: false,
-    executablePath: safeHost,
-    version: null,
-  };
-  const bridge = buildAgentBridge({
-    host: safeHost,
-    mission: payload.mission || "demo",
-    target: payload.target || "",
-    lang,
-    executablePath: hostInfo.executablePath || safeHost,
-  });
-
-  const cdaDir = resolveContainedPath(rootDir, ".cda");
-  fs.mkdirSync(cdaDir, { recursive: true });
-  const promptFile = resolveContainedPath(cdaDir, `last-agent-prompt-${safeHost}.txt`);
-  fs.writeFileSync(promptFile, bridge.prompt, "utf8");
-
-  const stamp = new Date().toISOString().replace(/[-:T.Z]/g, "").slice(0, 14);
-  const sessionId = `agent-${safeHost}-${stamp}-${crypto.randomBytes(3).toString("hex")}`;
-  const sDir = sessionsDir(rootDir);
-  const sessionPromptFile = resolveContainedPath(sDir, `${sessionId}-prompt.txt`);
-  fs.writeFileSync(sessionPromptFile, bridge.prompt, "utf8");
-
-  const session = {
-    sessionId,
-    host: safeHost,
-    hostName: hostInfo.name || safeHost,
-    mission: bridge.mission,
-    title: bridge.title,
-    target: String(payload.target || "").slice(0, 200),
-    lang,
-    executablePath: hostInfo.executablePath || safeHost,
-    version: hostInfo.version || null,
-    versionWarning: hostInfo.versionWarning || null,
-    prompt: bridge.prompt,
-    promptFile: `.cda/last-agent-prompt-${safeHost}.txt`,
-    cliCommand: bridge.cliCommand,
-    status: hostInfo.installed ? "running" : "not_installed",
-    startedAt: new Date().toISOString(),
-    endedAt: hostInfo.installed ? null : new Date().toISOString(),
-    exitCode: null,
-    output: "",
-    error: hostInfo.installed
-      ? null
-      : lang === "en"
-        ? `${hostInfo.name} binary was not found in PATH. Install it or paste the prompt manually.`
-        : `Nie znaleziono programu ${hostInfo.name} w PATH. Zainstaluj CLI lub wklej prompt ręcznie.`,
-    authError: false,
-    authHint: null,
-  };
-  saveSessionState(session, rootDir);
-
-  if (!hostInfo.installed) {
-    return {
-      ok: false,
-      session,
-      message:
-        lang === "en"
-          ? `⚠️ ${hostInfo.name} is not installed in PATH.\n✓ Saved mission prompt to ${session.promptFile}\n\nCommand to run once installed:\n${bridge.cliCommand}`
-          : `⚠️ Nie wykryto ${hostInfo.name} w PATH.\n✓ Zapisano zadanie w ${session.promptFile}\n\nKomenda do uruchomienia po instalacji:\n${bridge.cliCommand}`,
-    };
-  }
-
-  try {
-    const args = safeHost === "claude" ? ["-p", bridge.prompt] : [bridge.prompt];
-    const useCmdShim = process.platform === "win32" && /\.(cmd|bat)$/i.test(session.executablePath);
-    const proc = useCmdShim
-      ? spawnImpl("cmd.exe", ["/d", "/s", "/c", session.executablePath, ...args], {
-          cwd: rootDir,
-          stdio: ["ignore", "pipe", "pipe"],
-          windowsHide: true,
-        })
-      : spawnImpl(session.executablePath, args, {
-          cwd: rootDir,
-          stdio: ["ignore", "pipe", "pipe"],
-          windowsHide: true,
-        });
-
-    activeAgentProcesses.set(sessionId, proc);
-
-    const appendOutput = (chunk) => {
-      session.output = (session.output + String(chunk ?? "")).slice(-12000);
-      const auth = detectAgentAuthError(session.output, safeHost, lang);
-      if (auth.isAuthError) {
-        session.authError = true;
-        session.authHint = auth.hint;
-        session.status = "auth_error";
-      }
-      saveSessionState(session, rootDir);
-    };
-
-    proc.stdout?.on("data", appendOutput);
-    proc.stderr?.on("data", appendOutput);
-
-    proc.on("error", (err) => {
-      activeAgentProcesses.delete(sessionId);
-      session.status = "failed";
-      session.error = err.message || "SPAWN_ERROR";
-      session.endedAt = new Date().toISOString();
-      saveSessionState(session, rootDir);
-    });
-
-    proc.on("close", (code) => {
-      activeAgentProcesses.delete(sessionId);
-      session.exitCode = code;
-      session.endedAt = new Date().toISOString();
-      const auth = detectAgentAuthError(session.output, safeHost, lang);
-      if (auth.isAuthError) {
-        session.authError = true;
-        session.authHint = auth.hint;
-        session.status = "auth_error";
-        session.error = auth.hint;
-      } else if (session.status !== "cancelled") {
-        session.status = code === 0 ? "completed" : "failed";
-        if (code !== 0 && !session.error) {
-          session.error =
-            lang === "en"
-              ? `Process exited with code ${code}.`
-              : `Proces zakończył się kodem ${code}.`;
-        }
-      }
-      saveSessionState(session, rootDir);
-    });
-
-    if (openTerminalWindow && spawnImpl === spawn && process.platform === "win32") {
-      try {
-        const winChild = spawn(
-          "cmd.exe",
-          ["/c", "start", "cmd.exe", "/k", session.executablePath, bridge.prompt],
-          { cwd: rootDir, detached: true, stdio: "ignore", windowsHide: true },
-        );
-        winChild.unref();
-      } catch {
-        /* ignore window spawn error */
-      }
-    }
-  } catch (err) {
-    session.status = "failed";
-    session.error = err.message || "LAUNCH_FAILED";
-    session.endedAt = new Date().toISOString();
-    saveSessionState(session, rootDir);
-    return { ok: false, session, message: `❌ ${session.error}` };
-  }
-
-  return {
-    ok: true,
-    session,
-    message:
-      lang === "en"
-        ? `✓ Session ${session.sessionId} started (${session.hostName} · ${session.version || "detected"}).\n✓ Binary: ${session.executablePath}${session.versionWarning ? `\n⚠️ ${session.versionWarning}` : ""}\n✓ Mission passed: ${session.title}\n✓ Prompt saved to ${session.promptFile}`
-        : `✓ Uruchomiono sesję ${session.sessionId} (${session.hostName} · ${session.version || "wykryto"}).\n✓ Program: ${session.executablePath}${session.versionWarning ? `\n⚠️ ${session.versionWarning}` : ""}\n✓ Przekazano zadanie: ${session.title}\n✓ Zapisano prompt w ${session.promptFile}`,
-  };
-}
-
 /** List existing reports in .cda/reports/ safely. */
 export function listReportsSummary(rootDir = ROOT) {
-  const dir = path.join(rootDir, ".cda", "reports");
+  const dir = resolveContainedPath(rootDir, ".cda", "reports");
   if (!fs.existsSync(dir)) return [];
   try {
     return fs
@@ -568,490 +120,6 @@ export function listReportsSummary(rootDir = ROOT) {
   }
 }
 
-/* ============================================================================
- * PRIORITY 3: GUIDED MULTI-STEP AUDIT WORKFLOW ENGINE (ASYNC, CANCEL, RESUME)
- * ========================================================================== */
-
-const activeWorkflowChildren = new Map();
-
-function runsDir(rootDir = ROOT) {
-  const dir = resolveContainedPath(rootDir, ".cda", "runs");
-  fs.mkdirSync(dir, { recursive: true });
-  return dir;
-}
-
-function saveRunState(run, rootDir = ROOT) {
-  run.updatedAt = new Date().toISOString();
-  const dir = runsDir(rootDir);
-  const file = resolveContainedPath(dir, `${run.runId}.json`);
-  fs.writeFileSync(file, JSON.stringify(run, null, 2), "utf8");
-  return run;
-}
-
-export function getGuidedAudit(runId, rootDir = ROOT) {
-  const cleanId = String(runId || "").replace(/[^a-zA-Z0-9_-]/g, "");
-  if (!cleanId) throw new Error("INVALID_RUN_ID");
-  const file = resolveContainedPath(runsDir(rootDir), `${cleanId}.json`);
-  if (!fs.existsSync(file)) throw new Error("RUN_NOT_FOUND");
-  return JSON.parse(fs.readFileSync(file, "utf8"));
-}
-
-export function listGuidedAudits(rootDir = ROOT) {
-  const dir = path.join(rootDir, ".cda", "runs");
-  if (!fs.existsSync(dir)) return [];
-  try {
-    return fs
-      .readdirSync(dir)
-      .filter((f) => f.endsWith(".json"))
-      .map((f) => {
-        try {
-          return JSON.parse(fs.readFileSync(resolveContainedPath(dir, f), "utf8"));
-        } catch {
-          return null;
-        }
-      })
-      .filter(Boolean)
-      .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")))
-      .slice(0, 25);
-  } catch {
-    return [];
-  }
-}
-
-function discoverProjectFiles(targetRoot) {
-  const candidates = [
-    "package.json",
-    "package-lock.json",
-    ".env",
-    "AGENTS.md",
-    "CLAUDE.md",
-    "SKILL.md",
-    ".mcp.json",
-  ];
-  const found = [];
-  for (const rel of candidates) {
-    const full = path.join(targetRoot, rel);
-    if (fs.existsSync(full) && fs.statSync(full).isFile()) {
-      found.push(rel);
-    }
-  }
-  const scanSubdir = (sub) => {
-    const dir = path.join(targetRoot, sub);
-    if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) return;
-    for (const entry of fs.readdirSync(dir).slice(0, 25)) {
-      const rel = path.posix.join(sub, entry);
-      const full = path.join(targetRoot, sub, entry);
-      if (
-        fs.existsSync(full) &&
-        fs.statSync(full).isFile() &&
-        /\.(?:[cm]?[jt]sx?|py|json|ya?ml|md)$/i.test(entry)
-      ) {
-        found.push(rel);
-      }
-    }
-  };
-  scanSubdir("src");
-  scanSubdir("tools");
-  return [...new Set(found)].slice(0, 30);
-}
-
-function buildWorkflowDefinition(workflow, runId, params = {}) {
-  const pl = params.lang !== "en";
-  const cda = path.join(ROOT, "tools", "cda.mjs");
-  const demo = path.join(ROOT, "tools", "demo.mjs");
-  const langArg = pl ? "pl" : "en";
-
-  if (workflow === "pc") {
-    if (params.consent !== true) throw new Error("CONSENT_REQUIRED");
-    const invName = `${runId}-inventory`;
-    const advName = `${runId}-advisories`;
-    const repName = `${runId}-report`;
-    return {
-      title: pl ? "Prowadzony Audyt Komputera (Inwentarz + CVE + Katalog Windows)" : "Guided Computer Audit (Inventory + CVE + Windows Catalog)",
-      steps: [
-        {
-          id: "inventory",
-          label: pl ? "1. Inwentaryzacja programów i otwartych portów TCP" : "1. Software & TCP port inventory",
-          script: cda,
-          args: ["inventory", "--name", invName, "--yes"],
-          reportName: `${invName}.json`,
-        },
-        {
-          id: "advisories",
-          label: pl ? "2. Weryfikacja luk (OSV.dev, CISA KEV i Katalog Windows)" : "2. Vulnerability check (OSV.dev, CISA KEV & Windows Catalog)",
-          script: cda,
-          args: ["advisories", "--inventory", invName, "--name", advName, "--share-package-names"],
-          reportName: `${advName}.json`,
-        },
-        {
-          id: "report",
-          label: pl ? "3. Generowanie raportu wizualnego HTML i Dashboardu" : "3. Visual HTML report & Dashboard generation",
-          script: cda,
-          args: ["report", "--name", repName, "--from", invName, "--from", advName, "--lang", langArg],
-          reportName: `${repName}.html`,
-        },
-      ],
-    };
-  }
-
-  if (workflow === "project") {
-    if (params.consent !== true) throw new Error("CONSENT_REQUIRED");
-    const targetRoot = params.target ? path.resolve(String(params.target)) : ROOT;
-    if (!fs.existsSync(targetRoot)) throw new Error("INVALID_TARGET_PATH");
-    const files = Array.isArray(params.files) && params.files.length ? params.files : discoverProjectFiles(targetRoot);
-    if (!files.length) throw new Error("NO_REVIEWABLE_FILES_FOUND");
-    const scopeName = `${runId}-scope`;
-    const revName = `${runId}-review`;
-    const depsName = `${runId}-deps`;
-    const repName = `${runId}-report`;
-    const allowArgs = files.flatMap((f) => ["--allow", f]);
-    const hasLockfile = files.includes("package-lock.json");
-
-    const steps = [
-      {
-        id: "scope",
-        label: pl ? `1. Propozycja zakresu (${files.length} plików)` : `1. Propose file scope (${files.length} files)`,
-        script: cda,
-        args: ["scope", "--root", targetRoot, ...allowArgs, "--name", scopeName],
-        reportName: null,
-      },
-      {
-        id: "approve",
-        label: pl ? "2. Zatwierdzenie zakresu tylko do odczytu (24h)" : "2. Approve read-only scope (24h)",
-        script: cda,
-        args: ["approve", "--scope", scopeName, "--root", targetRoot, "--yes"],
-        reportName: null,
-      },
-      {
-        id: "review",
-        label: pl ? "3. Skanowanie regułami statycznymi v0.2" : "3. Static security rules scan v0.2",
-        script: cda,
-        args: ["review", "--scope", scopeName, "--name", revName],
-        reportName: `${revName}.json`,
-      },
-    ];
-    if (hasLockfile) {
-      steps.push({
-        id: "deps",
-        label: pl ? "4. Inwentaryzacja zależności z package-lock.json" : "4. Dependency lockfile inventory",
-        script: cda,
-        args: ["deps", "--scope", scopeName, "--input", "package-lock.json", "--name", depsName],
-        reportName: `${depsName}.json`,
-      });
-    }
-    steps.push({
-      id: "report",
-      label: pl ? `${hasLockfile ? "5" : "4"}. Generowanie raportu wizualnego HTML` : `${hasLockfile ? "5" : "4"}. Visual HTML report generation`,
-      script: cda,
-      args: [
-        "report",
-        "--name",
-        repName,
-        "--from",
-        revName,
-        ...(hasLockfile ? ["--from", depsName] : []),
-        "--lang",
-        langArg,
-      ],
-      reportName: `${repName}.html`,
-    });
-    return {
-      title: pl ? "Prowadzony Audyt Projektu i Kodu" : "Guided Project & Code Audit",
-      steps,
-    };
-  }
-
-  if (workflow === "web") {
-    if (params.consent !== true) throw new Error("CONSENT_REQUIRED");
-    const url = String(params.target || params.url || "").trim();
-    if (!/^https?:\/\//i.test(url)) throw new Error("INVALID_URL");
-    const webName = `${runId}-web`;
-    const repName = `${runId}-report`;
-    return {
-      title: pl ? `Pasywny Audyt Strony WWW (${url})` : `Passive Website Audit (${url})`,
-      steps: [
-        {
-          id: "web",
-          label: pl ? "1. Pasywna kontrola HTTPS, HSTS, CSP, Cookies, CORS i TLS" : "1. Passive HTTPS, HSTS, CSP, Cookies, CORS & TLS check",
-          script: cda,
-          args: ["web", "--url", url, "--name", webName, "--authorized"],
-          reportName: `${webName}.json`,
-        },
-        {
-          id: "report",
-          label: pl ? "2. Generowanie raportu wizualnego HTML i Dashboardu" : "2. Visual HTML report & Dashboard generation",
-          script: cda,
-          args: ["report", "--name", repName, "--from", webName, "--lang", langArg],
-          reportName: `${repName}.html`,
-        },
-      ],
-    };
-  }
-
-  if (workflow === "demo") {
-    return {
-      title: pl ? "Scenariusz Demo: Wykrycie → Blokada → Poprawka → Retest" : "Demo Walkthrough: Finding → Block → Fix → Retest",
-      steps: [
-        {
-          id: "demo",
-          label: pl ? "1. Syntetyczny projekt, wykrycie luki lodash i retest" : "1. Synthetic project, lodash finding and retest",
-          script: demo,
-          args: [],
-          reportName: "demo-report.html",
-        },
-        {
-          id: "dashboard",
-          label: pl ? "2. Odświeżenie wspólnego panelu dashboard.html" : "2. Refresh shared dashboard.html",
-          script: cda,
-          args: ["dashboard", "--lang", langArg],
-          reportName: "dashboard.html",
-        },
-      ],
-    };
-  }
-
-  throw new Error("UNSUPPORTED_WORKFLOW");
-}
-
-function computeNextStepRecommendation(run) {
-  const pl = run.lang !== "en";
-  if (run.status === "cancelled") {
-    return pl
-      ? "Audyt został wstrzymany przez operatora. Kliknij „Wznów audyt”, aby dokończyć od przerwanego kroku."
-      : "Audit was paused by the operator. Click 'Resume audit' to continue from the interrupted step.";
-  }
-  if (run.status === "failed") {
-    return pl
-      ? `Krok zakończył się błędem (${run.error || "sprawdź logi"}). Po rozwiązaniu przyczyny kliknij „Wznów audyt”.`
-      : `A step failed (${run.error || "check logs"}). Fix the cause and click 'Resume audit'.`;
-  }
-  if (run.status === "running") {
-    return pl ? "Trwa wykonywanie kroków audytu..." : "Executing guided audit steps...";
-  }
-  const counts = run.findingsSummary?.counts || { P0: 0, P1: 0, P2: 0, P3: 0 };
-  if (counts.P0 > 0 || counts.P1 > 0) {
-    return pl
-      ? `Wykryto pilne ustalenia (P0: ${counts.P0}, P1: ${counts.P1}). Otwórz wygenerowany raport HTML, wdróż poprawki, a następnie uruchom retest lub przekaż raport do Claude/Codex.`
-      : `High-priority findings detected (P0: ${counts.P0}, P1: ${counts.P1}). Open the HTML report, apply fixes, then run a retest or pass the report to Claude/Codex.`;
-  }
-  return pl
-    ? "Audyt zakończony. Przejrzyj raport HTML oraz sekcję pokrycia (programy wymagające sprawdzenia u producenta)."
-    : "Audit completed. Review the HTML report and coverage limits (packages needing vendor verification).";
-}
-
-async function executeWorkflowSteps(run, { rootDir = ROOT, stepRunner = null } = {}) {
-  const defaultRunner = (step, runId) =>
-    new Promise((resolve, reject) => {
-      const child = spawn(process.execPath, [step.script, ...step.args], {
-        cwd: rootDir,
-        stdio: ["ignore", "pipe", "pipe"],
-        windowsHide: true,
-      });
-      activeWorkflowChildren.set(runId, child);
-      let stdout = "";
-      let stderr = "";
-      child.stdout?.on("data", (d) => {
-        stdout += String(d);
-      });
-      child.stderr?.on("data", (d) => {
-        stderr += String(d);
-      });
-      child.on("error", (err) => {
-        activeWorkflowChildren.delete(runId);
-        reject(err);
-      });
-      child.on("close", (code, signal) => {
-        activeWorkflowChildren.delete(runId);
-        if (signal === "SIGTERM" || signal === "SIGKILL") {
-          const cancelErr = new Error("WORKFLOW_CANCELLED");
-          cancelErr.code = "WORKFLOW_CANCELLED";
-          reject(cancelErr);
-          return;
-        }
-        if (code !== 0) {
-          const err = new Error((stderr || stdout || `Step ${step.id} exited with code ${code}`).trim());
-          err.code = "STEP_FAILED";
-          reject(err);
-          return;
-        }
-        resolve(stdout.trim());
-      });
-    });
-
-  const runner = stepRunner || defaultRunner;
-
-  for (const step of run.steps) {
-    const fresh = getGuidedAudit(run.runId, rootDir);
-    if (fresh.status === "cancelled") {
-      run.status = "cancelled";
-      run.nextStep = computeNextStepRecommendation(run);
-      saveRunState(run, rootDir);
-      return run;
-    }
-    if (step.status === "completed") continue;
-
-    step.status = "running";
-    step.startedAt = new Date().toISOString();
-    step.error = null;
-    saveRunState(run, rootDir);
-
-    try {
-      const output = await runner(step, run.runId);
-      const afterCheck = getGuidedAudit(run.runId, rootDir);
-      if (afterCheck.status === "cancelled") {
-        step.status = "cancelled";
-        step.finishedAt = new Date().toISOString();
-        run.status = "cancelled";
-        run.nextStep = computeNextStepRecommendation(run);
-        saveRunState(run, rootDir);
-        return run;
-      }
-      step.status = "completed";
-      step.finishedAt = new Date().toISOString();
-      step.output = String(output || "").slice(0, 4000);
-      if (step.reportName && !run.reports.includes(step.reportName)) {
-        run.reports.push(step.reportName);
-      }
-      try {
-        const parsed = JSON.parse(String(output || "").split(/\r?\n/).at(-1) || "{}");
-        if (parsed.counts) {
-          run.findingsSummary = {
-            verdict: parsed.verdict || "routine",
-            counts: parsed.counts,
-            checked: parsed.checked,
-            notChecked: parsed.notChecked,
-          };
-        }
-      } catch {
-        /* non-JSON step output */
-      }
-      saveRunState(run, rootDir);
-    } catch (err) {
-      const current = getGuidedAudit(run.runId, rootDir);
-      if (current.status === "cancelled" || err.code === "WORKFLOW_CANCELLED") {
-        step.status = "cancelled";
-        step.finishedAt = new Date().toISOString();
-        run.status = "cancelled";
-        run.nextStep = computeNextStepRecommendation(run);
-        saveRunState(run, rootDir);
-        return run;
-      }
-      step.status = "failed";
-      step.finishedAt = new Date().toISOString();
-      step.error = err.message || "STEP_FAILED";
-      run.status = "failed";
-      run.error = step.error;
-      run.nextStep = computeNextStepRecommendation(run);
-      saveRunState(run, rootDir);
-      return run;
-    }
-  }
-
-  run.status = "completed";
-  run.error = null;
-  run.finishedAt = new Date().toISOString();
-  run.nextStep = computeNextStepRecommendation(run);
-  saveRunState(run, rootDir);
-  return run;
-}
-
-/**
- * Start a guided multi-step audit workflow ("pc", "project", "web", or "demo").
- * Runs asynchronously in the background (or awaits completion when awaitCompletion=true for tests).
- */
-export function startGuidedAudit(
-  params = {},
-  { rootDir = ROOT, stepRunner = null, awaitCompletion = false } = {},
-) {
-  const workflow = String(params.workflow || "demo").toLowerCase();
-  const lang = params.lang === "en" ? "en" : "pl";
-  const stamp = new Date().toISOString().replace(/[-:T.Z]/g, "").slice(0, 14);
-  const runId = `run-${workflow}-${stamp}-${crypto.randomBytes(2).toString("hex")}`;
-  const def = buildWorkflowDefinition(workflow, runId, { ...params, lang });
-
-  const run = {
-    runId,
-    workflow,
-    title: def.title,
-    target: String(params.target || params.url || "").slice(0, 200),
-    lang,
-    status: "running",
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-    finishedAt: null,
-    error: null,
-    steps: def.steps.map((s) => ({
-      id: s.id,
-      label: s.label,
-      script: s.script,
-      args: s.args,
-      reportName: s.reportName,
-      status: "pending",
-      startedAt: null,
-      finishedAt: null,
-      output: "",
-      error: null,
-    })),
-    reports: [],
-    findingsSummary: null,
-    nextStep: computeNextStepRecommendation({ status: "running", lang }),
-  };
-
-  saveRunState(run, rootDir);
-  const promise = executeWorkflowSteps(run, { rootDir, stepRunner });
-  if (awaitCompletion) return promise;
-  return Promise.resolve(run);
-}
-
-/** Cancel a running guided audit workflow and record cancellation state. */
-export function cancelGuidedAudit(runId, { rootDir = ROOT } = {}) {
-  const run = getGuidedAudit(runId, rootDir);
-  run.status = "cancelled";
-  run.cancelledAt = new Date().toISOString();
-  for (const step of run.steps) {
-    if (step.status === "running") {
-      step.status = "cancelled";
-      step.finishedAt = new Date().toISOString();
-    }
-  }
-  run.nextStep = computeNextStepRecommendation(run);
-  saveRunState(run, rootDir);
-
-  const child = activeWorkflowChildren.get(run.runId);
-  if (child) {
-    try {
-      child.kill("SIGTERM");
-    } catch {
-      /* already exited */
-    }
-    activeWorkflowChildren.delete(run.runId);
-  }
-  return run;
-}
-
-/** Resume a failed or cancelled guided audit from the first unfinished step. */
-export function resumeGuidedAudit(
-  runId,
-  { rootDir = ROOT, stepRunner = null, awaitCompletion = false } = {},
-) {
-  const run = getGuidedAudit(runId, rootDir);
-  if (run.status === "running") return Promise.resolve(run);
-  run.status = "running";
-  run.error = null;
-  for (const step of run.steps) {
-    if (step.status === "failed" || step.status === "cancelled") {
-      step.status = "pending";
-      step.error = null;
-    }
-  }
-  run.nextStep = computeNextStepRecommendation(run);
-  saveRunState(run, rootDir);
-  const promise = executeWorkflowSteps(run, { rootDir, stepRunner });
-  if (awaitCompletion) return promise;
-  return Promise.resolve(run);
-}
-
-/** Execute a bounded, allowlisted local tool action from the Mini UI or TUI. */
 export function runBoundedAction(action, params = {}) {
   const cda = path.join(ROOT, "tools", "cda.mjs");
   const demo = path.join(ROOT, "tools", "demo.mjs");
@@ -1099,11 +167,18 @@ export function runBoundedAction(action, params = {}) {
     const targetRoot = params.root ? path.resolve(String(params.root)) : ROOT;
     const stamp = new Date().toISOString().replace(/[-:T.Z]/g, "").slice(0, 14);
     const scopeName = `staged-${stamp}`;
-    const revName = `staged-review-${stamp}`;
     const scopeOut = runNode(cda, ["scope", "--root", targetRoot, "--git-staged", "--name", scopeName]);
-    const approveOut = runNode(cda, ["approve", "--scope", scopeName, "--root", targetRoot, "--yes"]);
-    const reviewOut = runNode(cda, ["review", "--scope", scopeName, "--name", revName]);
-    return { ok: true, action, reportName: revName, output: `${scopeOut}${approveOut}${reviewOut}` };
+    const proposal = new StateStore(ROOT).read("scopes", scopeName);
+    return { ok: true, action, scopeName, proposalDigest: scopeDigest(proposal), output: scopeOut };
+  }
+  if (action === "review-staged") {
+    if (params.consent !== true) throw new Error("CONSENT_REQUIRED");
+    const proposal = new StateStore(ROOT).read("scopes", params.scopeName);
+    if (params.proposalDigest !== scopeDigest(proposal)) throw new Error("SCOPE_PROPOSAL_CHANGED");
+    const reportName = `staged-review-${crypto.randomBytes(6).toString("hex")}`;
+    runNode(cda, ["approve", "--scope", params.scopeName, "--root", proposal.root, "--yes", "--proposal", params.proposalDigest]);
+    const output = runNode(cda, ["review", "--scope", params.scopeName, "--name", reportName]);
+    return { ok: true, action, reportName, output };
   }
   if (action === "dashboard") {
     const lang = params.lang === "en" ? "en" : "pl";
@@ -1113,699 +188,105 @@ export function runBoundedAction(action, params = {}) {
   throw new Error("UNSUPPORTED_ACTION");
 }
 
+const pdfExports = new Map();
+
+/** Print a bounded local report snapshot only after explicit browser-process consent. */
+export async function exportReportPdf(params, { rootDir = ROOT, pdfCreator = createPdf } = {}) {
+  if (params.consent !== true) throw new Error("CONSENT_REQUIRED");
+  if (typeof params.report !== "string" || !/^[a-zA-Z0-9_-]{1,100}\.html$/.test(params.report)) throw new Error("INVALID_REPORT_NAME");
+  const directory = resolveContainedPath(rootDir, ".cda", "reports");
+  const source = resolveContainedPath(directory, params.report);
+  const descriptor = fs.openSync(source, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0));
+  let bytes;
+  try {
+    const before = fs.fstatSync(descriptor);
+    if (!before.isFile() || before.nlink > 1 || before.size > 8 * 1024 * 1024) throw new Error("INVALID_REPORT_FILE");
+    bytes = fs.readFileSync(descriptor);
+    const after = fs.lstatSync(resolveContainedPath(directory, params.report));
+    if (before.ino !== after.ino || before.dev !== after.dev || before.size !== after.size || before.mtimeMs !== after.mtimeMs) throw new Error("REPORT_CHANGED_DURING_READ");
+  } finally { fs.closeSync(descriptor); }
+  const html = bytes.toString("utf8");
+  if (!html.startsWith("<!doctype html>") || !html.includes("<head>") || !html.includes("default-src 'none'") || !html.includes("Cyber Defense Agent")) throw new Error("INVALID_REPORT_FILE");
+  const digest = crypto.createHash("sha256").update(bytes).digest("hex").slice(0, 12);
+  const name = `${params.report.slice(0, -5)}-pdf-${digest}.pdf`;
+  const destination = resolveContainedPath(directory, name);
+  if (fs.existsSync(destination)) {
+    const cached = fs.readFileSync(destination);
+    if (!isPdf(cached)) throw new Error("PDF_PRINT_FAILED");
+    return { ok: true, name, bytes: cached.length };
+  }
+  if (pdfExports.has(destination)) return pdfExports.get(destination);
+  if (pdfExports.size >= 2) throw new Error("PDF_EXPORT_BUSY");
+  const job = Promise.resolve().then(() => pdfCreator(html, destination)).then(result => ({ ok: true, name, bytes: result.bytes })).finally(() => pdfExports.delete(destination));
+  pdfExports.set(destination, job);
+  return job;
+}
+
+const PANEL_ASSETS = new Set([
+  "setup.css", "setup.js", "command-center.css", "command-center.js", "center-icons.js", "agent-review.js",
+  "history.js", "history.css", "quick-search.js", "repair-plan.js", "repair-plan.css", "report-copy.js",
+  "fleet.js", "fleet-score.js", "fleet-demo.js", "fleet.css",
+  "glass.css", "panel.css", "panel.js", "projects.js", "globe.js", "land.js",
+  "vendor/manrope-latin.woff2", "vendor/manrope-latin-ext.woff2",
+  "vendor/ui-generation.js", "vendor/text-image-generation.js", "vendor/ui-generation.css", "vendor/text-image-generation.css",
+]);
+
+export async function explainReportsWithModel(payload = {}, { rootDir = ROOT, call = callModel } = {}) {
+  if (payload.consent !== true) throw Object.assign(new Error("CONSENT_REQUIRED"), { code: "CONSENT_REQUIRED" });
+  const lang = payload.lang === "en" ? "en" : "pl";
+  const config = loadModelConfig(rootDir);
+  const provider = validateProvider(payload.provider || config.provider || "");
+  // A string (even empty) is the operator's explicit choice; only an omitted field falls back to the saved model.
+  const model = typeof payload.model === "string" ? payload.model.trim() || null : config.provider === provider ? config.model : null;
+  const requested = Array.isArray(payload.reports) ? payload.reports.filter((n) => typeof n === "string" && /^[a-zA-Z0-9_-]{1,64}$/.test(n)) : [];
+  // Reads go through StateStore (no symlinked or hard-linked state). Without an explicit selection,
+  // explain the 20 most recently written reports and say how many were left out.
+  const available = readStoredReports(rootDir, 500, requested.length ? requested : null);
+  const named = available.slice(0, 20).map(([n, r]) => [n, r]);
+  const names = named.map(([n]) => n);
+  const excludedReports = available.length - named.length;
+  const brief = buildBrief(named);
+  if (!brief.coverage.sources) throw Object.assign(new Error("NO_SUPPORTED_REPORTS"), { code: "NO_SUPPORTED_REPORTS" });
+  const question = String(payload.question || "").slice(0, 800);
+  const res = await call({ provider, model, system: systemPrompt(lang), messages: [{ role: "user", content: briefPrompt(brief, lang, question) }], consent: true, rootDir });
+  const md = renderExplanation({ provider: res.provider, model: res.model, text: res.text, brief, sources: names, lang, question });
+  const stamp = new Date().toISOString().replace(/[-:T.Z]/g, "").slice(0, 14);
+  // StateStore.write refuses linked targets and ancestors and replaces the file atomically.
+  const file = new StateStore(rootDir).write("reports", `explain-${stamp}`, md, "md");
+  return { ok: true, provider: res.provider, model: res.model, findingsSent: brief.included, findingsTotal: brief.total, reportsUsed: names, excludedReports, rawEvidenceSent: false, report: path.basename(file), text: md };
+}
+
+const PANEL_DIR = path.join(ROOT, "tools", "panel");
+const PANEL_FILES = Object.freeze({
+  "/panel.css": ["panel.css", "text/css; charset=utf-8"],
+  "/liquid.css": ["liquid.css", "text/css; charset=utf-8"],
+  "/panel.js": ["panel.js", "text/javascript; charset=utf-8"],
+  "/panel-icon.svg": [null, "image/svg+xml"],
+});
+const PANEL_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#0b1310"/><path d="M12 3.5 5.5 6v5c0 4.2 2.8 7.8 6.5 9 3.7-1.2 6.5-4.8 6.5-9V6L12 3.5Z" fill="none" stroke="#5eead4" stroke-width="1.6"/><path d="m9 12 2 2 4-4" fill="none" stroke="#5eead4" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+/** Strict policy: only this origin's own script and style files, no inline code, no framing. */
+const PANEL_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+
 function renderMiniUiHtml(token, initialLang = "pl") {
-  return `<!doctype html>
-<html lang="${initialLang}">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Cyber Defense Agent v0.2 — Command Center & Guided Audit</title>
-  <style>
-    :root {
-      --bg: #07090e;
-      --surface: #0d121b;
-      --raised: #131b28;
-      --line: rgba(255, 255, 255, 0.09);
-      --line-emerald: rgba(52, 211, 153, 0.38);
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #34d399;
-      --accent-dark: #10b981;
-      --cyan: #38bdf8;
-      --amber: #fbbf24;
-      --rose: #fb7185;
-      --mono: "IBM Plex Mono", "Cascadia Code", Consolas, monospace;
-      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background: radial-gradient(ellipse at 80% 0%, rgba(16, 185, 129, 0.12), transparent 55%), var(--bg);
-      color: var(--text);
-      font-family: var(--sans);
-      line-height: 1.6;
-      min-height: 100vh;
-      padding-bottom: 60px;
-    }
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      background: rgba(7, 9, 14, 0.86);
-      backdrop-filter: blur(16px);
-      border-bottom: 1px solid var(--line);
-      padding: 14px 28px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      font-weight: 700;
-      font-size: 18px;
-      letter-spacing: -0.03em;
-    }
-    .brand-shield {
-      width: 34px;
-      height: 34px;
-      border-radius: 9px;
-      background: rgba(52, 211, 153, 0.12);
-      border: 1px solid var(--line-emerald);
-      display: grid;
-      place-items: center;
-      color: var(--accent);
-      font-weight: 800;
-    }
-    .brand small {
-      display: block;
-      font: 10px var(--mono);
-      color: var(--accent);
-      letter-spacing: 0.16em;
-    }
-    .topbar-right {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-    .badge {
-      font: 11px var(--mono);
-      padding: 5px 10px;
-      border-radius: 999px;
-      background: rgba(52, 211, 153, 0.1);
-      border: 1px solid rgba(52, 211, 153, 0.28);
-      color: #6ee7b7;
-    }
-    .lang-switch {
-      display: inline-flex;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 2px;
-      background: var(--surface);
-    }
-    .lang-switch button {
-      border: 0;
-      background: transparent;
-      color: var(--muted);
-      font: 600 11px var(--mono);
-      padding: 6px 10px;
-      border-radius: 6px;
-      cursor: pointer;
-    }
-    .lang-switch button.active {
-      background: rgba(52, 211, 153, 0.18);
-      color: #6ee7b7;
-    }
-    .shell {
-      max-width: 1280px;
-      margin: 26px auto 0;
-      padding: 0 24px;
-      display: grid;
-      gap: 22px;
-    }
-    .grid-2 {
-      display: grid;
-      grid-template-columns: 1.1fr 0.9fr;
-      gap: 22px;
-    }
-    @media (max-width: 960px) {
-      .grid-2 { grid-template-columns: 1fr; }
-    }
-    .card {
-      background: linear-gradient(180deg, #0e141f 0%, #090d14 100%);
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 22px;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.04), 0 18px 40px -16px rgba(0,0,0,0.6);
-    }
-    .eyebrow {
-      font: 600 10px var(--mono);
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--accent);
-      margin-bottom: 6px;
-      display: block;
-    }
-    h2 {
-      font-size: 20px;
-      letter-spacing: -0.03em;
-      margin-bottom: 6px;
-    }
-    .sub {
-      color: var(--muted);
-      font-size: 13px;
-      margin-bottom: 16px;
-    }
-    .agents-row, .workflow-row {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-bottom: 16px;
-    }
-    .workflow-row {
-      grid-template-columns: repeat(4, 1fr);
-    }
-    .agent-pill, .wf-pill {
-      padding: 11px 13px;
-      border-radius: 10px;
-      border: 1px solid var(--line);
-      background: rgba(255,255,255,0.02);
-      cursor: pointer;
-      transition: all 0.18s;
-    }
-    .agent-pill.active, .wf-pill.active {
-      border-color: var(--accent);
-      background: rgba(52, 211, 153, 0.09);
-    }
-    .agent-pill strong, .wf-pill strong {
-      display: block;
-      font-size: 13.5px;
-    }
-    .agent-pill small, .wf-pill small {
-      font: 10.5px var(--mono);
-      color: var(--muted);
-      display: block;
-      margin-top: 2px;
-    }
-    .status-ok { color: #6ee7b7 !important; }
-    .status-warn { color: var(--amber) !important; }
-    .status-err { color: var(--rose) !important; }
-    .form-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-    label {
-      display: block;
-      font: 600 11px var(--mono);
-      color: #cbd5e1;
-      margin-bottom: 6px;
-    }
-    select, input[type="text"] {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 8px;
-      border: 1px solid var(--line);
-      background: #070a10;
-      color: var(--text);
-      font: 13px var(--sans);
-    }
-    .prompt-box {
-      background: #06080d;
-      border: 1px solid rgba(52, 211, 153, 0.25);
-      border-radius: 10px;
-      padding: 12px 14px;
-      font: 12px/1.55 var(--mono);
-      color: #d1fae5;
-      margin-bottom: 14px;
-      word-break: break-word;
-    }
-    .btn-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 9px 15px;
-      border-radius: 9px;
-      font: 650 12.5px var(--sans);
-      cursor: pointer;
-      border: 1px solid transparent;
-      transition: transform 0.15s, border-color 0.15s;
-      text-decoration: none;
-    }
-    .btn-primary {
-      background: linear-gradient(180deg, #34d399 0%, #10b981 100%);
-      color: #03140d;
-      border-color: rgba(167, 243, 208, 0.55);
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 6px 18px -4px rgba(16,185,129,0.4);
-    }
-    .btn-secondary {
-      background: rgba(255,255,255,0.04);
-      border-color: var(--line);
-      color: var(--text);
-    }
-    .btn-secondary:hover {
-      border-color: var(--line-emerald);
-      background: rgba(52, 211, 153, 0.07);
-    }
-    .btn-danger {
-      background: rgba(251, 113, 133, 0.12);
-      border-color: rgba(251, 113, 133, 0.4);
-      color: #fecdd3;
-    }
-    .consent-bar {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 10px 12px;
-      border-radius: 8px;
-      background: rgba(251, 191, 36, 0.07);
-      border: 1px solid rgba(251, 191, 36, 0.25);
-      color: #fde68a;
-      font-size: 12px;
-      margin-bottom: 14px;
-    }
-    .steps-list {
-      display: grid;
-      gap: 8px;
-      margin: 14px 0;
-    }
-    .step-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 9px 12px;
-      border-radius: 8px;
-      border: 1px solid var(--line);
-      background: rgba(255,255,255,0.015);
-      font-size: 12.5px;
-    }
-    .step-status {
-      font: 600 11px var(--mono);
-      padding: 2px 8px;
-      border-radius: 99px;
-    }
-    .next-step-box {
-      padding: 12px 14px;
-      border-radius: 9px;
-      border-left: 3px solid var(--accent);
-      background: rgba(52, 211, 153, 0.06);
-      font-size: 12.5px;
-      margin-top: 10px;
-    }
-    .console {
-      background: #05070b;
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 14px;
-      font: 12px/1.6 var(--mono);
-      color: #a7f3d0;
-      min-height: 150px;
-      max-height: 280px;
-      overflow: auto;
-      white-space: pre-wrap;
-    }
-    .reports-grid {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 12px;
-    }
-    .report-chip {
-      font: 11px var(--mono);
-      padding: 6px 10px;
-      border-radius: 7px;
-      border: 1px solid var(--line);
-      background: rgba(255,255,255,0.03);
-      color: #e2e8f0;
-      text-decoration: none;
-    }
-    .report-chip:hover {
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-    .history-list {
-      display: grid;
-      gap: 8px;
-      margin-top: 12px;
-      max-height: 220px;
-      overflow: auto;
-    }
-    .footer-credit {
-      text-align: center;
-      margin-top: 28px;
-      font-size: 12px;
-      color: var(--muted);
-    }
-    .footer-credit a { color: var(--accent); font-weight: 600; text-decoration: none; }
-  </style>
-</head>
-<body>
-  <header class="topbar">
-    <div class="brand">
-      <div class="brand-shield">🛡️</div>
-      <div>
-        <span>cyber<span style="color:#94a3b8;font-weight:400">defense</span> · command center</span>
-        <small>AI EVOLUTION POLSKA · V0.2</small>
-      </div>
-    </div>
-    <div class="topbar-right">
-      <span class="badge" id="guard-badge">127.0.0.1 · TYLKO ODCZYT · HOST/ORIGIN GUARD</span>
-      <div class="lang-switch">
-        <button type="button" id="lang-pl" class="active" onclick="setLang('pl')">PL</button>
-        <button type="button" id="lang-en" onclick="setLang('en')">EN</button>
-      </div>
-    </div>
-  </header>
-
-  <main class="shell">
-    <div class="grid-2">
-      <!-- GUIDED AUDIT WORKFLOW (PRIORITY 3) -->
-      <section class="card">
-        <span class="eyebrow">01 / PROWADZONY AUDYT KROK PO KROKU</span>
-        <h2>Wybierz cel: Komputer, Projekt, Strona lub Demo</h2>
-        <p class="sub">Każde uruchomienie ma własny identyfikator, historię kroków, możliwość anulowania i wznowienia po błędzie.</p>
-
-        <div class="workflow-row">
-          <div class="wf-pill active" id="wf-pc" onclick="selectWorkflow('pc')">
-            <strong>💻 Komputer</strong>
-            <small>Inwentarz + CVE + Windows</small>
-          </div>
-          <div class="wf-pill" id="wf-project" onclick="selectWorkflow('project')">
-            <strong>📁 Projekt</strong>
-            <small>Scope + Kod v0.2 + Deps</small>
-          </div>
-          <div class="wf-pill" id="wf-web" onclick="selectWorkflow('web')">
-            <strong>🌐 Strona WWW</strong>
-            <small>HTTPS / CSP / Cookies / TLS</small>
-          </div>
-          <div class="wf-pill" id="wf-demo" onclick="selectWorkflow('demo')">
-            <strong>🚀 Demo</strong>
-            <small>Wykrycie → Fix → Retest</small>
-          </div>
-        </div>
-
-        <div style="margin-bottom: 12px;">
-          <label for="wf-target">Ścieżka projektu lub adres URL (dla Projekt / Strona WWW):</label>
-          <input type="text" id="wf-target" placeholder="np. ./ lub https://twoja-strona.pl" oninput="syncTarget(this.value)" />
-        </div>
-
-        <label class="consent-bar">
-          <input type="checkbox" id="consent-check" />
-          <span>Zatwierdzam zakres i wyrażam świadomą zgodę na odczyt (--yes / --share-package-names / --authorized).</span>
-        </label>
-
-        <div class="btn-row">
-          <button class="btn btn-primary" type="button" onclick="startWorkflow()">▶ Uruchom prowadzony audyt</button>
-          <button class="btn btn-danger" type="button" id="cancel-wf-btn" onclick="cancelCurrentWorkflow()" style="display:none">⏹ Anuluj bieżący audyt</button>
-          <button class="btn btn-secondary" type="button" id="resume-wf-btn" onclick="resumeCurrentWorkflow()" style="display:none">↻ Wznów od błędu / przerwania</button>
-          <a class="btn btn-secondary" href="/report/dashboard.html" target="_blank">📊 Otwórz Dashboard ↗</a>
-        </div>
-
-        <div id="active-run-box" style="margin-top:16px;"></div>
-      </section>
-
-      <!-- AGENT BRIDGE & SESSION TRACKER (PRIORITY 1 & 2) -->
-      <section class="card">
-        <span class="eyebrow">02 / MOSTEK CLAUDE CODE CLI & CODEX CLI</span>
-        <h2>Uruchomienie agenta ze stanem sesji</h2>
-        <p class="sub">Przekazuje wybrane zadanie bezpośrednio do ujednoliconego pliku wykonywalnego CLI i monitoruje stan logowania.</p>
-
-        <div class="agents-row" id="agents-row"></div>
-
-        <div class="form-row">
-          <div>
-            <label for="mission-select">Zadanie dla agenta</label>
-            <select id="mission-select" onchange="refreshBridge()">
-              <option value="demo">🚀 Szybkie Demo End-to-End</option>
-              <option value="code">🔍 Audyt kodu i zależności projektu</option>
-              <option value="pc">💻 Audyt komputera (OSV + KEV + Windows)</option>
-              <option value="web">🌐 Pasywny audyt strony WWW</option>
-              <option value="report">📄 Wygeneruj raport HTML/PDF + Dashboard</option>
-            </select>
-          </div>
-          <div>
-            <label for="target-input">Cel zadania (ścieżka / URL)</label>
-            <input type="text" id="target-input" placeholder="np. ./ lub https://twoja-strona.pl" oninput="refreshBridge()" />
-          </div>
-        </div>
-
-        <label>Ujednolicona komenda CLI i przekazywany prompt:</label>
-        <div class="prompt-box" id="bridge-command"></div>
-
-        <div class="btn-row">
-          <button class="btn btn-primary" type="button" onclick="launchAgentTerminal()">⚡ Uruchom agenta z tym zadaniem</button>
-          <button class="btn btn-secondary" type="button" onclick="copyCommand('cli')">📋 Kopiuj komendę CLI</button>
-          <button class="btn btn-secondary" type="button" onclick="copyCommand('prompt')">💬 Kopiuj sam prompt</button>
-        </div>
-
-        <div id="agent-sessions-box" style="margin-top:16px;"></div>
-      </section>
-    </div>
-
-    <!-- CONSOLE, RUN HISTORY & REPORTS -->
-    <section class="card">
-      <span class="eyebrow">03 / HISTORIA URUCHOMIEŃ, KONSOLA I RAPORTY (.CDA/REPORTS)</span>
-      <div class="console" id="console-out">Gotowy. Wybierz prowadzony audyt lub uruchom sesję Claude Code / Codex CLI.</div>
-      <div class="history-list" id="runs-history"></div>
-      <div class="reports-grid" id="reports-list"></div>
-    </section>
-
-    <div class="footer-credit">
-      Cyber Defense Agent v0.2 · Stworzone przez <a href="https://github.com/aievolutionpl" target="_blank">AI Evolution Polska</a> · MIT Open Source
-    </div>
-  </main>
-
-  <script>
-    const TOKEN = ${JSON.stringify(token)};
-    let state = {
-      lang: ${JSON.stringify(initialLang)},
-      host: 'claude',
-      workflow: 'pc',
-      activeRunId: null,
-      agents: {},
-      bridge: {},
-      runs: [],
-      sessions: []
-    };
-
-    function syncTarget(val) {
-      document.getElementById('target-input').value = val;
-      refreshBridge();
-    }
-
-    function selectWorkflow(wf) {
-      state.workflow = wf;
-      ['pc', 'project', 'web', 'demo'].forEach(id => {
-        document.getElementById('wf-' + id).classList.toggle('active', id === wf);
-      });
-      const mapMission = { pc: 'pc', project: 'code', web: 'web', demo: 'demo' };
-      document.getElementById('mission-select').value = mapMission[wf] || 'demo';
-      refreshBridge();
-    }
-
-    function setLang(lang) {
-      state.lang = lang;
-      document.getElementById('lang-pl').classList.toggle('active', lang === 'pl');
-      document.getElementById('lang-en').classList.toggle('active', lang === 'en');
-      refreshBridge();
-      loadStatus();
-    }
-
-    async function loadStatus() {
-      const res = await fetch('/api/status');
-      const data = await res.json();
-      state.agents = data.agents || {};
-      state.runs = data.runs || [];
-      state.sessions = data.sessions || [];
-      if (!state.activeRunId && state.runs.length) {
-        state.activeRunId = state.runs[0].runId;
-      }
-      renderAgents();
-      renderActiveRun();
-      renderRunsHistory();
-      renderAgentSessions();
-      renderReports(data.reports || []);
-    }
-
-    function renderAgents() {
-      const row = document.getElementById('agents-row');
-      row.innerHTML = '';
-      for (const [id, info] of Object.entries(state.agents)) {
-        const div = document.createElement('div');
-        div.className = 'agent-pill' + (state.host === id ? ' active' : '');
-        div.onclick = () => { state.host = id; renderAgents(); refreshBridge(); };
-        const statusText = info.installed
-          ? ('✓ ' + (info.version || 'CLI'))
-          : (info.entryExists ? '○ Skill gotowy (brak CLI)' : '—');
-        div.innerHTML =
-          '<strong>' + info.name + '</strong>' +
-          '<small class="' + (info.installed ? 'status-ok' : 'status-warn') + '">' + statusText + '</small>' +
-          (info.executablePath ? '<small>' + info.executablePath + '</small>' : '');
-        row.appendChild(div);
-      }
-    }
-
-    function renderActiveRun() {
-      const box = document.getElementById('active-run-box');
-      const cancelBtn = document.getElementById('cancel-wf-btn');
-      const resumeBtn = document.getElementById('resume-wf-btn');
-      const run = state.runs.find(r => r.runId === state.activeRunId) || state.runs[0];
-      if (!run) {
-        box.innerHTML = '';
-        cancelBtn.style.display = 'none';
-        resumeBtn.style.display = 'none';
-        return;
-      }
-      state.activeRunId = run.runId;
-      cancelBtn.style.display = run.status === 'running' ? 'inline-flex' : 'none';
-      resumeBtn.style.display = (run.status === 'failed' || run.status === 'cancelled') ? 'inline-flex' : 'none';
-
-      const stepsHtml = (run.steps || []).map(s => {
-        const cls = s.status === 'completed' ? 'status-ok' : s.status === 'running' ? 'status-warn' : s.status === 'failed' || s.status === 'cancelled' ? 'status-err' : '';
-        return '<div class="step-item"><span>' + s.label + '</span><span class="step-status ' + cls + '">' + s.status.toUpperCase() + '</span></div>';
-      }).join('');
-
-      const reportsLinks = (run.reports || []).map(r => '<a class="report-chip" href="/report/' + encodeURIComponent(r) + '" target="_blank">📄 ' + r + '</a>').join(' ');
-
-      box.innerHTML =
-        '<div style="font:600 12px var(--mono);color:#94a3b8;margin-bottom:6px;">AKTYWNE URUCHOMIENIE: ' + run.runId + ' [' + run.status.toUpperCase() + ']</div>' +
-        '<div class="steps-list">' + stepsHtml + '</div>' +
-        (run.nextStep ? '<div class="next-step-box"><strong>Następny krok:</strong> ' + run.nextStep + '</div>' : '') +
-        (reportsLinks ? '<div class="reports-grid">' + reportsLinks + '</div>' : '');
-    }
-
-    function renderRunsHistory() {
-      const box = document.getElementById('runs-history');
-      if (!state.runs.length) {
-        box.innerHTML = '';
-        return;
-      }
-      box.innerHTML = state.runs.slice(0, 6).map(r => {
-        const canResume = r.status === 'failed' || r.status === 'cancelled';
-        return '<div class="step-item" onclick="state.activeRunId=\\'' + r.runId + '\\';renderActiveRun();" style="cursor:pointer">' +
-          '<span><strong>' + r.title + '</strong> <small style="color:#94a3b8">(' + r.runId + ')</small></span>' +
-          '<span><span class="step-status">' + r.status.toUpperCase() + '</span>' +
-          (canResume ? ' <button class="btn btn-secondary" style="padding:3px 8px;font-size:11px" onclick="event.stopPropagation();resumeRunById(\\'' + r.runId + '\\')">↻ Wznów</button>' : '') +
-          '</span></div>';
-      }).join('');
-    }
-
-    function renderAgentSessions() {
-      const box = document.getElementById('agent-sessions-box');
-      if (!state.sessions.length) {
-        box.innerHTML = '';
-        return;
-      }
-      const s = state.sessions[0];
-      const cls = s.status === 'completed' || s.status === 'running' ? 'status-ok' : 'status-err';
-      box.innerHTML =
-        '<div class="step-item">' +
-          '<div><strong>Sesja: ' + s.hostName + ' (' + s.mission + ')</strong><br/><small style="color:#94a3b8">Plik: ' + s.executablePath + '</small>' +
-          (s.authHint ? '<div style="color:#fb7185;font-size:11.5px;margin-top:4px;">⚠️ ' + s.authHint + '</div>' : '') +
-          (s.error && !s.authHint ? '<div style="color:#fbbf24;font-size:11.5px;margin-top:4px;">ℹ️ ' + s.error + '</div>' : '') +
-          '</div>' +
-          '<span class="step-status ' + cls + '">' + s.status.toUpperCase() + '</span>' +
-        '</div>';
-    }
-
-    function renderReports(reports) {
-      const box = document.getElementById('reports-list');
-      box.innerHTML = '';
-      (reports || []).forEach(r => {
-        const a = document.createElement('a');
-        a.className = 'report-chip';
-        a.href = '/report/' + encodeURIComponent(r.name);
-        a.target = '_blank';
-        a.textContent = '📄 ' + r.name;
-        box.appendChild(a);
-      });
-    }
-
-    async function refreshBridge() {
-      const mission = document.getElementById('mission-select').value;
-      const target = document.getElementById('target-input').value;
-      const res = await fetch('/api/bridge?host=' + encodeURIComponent(state.host) + '&mission=' + encodeURIComponent(mission) + '&target=' + encodeURIComponent(target) + '&lang=' + encodeURIComponent(state.lang));
-      state.bridge = await res.json();
-      document.getElementById('bridge-command').textContent = state.bridge.cliCommand + '\\n\\n# Prompt:\\n' + state.bridge.prompt;
-    }
-
-    async function copyCommand(kind) {
-      const text = kind === 'cli' ? state.bridge.cliCommand : state.bridge.prompt;
-      await navigator.clipboard.writeText(text);
-      document.getElementById('console-out').textContent = '✓ Skopiowano do schowka:\\n' + text;
-    }
-
-    async function launchAgentTerminal() {
-      const out = document.getElementById('console-out');
-      out.textContent = '⏳ Uruchamianie sesji agenta...';
-      const res = await fetch('/api/launch-agent', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-cda-token': TOKEN },
-        body: JSON.stringify({
-          host: state.host,
-          mission: document.getElementById('mission-select').value,
-          target: document.getElementById('target-input').value,
-          lang: state.lang
-        })
-      });
-      const data = await res.json();
-      out.textContent = data.message || data.error || JSON.stringify(data, null, 2);
-      loadStatus();
-    }
-
-    async function startWorkflow() {
-      const out = document.getElementById('console-out');
-      const consent = document.getElementById('consent-check').checked;
-      const target = document.getElementById('wf-target').value || document.getElementById('target-input').value;
-      out.textContent = '⏳ Rozpoczynanie prowadzonego audytu (' + state.workflow + ')...';
-      const res = await fetch('/api/workflows/start', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-cda-token': TOKEN },
-        body: JSON.stringify({ workflow: state.workflow, consent, target, lang: state.lang })
-      });
-      const data = await res.json();
-      if (!data.ok) {
-        out.textContent = '❌ ' + (data.error || 'Błąd uruchomienia audytu');
-        return;
-      }
-      state.activeRunId = data.run.runId;
-      out.textContent = '▶ Uruchomiono audyt: ' + data.run.runId + ' (' + data.run.title + ')';
-      loadStatus();
-    }
-
-    async function cancelCurrentWorkflow() {
-      if (!state.activeRunId) return;
-      const res = await fetch('/api/workflows/cancel', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-cda-token': TOKEN },
-        body: JSON.stringify({ runId: state.activeRunId })
-      });
-      const data = await res.json();
-      document.getElementById('console-out').textContent = data.ok ? ('⏹ Anulowano audyt: ' + state.activeRunId) : ('❌ ' + data.error);
-      loadStatus();
-    }
-
-    async function resumeCurrentWorkflow() {
-      if (!state.activeRunId) return;
-      await resumeRunById(state.activeRunId);
-    }
-
-    async function resumeRunById(runId) {
-      const res = await fetch('/api/workflows/resume', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-cda-token': TOKEN },
-        body: JSON.stringify({ runId })
-      });
-      const data = await res.json();
-      state.activeRunId = runId;
-      document.getElementById('console-out').textContent = data.ok ? ('↻ Wznowiono audyt: ' + runId) : ('❌ ' + data.error);
-      loadStatus();
-    }
-
-    loadStatus();
-    refreshBridge();
-    setInterval(() => {
-      if (state.runs.some(r => r.status === 'running') || state.sessions.some(s => s.status === 'running')) {
-        loadStatus();
-      }
-    }, 1500);
-  </script>
-</body>
-</html>`;
+  const html = fs.readFileSync(path.join(PANEL_DIR, "index.html"), "utf8");
+  return html
+    .replace("__CDA_TOKEN__", String(token).replace(/[^a-f0-9]/gi, ""))
+    .replaceAll("__CDA_LANG__", initialLang === "en" ? "en" : "pl");
 }
 
 /** Start the local Mini Interface server on 127.0.0.1. */
-export async function startMiniUi({ port = 3109, lang = "pl", openBrowser = true, rootDir = ROOT } = {}) {
+export async function startMiniUi({ port = 3109, lang = "pl", openBrowser = true, rootDir = ROOT, agentsMap = null, pdfCreator = createPdf } = {}) {
   const token = crypto.randomBytes(24).toString("hex");
+  const kevMonitor = createKevMonitor();
+  let agents = agentsMap;
+  const getAgents = () => agents ||= detectAgents();
   const server = http.createServer(async (req, res) => {
     try {
+      res.setHeader("Cache-Control", "no-store");
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader("X-Frame-Options", "DENY");
+      res.setHeader("Referrer-Policy", "no-referrer");
+      res.setHeader("Content-Security-Policy", PANEL_CSP);
       const actualPort = server.address()?.port || port;
       verifyLocalRequest(req, actualPort, {
         token,
@@ -1813,16 +294,137 @@ export async function startMiniUi({ port = 3109, lang = "pl", openBrowser = true
       });
 
       const url = new URL(req.url || "/", `http://127.0.0.1:${actualPort}`);
-      if (req.method === "GET" && url.pathname === "/") {
+      const secure = { "Cache-Control": "no-store", "Content-Security-Policy": PANEL_CSP, "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer" };
+      if (req.method === "GET" && url.pathname.startsWith("/assets/")) {
+        const asset = url.pathname.slice("/assets/".length);
+        if (!PANEL_ASSETS.has(asset)) throw new Error("PATH_OUTSIDE_BOUNDARY");
+        const file = resolveContainedPath(ROOT, "tools", "workspace-panel", asset);
+        const type = asset.endsWith(".woff2") ? "font/woff2" : asset.endsWith(".css") ? "text/css; charset=utf-8" : "text/javascript; charset=utf-8";
+        res.writeHead(200, { "Content-Type": type });
+        res.end(fs.readFileSync(file));
+        return;
+      }
+      if (req.method === "GET" && url.pathname === "/setup") {
+        const language = (url.searchParams.get("lang") ?? lang) === "en" ? "en" : "pl";
+        const file = resolveContainedPath(ROOT, "tools", "workspace-panel", "setup.html");
+        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", ...secure });
+        res.end(fs.readFileSync(file, "utf8").replaceAll("__CDA_LANG__", language).replace("__CDA_TOKEN__", token));
+        return;
+      }
+      if (req.method === "GET" && url.pathname === "/api/setup/providers") {
+        verifyLocalRequest(req, actualPort, { token, requireToken: true });
+        const status = detectProviders({ rootDir });
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", ...secure });
+        res.end(JSON.stringify({ config: status.config, providers: status.providers.map(({id,kind,label,labelPl,defaultModel,installed,ready,local,login,install,keyUrl,variable,port}) => ({id,kind,label,labelPl,defaultModel,installed,ready,local,login,install,keyUrl,variable,port})) }));
+        return;
+      }
+      if (req.method === "GET" && url.pathname === "/command-center") {
+        const language = (url.searchParams.get("lang") ?? lang) === "en" ? "en" : "pl";
+        const file = resolveContainedPath(ROOT, "tools", "workspace-panel", "command-center.html");
+        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", ...secure });
+        res.end(fs.readFileSync(file, "utf8").replaceAll("__CDA_LANG__", language).replace("__CDA_TOKEN__", token));
+        return;
+      }
+      if (req.method === "GET" && url.pathname === "/api/findings/history") {
+        verifyLocalRequest(req, actualPort, { token, requireToken: true });
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", ...secure });
+        res.end(JSON.stringify(projectLocalHistory(readStoredReports(rootDir,200))));
+        return;
+      }
+      if (req.method === "GET" && url.pathname === "/api/findings/v2") {
+        verifyLocalRequest(req, actualPort, { token, requireToken: true });
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", ...secure });
+        res.end(JSON.stringify(projectFindings(readStoredReports(rootDir,200))));
+        return;
+      }
+      if (req.method === "GET" && url.pathname === "/api/modules") {
+        verifyLocalRequest(req, actualPort, { token, requireToken: true });
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", ...secure });
+        res.end(JSON.stringify({ format: "cda.module-registry.v1", modules: listModules() }));
+        return;
+      }
+      if (req.method === "GET" && url.pathname === "/api/command-center") {
+        verifyLocalRequest(req, actualPort, { token, requireToken: true });
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", ...secure });
+        const data = commandCenterData(rootDir, { includeDemo: url.searchParams.get("demo") === "1" });
+        res.end(JSON.stringify({ ...data, monitor: kevMonitor.match(data.radar), provider: loadModelConfig(rootDir).provider }));
+        return;
+      }
+      if (req.method === "GET" && url.pathname === "/workspace") {
         res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
-        res.end(renderMiniUiHtml(token, lang));
+        res.end(renderPanel(token, url.searchParams.get("lang") === "en" ? "en" : url.searchParams.get("lang") === "pl" ? "pl" : lang));
+        return;
+      }
+      if (req.method === "GET" && url.pathname === "/api/project-history") {
+        const id = url.searchParams.get("id") || null;
+        const runs = listGuidedAudits(rootDir, Infinity).filter(run => (run.projectId || null) === id)
+          .map(({ runId, workflow, status, target, createdAt, reports }) => ({ runId, workflow, status, target, createdAt, reports }));
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ runs }));
+        return;
+      }
+      if (req.method === "GET" && url.pathname === "/api/repair-guide") {
+        verifyLocalRequest(req, actualPort, { token, requireToken: true });
+        const guide = repairGuide(rootDir, url.searchParams.get("id"));
+        res.writeHead(200, { "Content-Type": "application/json", ...secure });
+        res.end(JSON.stringify(guide));
+        return;
+      }
+      if (req.method === "GET" && url.pathname === "/api/review") {
+        const run = getGuidedAudit(url.searchParams.get("id"), rootDir);
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ run }));
+        return;
+      }
+      if (req.method === "GET" && url.pathname === "/") {
+        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", ...secure });
+        res.end(renderMiniUiHtml(token, url.searchParams.get("lang") ?? lang));
+        return;
+      }
+      if (req.method === "GET" && Object.hasOwn(PANEL_FILES, url.pathname)) {
+        const [file, type] = PANEL_FILES[url.pathname];
+        res.writeHead(200, { "Content-Type": type, ...secure });
+        res.end(file ? fs.readFileSync(path.join(PANEL_DIR, file)) : PANEL_ICON);
+        return;
+      }
+      if (req.method === "GET" && url.pathname === "/api/overview") {
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+        res.end(JSON.stringify(buildOverview(rootDir)));
+        return;
+      }
+      if (req.method === "GET" && url.pathname === "/api/doctor") {
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+        res.end(JSON.stringify(runDoctor({ rootDir })));
+        return;
+      }
+      if (req.method === "GET" && url.pathname === "/api/workspace-status") {
+        const status = {
+          projects: listProjects(rootDir),
+          agents: getAgents(),
+          reports: listReportsSummary(rootDir),
+          runs: listGuidedAudits(rootDir),
+          sessions: dashboardSessions(rootDir, url.searchParams.get("session")),
+        };
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify(status));
+        return;
+      }
+      if (req.method === 'GET' && url.pathname === '/api/report-catalog') {
+        let reports = reportCatalog(rootDir);
+        if (url.searchParams.has("project")) {
+          const project = url.searchParams.get("project") || null;
+          const ids = listGuidedAudits(rootDir, Infinity).filter(run => (run.projectId || null) === project).map(run => run.runId + "-");
+          reports = reports.filter(report => ids.some(prefix => report.name.startsWith(prefix)));
+        }
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ reports }));
         return;
       }
       if (req.method === "GET" && url.pathname === "/api/status") {
         res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
         res.end(
           JSON.stringify({
-            agents: detectAgents(),
+            agents: getAgents(),
             reports: listReportsSummary(rootDir),
             runs: listGuidedAudits(rootDir),
             sessions: getAgentSessions(rootDir),
@@ -1833,16 +435,22 @@ export async function startMiniUi({ port = 3109, lang = "pl", openBrowser = true
       if (req.method === "GET" && url.pathname === "/api/bridge") {
         const reqHost = url.searchParams.get("host") || "claude";
         validateAgentHost(reqHost);
-        const agents = detectAgents();
+        const agents = getAgents();
         const bridge = buildAgentBridge({
           host: reqHost,
           mission: url.searchParams.get("mission") || "demo",
           target: url.searchParams.get("target") || "",
           lang: url.searchParams.get("lang") || lang,
-          executablePath: agents[reqHost]?.executablePath || reqHost,
+          executablePath: agents[reqHost]?.commandPath || reqHost,
+          executableArgs: agents[reqHost]?.commandArgs || [],
         });
         res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
         res.end(JSON.stringify(bridge));
+        return;
+      }
+      if (req.method === "GET" && url.pathname === "/api/providers") {
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify(detectProviders({ rootDir })));
         return;
       }
       if (req.method === "GET" && url.pathname === "/api/workflows") {
@@ -1857,9 +465,17 @@ export async function startMiniUi({ port = 3109, lang = "pl", openBrowser = true
       }
       if (req.method === "GET" && url.pathname.startsWith("/report/")) {
         const rawSegment = decodeURIComponent(url.pathname.slice("/report/".length));
-        const reportsDir = resolveContainedPath(rootDir, ".cda", "reports");
-        const filePath = resolveContainedPath(reportsDir, rawSegment);
-        if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
+        let filePath;
+        try {
+          filePath = resolveContainedPath(rootDir, ".cda", "reports", rawSegment);
+        } catch (error) {
+          if (error.code !== "STATE_LINK_BLOCKED") throw error;
+          res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+          res.end("Report not found. Run Demo or Guided Audit first.");
+          return;
+        }
+        const stat = fs.existsSync(filePath) ? fs.lstatSync(filePath) : null;
+        if (!stat || !stat.isFile() || stat.nlink > 1) {
           res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
           res.end("Report not found. Run Demo or Guided Audit first.");
           return;
@@ -1871,20 +487,104 @@ export async function startMiniUi({ port = 3109, lang = "pl", openBrowser = true
           ".json": "application/json; charset=utf-8",
           ".pdf": "application/pdf",
         };
-        res.writeHead(200, { "Content-Type": types[ext] || "text/plain; charset=utf-8" });
-        res.end(fs.readFileSync(filePath));
+        const descriptor = fs.openSync(filePath, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0));
+        try {
+          const before = fs.fstatSync(descriptor);
+          if (before.nlink > 1 || before.size > 8 * 1024 * 1024) throw new Error("INVALID_REPORT_FILE");
+          const content = fs.readFileSync(descriptor);
+          const checkedPath = resolveContainedPath(resolveContainedPath(rootDir, ".cda", "reports"), rawSegment);
+          const current = fs.lstatSync(checkedPath);
+          if (current.dev !== before.dev || current.ino !== before.ino || current.mtimeMs !== before.mtimeMs || current.size !== before.size) throw new Error("REPORT_CHANGED_DURING_READ");
+          if (ext === ".pdf" && url.searchParams.get("download") === "1") {
+            res.setHeader("Content-Disposition", `attachment; filename="${encodeURIComponent(path.basename(filePath))}"`);
+          }
+          res.writeHead(200, {
+            "Content-Type": types[ext] || "text/plain; charset=utf-8",
+            "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; frame-ancestors 'none'",
+          });
+          res.end(content);
+        } finally {
+          fs.closeSync(descriptor);
+        }
         return;
       }
       if (req.method === "POST") {
         let body = "";
         for await (const chunk of req) {
           body += chunk;
-          if (body.length > 16384) throw new Error("PAYLOAD_TOO_LARGE");
+          if (body.length > (url.pathname === "/api/model/chat" ? 131072 : 16384)) throw new Error("PAYLOAD_TOO_LARGE");
         }
         const payload = JSON.parse(body || "{}");
+        if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new Error("INVALID_PAYLOAD");
 
+        if (url.pathname === "/api/command-center/plan") {
+          const result = repairPlan(rootDir, payload);
+          res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", ...secure });
+          res.end(JSON.stringify(result));
+          return;
+        }
+        if (url.pathname === "/api/command-center/detail" || url.pathname === "/api/command-center/compare") {
+          const result = url.pathname.endsWith("/compare") ? compareHistory(rootDir, payload) : snapshotDetail(rootDir, payload.name, payload);
+          res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+          res.end(JSON.stringify(result));
+          return;
+        }
+        if (url.pathname === "/api/command-center/preview" || url.pathname === "/api/command-center/ask") {
+          const result = url.pathname.endsWith("/preview")
+            ? agentPreview(payload, rootDir)
+            : await requestAgentReview(payload, { rootDir });
+          res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+          res.end(JSON.stringify(result));
+          return;
+        }
+        if (url.pathname === "/api/command-center/monitor") {
+          if (payload.action !== "start" && payload.action !== "stop") throw new Error("INVALID_ACTION");
+          const status = payload.action === "start" ? kevMonitor.start(payload.consent) : kevMonitor.stop();
+          res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+          res.end(JSON.stringify(status));
+          return;
+        }
+        if (url.pathname === "/api/reports/pdf") {
+          const result = await exportReportPdf(payload, { rootDir, pdfCreator });
+          res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+          res.end(JSON.stringify(result));
+          return;
+        }
+        if (url.pathname === '/api/report-brief') {
+          const result = reportBrief(rootDir, payload.name);
+          res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(result)); return;
+        }
+        if (url.pathname === '/api/report-actions') {
+          const result = reportActions(rootDir, payload.name);
+          res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(result)); return;
+        }
+        if (url.pathname === '/api/report-sources') {
+          res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({reports:reportSources(rootDir,payload.name)})); return;
+        }
+        if (url.pathname === '/api/compare') {
+          const result = createComparison(rootDir, payload);
+          res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(result)); return;
+        }
+        if (url.pathname === '/api/conversations/rename') {
+          res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(renameConversation(rootDir, payload))); return;
+        }
+        if (url.pathname === '/api/codex/check') {
+          if (payload.consent !== true) throw new Error('CONSENT_REQUIRED');
+          if (!agentsMap) agents = detectAgents();
+          const result = await checkCodexConnection(getAgents().codex, payload);
+          res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(result)); return;
+        }
+
+        if (url.pathname === "/api/projects" || url.pathname === "/api/conversations/archive") {
+          let result = { ok: true };
+          if (url.pathname === "/api/projects") result.project = createProject(rootDir, payload.name);
+          else setArchived(rootDir, payload);
+          res.writeHead(200, { "Content-Type": "application/json" });
+          res.end(JSON.stringify(result));
+          return;
+        }
         if (url.pathname === "/api/launch-agent") {
-          const result = launchAgentSession(payload, { rootDir });
+          const result = launchAgentSession(payload, { rootDir, agentsMap: getAgents() });
           res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
           res.end(JSON.stringify(result));
           return;
@@ -1896,6 +596,9 @@ export async function startMiniUi({ port = 3109, lang = "pl", openBrowser = true
           return;
         }
         if (url.pathname === "/api/workflows/start") {
+          if (payload.workflow === "project" && (typeof payload.target !== "string" || !payload.target.trim() || !Array.isArray(payload.files) || !payload.files.length || payload.files.some(f => typeof f !== "string" || !f.trim()))) {
+            throw new Error("EXACT_FILE_SCOPE_REQUIRED");
+          }
           const run = await startGuidedAudit(payload, {
             rootDir,
             awaitCompletion: payload.awaitCompletion === true,
@@ -1919,6 +622,48 @@ export async function startMiniUi({ port = 3109, lang = "pl", openBrowser = true
           res.end(JSON.stringify({ ok: true, run }));
           return;
         }
+        if (url.pathname === "/api/workflows/approve") {
+          const run = await approveGuidedAudit(payload.runId, { rootDir, approvalToken: payload.approvalToken });
+          res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+          res.end(JSON.stringify({ ok: true, run }));
+          return;
+        }
+        if (url.pathname === "/api/setup/local-models") {
+          const models = await discoverLocalModels({ provider: payload.provider, port: payload.port, consent: payload.consent, rootDir });
+          res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", ...secure });
+          res.end(JSON.stringify(models));
+          return;
+        }
+        if (url.pathname === "/api/setup/save") {
+          const provider = validateProvider(payload.provider);
+          const model = validateModelName(payload.model);
+          if (payload.key !== undefined && payload.key !== "") {
+            if (payload.storeKey !== true || typeof payload.key !== "string" || !PROVIDERS[provider].env) throw new Error("CONSENT_REQUIRED");
+            storeApiKey(provider, payload.key);
+          }
+          const config = saveModelConfig({ provider, model, lang: payload.lang, port: payload.port }, rootDir);
+          res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", ...secure });
+          res.end(JSON.stringify({ ok: true, config }));
+          return;
+        }
+        if (url.pathname === "/api/model/config") {
+          const config = saveModelConfig({ provider: payload.provider, model: payload.model || null, lang: payload.lang }, rootDir);
+          res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+          res.end(JSON.stringify({ ok: true, config }));
+          return;
+        }
+        if (url.pathname === "/api/model/chat") {
+          const result = await chatWithModel(payload, { rootDir });
+          res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+          res.end(JSON.stringify(result));
+          return;
+        }
+        if (url.pathname === "/api/model/explain") {
+          const result = await explainReportsWithModel(payload, { rootDir });
+          res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+          res.end(JSON.stringify(result));
+          return;
+        }
         if (url.pathname === "/api/run") {
           const result = runBoundedAction(payload.action, payload);
           res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
@@ -1935,14 +680,17 @@ export async function startMiniUi({ port = 3109, lang = "pl", openBrowser = true
         code === "INVALID_ORIGIN" ||
         code === "INVALID_SESSION_TOKEN" ||
         code === "PATH_OUTSIDE_BOUNDARY" ||
-        code === "INVALID_AGENT_HOST"
+        code === "INVALID_AGENT_HOST" ||
+        code === "CONSENT_REQUIRED" ||
+        code === "STATE_LINK_BLOCKED"
           ? 403
           : 400;
       res.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
-      res.end(JSON.stringify({ ok: false, error: code }));
+      res.end(JSON.stringify({ ok: false, error: code, ...(error.detail ? { detail: String(error.detail).slice(0, 200) } : {}) }));
     }
   });
 
+  server.once("close", () => kevMonitor.stop());
   await new Promise((resolve, reject) => {
     server.once("error", reject);
     server.listen(port, "127.0.0.1", resolve);
@@ -1952,7 +700,7 @@ export async function startMiniUi({ port = 3109, lang = "pl", openBrowser = true
   const url = `http://127.0.0.1:${actualPort}/`;
   if (openBrowser && process.platform === "win32") {
     try {
-      const child = spawn("cmd.exe", ["/c", "start", "", url], { detached: true, stdio: "ignore", windowsHide: true });
+      const child = spawn("cmd.exe", ["/c", "start", "", url + "command-center?lang=" + (lang === "en" ? "en" : "pl")], { detached: true, stdio: "ignore", windowsHide: true });
       child.unref();
     } catch { /* ignore browser open failure */ }
   }

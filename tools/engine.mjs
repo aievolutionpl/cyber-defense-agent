@@ -1,4 +1,5 @@
 import path from "node:path";
+import fs from "node:fs";
 import { authorized, deny, relativeFile, sha } from "./scope.mjs";
 import { markdown } from "./redact.mjs";
 import { adaptScanner, SCANNER_FORMATS } from "./scanner-adapters.mjs";
@@ -14,10 +15,12 @@ export const RULES = [
   "CDA-PUBLIC-001",
   "CDA-XSS-001",
 ];
+const RULE_PACK = JSON.parse(fs.readFileSync(new URL("./rules/core.json", import.meta.url), "utf8"));
+const LINE_RULES = new Map(RULE_PACK.rules.filter(r => r.kind === "line-regex").map(r => [r.id, Object.freeze({...r, regex:new RegExp(r.pattern,r.flags)})]));
+if (RULE_PACK.format !== "cda.rule-pack.v1" || LINE_RULES.size !== RULES.length - 1 || !RULES.every(id => RULE_PACK.rules.some(r => r.id === id))) throw new Error("Invalid built-in rule pack");
 const SOURCE = /\.(?:[cm]?js|jsx|tsx?|py|json|ya?ml|toml|ini|conf|env|md|mdc)$/i;
 const AGENT_CONFIG =
   /(?:^|\/)(?:AGENTS\.md|CLAUDE\.md|SKILL\.md|\.cursorrules|\.mcp\.json|claude_desktop_config\.json)$/i;
-const BIDI_OR_ZERO_WIDTH = /[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/;
 const SEVERITIES = ["critical", "high", "medium", "low", "info"];
 const CONFIDENCES = ["high", "medium", "low"];
 const priority = (severity) =>
@@ -106,6 +109,10 @@ export function inspect(file, text) {
     });
     addCheck(ruleId, count ? "finding" : "clear");
   };
+  const scanRule = (id) => {
+    const rule = LINE_RULES.get(id);
+    scan(id, rule.regex, rule.title, rule.severity, rule.confidence, rule.evidence, rule.fix);
+  };
   if (path.posix.basename(file) === "package.json") {
     try {
       const pkg = JSON.parse(text);
@@ -155,94 +162,30 @@ export function inspect(file, text) {
     }
   }
   if (SOURCE.test(file) || path.posix.basename(file).startsWith(".env")) {
-    scan(
-      "CDA-TLS-001",
-      /rejectUnauthorized\s*:\s*false|NODE_TLS_REJECT_UNAUTHORIZED\s*[:=]\s*["']?0\b/,
-      "TLS certificate verification disabled",
-      "high",
-      "high",
-      "The file contains a setting that disables certificate verification. Secret values are omitted.",
-      "Enable certificate verification and configure trusted CAs. Review the usage context.",
-    );
-    scan(
-      "CDA-SECRET-001",
-      /(?:password|secret|token|api[_-]?key)\s*["']?\s*[:=]\s*["'][^"'\s]{8,}["']/i,
-      "Possible hard-coded secret",
-      "high",
-      "medium",
-      "A secret-like assignment was detected. Entire value: [REDACTED].",
-      "Validate locally. If this is a real secret, revoke it and move it to a secret manager. Do not validate the value with a provider.",
-    );
+    scanRule("CDA-TLS-001");
+    scanRule("CDA-SECRET-001");
     if (/\.[cm]?[jt]sx?$/.test(file)) {
-      scan(
-        "CDA-EVAL-001",
-        /\beval\s*\(/,
-        "Dynamic execution through eval",
-        "medium",
-        "medium",
-        "An eval call was detected. The source of its argument was not assessed.",
-        "Replace eval with a data parser or an explicit operation map. Verify the data flow.",
-      );
-      scan(
-        "CDA-XSS-001",
-        /\bdangerouslySetInnerHTML\b/,
-        "Unverified HTML injection sink (dangerouslySetInnerHTML)",
-        "medium",
-        "medium",
-        "A dangerouslySetInnerHTML sink was detected. Input sanitization was not assessed.",
-        "Ensure content is strictly static or sanitized before rendering, or replace with structured DOM elements.",
-      );
+      scanRule("CDA-EVAL-001");
+      scanRule("CDA-XSS-001");
     }
     if (
       path.posix.basename(file).startsWith(".env") ||
       /\.(?:[cm]?[jt]sx?|json|ya?ml)$/i.test(file)
     ) {
-      scan(
-        "CDA-PUBLIC-001",
-        /\b(?:NEXT_PUBLIC|VITE|REACT_APP)_[A-Z0-9_]*(?:SECRET|PRIVATE|SERVICE_ROLE|PASSWORD|TOKEN)[A-Z0-9_]*\s*[:=]/i,
-        "Client-exposed secret environment variable prefix",
-        "critical",
-        "high",
-        "A public client-bundle prefix is assigned to a secret/service-role identifier. Value: [REDACTED].",
-        "Move private keys and service-role credentials to server-only environment variables and rotate any exposed key.",
-      );
+      scanRule("CDA-PUBLIC-001");
     }
     if (AGENT_CONFIG.test(file)) {
-      scan(
-        "CDA-AGENT-001",
-        BIDI_OR_ZERO_WIDTH,
-        "Hidden bidirectional or zero-width Unicode control in agent config",
-        "high",
-        "high",
-        "Invisible Unicode control characters were detected in an agent instruction or MCP configuration file.",
-        "Strip zero-width and bidirectional control characters and inspect the raw file bytes for hidden prompt-injection text.",
-      );
+      scanRule("CDA-AGENT-001");
       const beforeCount = findings.length;
-      scan(
-        "CDA-AGENT-002",
-        /--dangerously-skip-permissions\b|"autoApprove"\s*:\s*\[[^\]]*["'](?:\*|bash|sh|powershell|cmd)["']/i,
-        "Unrestricted agent shell or permission bypass flag",
-        "high",
-        "high",
-        "An unrestricted execution or auto-approve setting was found in agent configuration.",
-        "Remove global permission bypasses and restrict auto-approved tools to explicit read-only operations.",
-      );
+      scanRule("CDA-AGENT-002");
       if (
         findings.length === beforeCount &&
         /"autoApprove"\s*:\s*\[[\s\S]{0,400}?["'](?:\*|bash|sh|powershell|cmd)["']/i.test(text)
       ) {
         const lineIdx = lines.findIndex((l) => /"autoApprove"\s*:/.test(l));
         const lineNum = lineIdx >= 0 ? lineIdx + 1 : 1;
-        const entry = finding(
-          "CDA-AGENT-002",
-          file,
-          lineNum,
-          "Unrestricted agent shell or permission bypass flag",
-          "high",
-          "high",
-          "An unrestricted execution or auto-approve setting was found in agent configuration.",
-          "Remove global permission bypasses and restrict auto-approved tools to explicit read-only operations.",
-        );
+        const rule = LINE_RULES.get("CDA-AGENT-002");
+        const entry = finding(rule.id, file, lineNum, rule.title, rule.severity, rule.confidence, rule.evidence, rule.fix);
         entry.fingerprint = sha(JSON.stringify(["CDA-AGENT-002", file, sha((lines[lineNum - 1] ?? "").trim()), 1]));
         findings.push(entry);
         const chk = checks.findLast((c) => c.ruleId === "CDA-AGENT-002");
@@ -427,6 +370,8 @@ export function retest(scope, before, after) {
   const reader = authorized(scope);
   const report = {
     format: "cda.retest.v1",
+    baselineDigest: sha(JSON.stringify(before)),
+    currentDigest: sha(JSON.stringify(after)),
     version: VERSION,
     createdAt: new Date().toISOString(),
     scope: { rootKey: sha(scope.root) },
@@ -443,7 +388,7 @@ export function retest(scope, before, after) {
     if (after.findings.some((n) => key(n) === key(f))) {
       status = "still_present";
       reason = "The rule still reports a finding for this file.";
-    } else if (after.source === "local-review") {
+    } else if (before.source === "local-review" && after.source === "local-review") {
       const check = after.checks.find(
         (c) =>
           c.ruleId === f.ruleId &&
@@ -504,5 +449,5 @@ export function render(report) {
     };
     return `# Cyber Defense Agent — retest\n\n${report.results.map((r) => `## ${markdown(r.ruleId)} · ${labels[r.status]}\n\n- Location: ${markdown(r.path)}:${r.line}\n- Priority: ${r.priority}\n- Evidence: ${markdown(r.reason)}\n`).join("\n")}\nNew findings: ${report.added.length}.\n\n${report.limitations.map(markdown).join("\n\n")}\n`;
   }
-  return `# Cyber Defense Agent — report v${VERSION}\n\nDate: ${report.createdAt}\n\nSource: ${report.source === "local-review" ? "local static rules" : "import JSON/SARIF"}\n\n## Scope\n\n${report.scope.files.map((f) => `- ${markdown(f)}`).join("\n")}\n\n## Findings (${report.findings.length})\n\n${report.findings.map((f) => `### ${f.priority} · ${markdown(f.title)}\n\n- Rule: ${markdown(f.ruleId)}\n- Location: ${markdown(f.path)}:${f.line}\n- Severity: ${f.severity}\n- Confidence: ${f.confidence}\n- Status: ${markdown(f.status)}\n- Redacted evidence: ${markdown(f.evidence)}\n- Suggested fix: ${markdown(f.fix)}\n`).join("\n") || "No signals in the completed checks.\n"}\n## Coverage and limitations\n\nChecks: ${report.checks.length}; inconclusive: ${report.checks.filter((c) => c.result === "inconclusive").length}; skipped files: ${report.skipped.length}.\n\n${report.limitations.map(markdown).join("\n\n")}\n`;
+  return `# Cyber Defense Agent — report v${VERSION}\n\nDate: ${report.createdAt}\n\nSource: ${report.source === "local-review" ? "local static rules" : "import JSON/SARIF"}\n\n## Scope\n\n${report.scope.files.map((f) => `- ${markdown(f)}`).join("\n")}\n\n## Findings (${report.findings.length})\n\n${report.findings.map((f) => `### ${f.priority} · ${markdown(f.title)}\n\n- Rule: ${markdown(f.ruleId)}\n- Location: ${markdown(f.path)}:${f.line}\n- Severity: ${f.severity}\n- Confidence: ${f.confidence}\n- Status: ${markdown(f.status)}\n- Redacted evidence: ${markdown(f.evidence)}\n- Suggested fix: ${markdown(f.fix)}\n`).join("\n") || "No signals in the completed checks.\n"}\n## Coverage and limitations\n\nChecks: ${report.checks.length}; inconclusive: ${report.checks.filter((c) => c.result === "inconclusive").length}; skipped files: ${report.skipped.length}.\n\n${report.checks.filter((c) => c.result === "inconclusive").map((c) => `- Inconclusive: ${markdown(c.path)} · ${markdown(c.ruleId)}`).join("\n")}\n${report.skipped.map((s) => `- Skipped: ${markdown(s.path)} · ${markdown(s.reason)}`).join("\n")}\n\n${report.limitations.map(markdown).join("\n\n")}\n`;
 }

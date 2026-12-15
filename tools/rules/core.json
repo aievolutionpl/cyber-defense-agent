@@ -1,0 +1,135 @@
+{
+  "format": "cda.rule-pack.v1",
+  "id": "core",
+  "rules": [
+    {
+      "id": "CDA-DEP-001",
+      "version": 1,
+      "kind": "structural",
+      "fixture": {
+        "path": "package.json",
+        "bad": "{\"dependencies\":{\"lodash\":\"4.17.15\"}}",
+        "good": "{\"dependencies\":{\"lodash\":\"4.17.21\"}}"
+      }
+    },
+    {
+      "id": "CDA-TLS-001",
+      "version": 1,
+      "kind": "line-regex",
+      "pattern": "rejectUnauthorized\\s*:\\s*false|NODE_TLS_REJECT_UNAUTHORIZED\\s*[:=]\\s*[\"']?0\\b",
+      "flags": "",
+      "title": "TLS certificate verification disabled",
+      "severity": "high",
+      "confidence": "high",
+      "evidence": "The file contains a setting that disables certificate verification. Secret values are omitted.",
+      "fix": "Enable certificate verification and configure trusted CAs. Review the usage context.",
+      "fixture": {
+        "path": "src/tls.js",
+        "bad": "const options = { rejectUnauthorized: false };",
+        "good": "const options = { rejectUnauthorized: true };"
+      }
+    },
+    {
+      "id": "CDA-SECRET-001",
+      "version": 1,
+      "kind": "line-regex",
+      "pattern": "(?:password|secret|token|api[_-]?key)\\s*[\"']?\\s*[:=]\\s*[\"'][^\"'\\s]{8,}[\"']",
+      "flags": "i",
+      "title": "Possible hard-coded secret",
+      "severity": "high",
+      "confidence": "medium",
+      "evidence": "A secret-like assignment was detected. Entire value: [REDACTED].",
+      "fix": "Validate locally. If this is a real secret, revoke it and move it to a secret manager. Do not validate the value with a provider.",
+      "fixture": {
+        "path": "src/config.js",
+        "bad": "const token = \"fake_fixture_12345\";",
+        "good": "const token = process.env.APP_TOKEN;"
+      }
+    },
+    {
+      "id": "CDA-EVAL-001",
+      "version": 1,
+      "kind": "line-regex",
+      "pattern": "\\beval\\s*\\(",
+      "flags": "",
+      "title": "Dynamic execution through eval",
+      "severity": "medium",
+      "confidence": "medium",
+      "evidence": "An eval call was detected. The source of its argument was not assessed.",
+      "fix": "Replace eval with a data parser or an explicit operation map. Verify the data flow.",
+      "fixture": {
+        "path": "src/logic.js",
+        "bad": "const value = eval(input);",
+        "good": "const value = JSON.parse(input);"
+      }
+    },
+    {
+      "id": "CDA-XSS-001",
+      "version": 1,
+      "kind": "line-regex",
+      "pattern": "\\bdangerouslySetInnerHTML\\b",
+      "flags": "",
+      "title": "Unverified HTML injection sink (dangerouslySetInnerHTML)",
+      "severity": "medium",
+      "confidence": "medium",
+      "evidence": "A dangerouslySetInnerHTML sink was detected. Input sanitization was not assessed.",
+      "fix": "Ensure content is strictly static or sanitized before rendering, or replace with structured DOM elements.",
+      "fixture": {
+        "path": "src/view.jsx",
+        "bad": "<div dangerouslySetInnerHTML={content} />",
+        "good": "<div>{content}</div>"
+      }
+    },
+    {
+      "id": "CDA-PUBLIC-001",
+      "version": 1,
+      "kind": "line-regex",
+      "pattern": "\\b(?:NEXT_PUBLIC|VITE|REACT_APP)_[A-Z0-9_]*(?:SECRET|PRIVATE|SERVICE_ROLE|PASSWORD|TOKEN)[A-Z0-9_]*\\s*[:=]",
+      "flags": "i",
+      "title": "Client-exposed secret environment variable prefix",
+      "severity": "critical",
+      "confidence": "high",
+      "evidence": "A public client-bundle prefix is assigned to a secret/service-role identifier. Value: [REDACTED].",
+      "fix": "Move private keys and service-role credentials to server-only environment variables and rotate any exposed key.",
+      "fixture": {
+        "path": ".env",
+        "bad": "NEXT_PUBLIC_SERVICE_ROLE=example",
+        "good": "SERVICE_ROLE=example"
+      }
+    },
+    {
+      "id": "CDA-AGENT-001",
+      "version": 1,
+      "kind": "line-regex",
+      "pattern": "[\\u200B-\\u200F\\u202A-\\u202E\\u2066-\\u2069\\uFEFF]",
+      "flags": "",
+      "title": "Hidden bidirectional or zero-width Unicode control in agent config",
+      "severity": "high",
+      "confidence": "high",
+      "evidence": "Invisible Unicode control characters were detected in an agent instruction or MCP configuration file.",
+      "fix": "Strip zero-width and bidirectional control characters and inspect the raw file bytes for hidden prompt-injection text.",
+      "fixture": {
+        "path": "AGENTS.md",
+        "bad": "Review text​ only",
+        "good": "Review text only"
+      }
+    },
+    {
+      "id": "CDA-AGENT-002",
+      "version": 1,
+      "kind": "line-regex",
+      "pattern": "--dangerously-skip-permissions\\b|\"autoApprove\"\\s*:\\s*\\[[^\\]]*[\"'](?:\\*|bash|sh|powershell|cmd)[\"']",
+      "flags": "i",
+      "title": "Unrestricted agent shell or permission bypass flag",
+      "severity": "high",
+      "confidence": "high",
+      "evidence": "An unrestricted execution or auto-approve setting was found in agent configuration.",
+      "fix": "Remove global permission bypasses and restrict auto-approved tools to explicit read-only operations.",
+      "fixture": {
+        "path": ".mcp.json",
+        "bad": "{\"autoApprove\":[\"*\"]}",
+        "good": "{\"autoApprove\":[\"read_file\"]}"
+      }
+    }
+  ]
+}

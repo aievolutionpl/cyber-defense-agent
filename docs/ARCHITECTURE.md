@@ -21,13 +21,13 @@ flowchart LR
   F --> T[Fresh local checks + digest + retest]
 ```
 
-The CLI has no LLM/provider SDK, telemetry, target code execution or remediation capability. Outbound requests are confined to the explicitly consented advisory and website modules. The model cannot turn a scanner message into an executable action. The host still has its own tools and permissions; these scripts do not sandbox the host.
+The CLI has no LLM/provider SDK, telemetry, target code execution or remediation capability. Outbound connections require consent for advisory, website, optional update or provider operations. The model cannot turn a scanner message into an executable action. The host still has its own tools and permissions; these scripts do not sandbox the host.
 
 | OODA step | Implemented | Limits |
 |---|---|---|
 | Observe | Exact allowlist, local rules, bounded offline JSON/SARIF parser | No live telemetry, packet capture, SIEM or EDR |
 | Orient | Validated enums/locations, deduplication, Markdown, `summary` JSON | No runtime exploitability analysis or event correlation |
-| Decide | Human-reviewed priorities and proposed fixes; optional host-model explanation | No provider selection or automatic authorization |
+| Decide | Human-reviewed priorities and proposed fixes; optional host-model explanation | One selected provider per request, no automatic authorization |
 | Act | Write local reports; repeat local checks after user remediation | No firewall, host, process, IAM or production changes |
 
 ## Structured model input (implemented)
@@ -42,9 +42,11 @@ Target files, headers, logs, scanner results, rule identifiers and filenames are
 
 Keep system instructions separate from facts in any future provider adapter. Validate both the input schema and model output. Proposed decisions may cite only known finding references and allowlisted action types. Treat malformed, unavailable or contradictory model output as a request for human review. Preserve deterministic evidence even when a model disagrees. Never let a model grant itself permissions.
 
-## Model routing (planned, no provider calls in v0.1)
+## Model selection
 
-Use a provider-neutral adapter around request/response schemas. Consider a local/small model for limited classification or IOC extraction, and a frontier model only for an explicitly approved deeper correlation task. Ollama and LiteLLM are candidates, not installed integrations or endorsed default services.
+`tools/providers.mjs` connects to a single configured CLI, API or local model. The Command Center path in `tools/agent-review.mjs` prepares a structured report brief and checks the preview digest again on an approved send. The dashboard renders responses as advisory text. See [expert capabilities](EXPERT_CAPABILITIES.md) for request boundaries.
+
+### Future automatic routing
 
 The router must consider data classification, allowed providers, context budget, latency, quota and task type. A remote fallback needs prior data-sharing authorization; it must not silently transmit private logs after a local model fails. Return structured output, source references and uncertainty. Apply response validation, timeouts, bounded retries, cost limits and a circuit breaker outside the model. Model confidence alone is not permission to remediate.
 
