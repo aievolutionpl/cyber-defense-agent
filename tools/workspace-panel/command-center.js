@@ -1,5 +1,6 @@
 import { icon, miniature, svg } from "./center-icons.js";
 import { mountAgents } from "./agent-review.js";
+import { mountPlan } from "./repair-plan.js";
 import { mountHistory } from "./history.js";
 import { mountSearch } from "./quick-search.js";
 
@@ -7,6 +8,8 @@ const lang = document.documentElement.lang, pl = lang === "pl";
 const t = (a,b) => pl ? a : b, $ = id => document.getElementById(id);
 const labels = {
   search:t("Szukaj","Search"), quickTitle:t("Szybkie wyszukiwanie","Quick search"),
+  plan:t("Plan napraw","Repair plan"), queue:t("Kolejka zadań","Task queue"), copyPlan:t("Kopiuj listę bez nazw","Copy anonymous list"),
+  planNote:t("Etap zapisujesz lokalnie. Oznaczenie „Do retestu” wymaga jeszcze sprawdzenia naprawy.","Stages are saved locally. A task marked “Ready for retest” still needs verification."),
   timeline:t("Historia audytów","Audit history"), historyTitle:t("Ustalenia w czasie","Findings over time"),
   chosenReport:t("Wybrany raport","Selected report"), details:t("Szczegóły","Details"),
   compareTitle:t("Porównaj audyty kodu","Compare code reviews"), compare:t("Porównaj","Compare"),
@@ -81,7 +84,7 @@ async function request(action, payload) {
 
 let latest = null;
 const agents = mountAgents({ $, el, t, lang, request, select, empty, when });
-let timeline;
+let timeline, plan;
 let handoff;
 try {
   if (location.hash === "#agents") handoff = sessionStorage.getItem("cda-advice-source");
@@ -100,6 +103,7 @@ document.addEventListener("keydown", event => {
 function select(view, focus = true) {
   if (!$(view)?.classList.contains("view")) view = "overview";
   if (view !== "timeline") timeline?.stop();
+  if (view === "plan") plan?.open();
   for (const section of document.querySelectorAll(".view")) section.hidden = section.id !== view;
   for (const button of document.querySelectorAll("nav [data-view]")) {
     if (button.dataset.view === view) button.setAttribute("aria-current","page");
@@ -196,6 +200,7 @@ function renderSummary(data) {
 
 const kinds = {code:t("Kod","Code"),retest:"Retest",inventory:t("Inwentaryzacja","Inventory"),website:labels.web,host:labels.pc,advisory:"CVE",patch:labels.patches,expert:t("Ocena AI","Model judgment")};
 const shared = { $, el, t, labels, kinds, describe, when, pri, total, openDetail };
+plan = mountPlan({ ...shared, request, empty, discuss:agents.discuss });
 timeline = mountHistory({ ...shared, lang, request, empty, discuss:agents.discuss });
 const search = mountSearch({ ...shared, select, showAssets, menu, stop:timeline.stop, showRadar(id) {
   $("radarFilter").value = id;
@@ -239,7 +244,7 @@ async function openDetail(name, { priority = "all", page = 0 } = {}) {
   $("detailTitle").textContent = name;
   $("detailMeta").textContent = labels.loading;
   $("json").href = "/report/"+encodeURIComponent(name)+".json";
-  $("discuss").hidden = true;
+  $("openPlan").hidden = $("discuss").hidden = true;
   box.replaceChildren();
   if (!paging) $("detail").showModal();
   try {
@@ -289,6 +294,12 @@ async function openDetail(name, { priority = "all", page = 0 } = {}) {
       box.append(bar);
     }
     if (data.available < data.total) box.append(el("p",t("Filtry obejmują pierwsze ","Filters cover the first ")+data.available+" / "+data.total+t(" ustaleń. Pełna lista w źródle JSON."," findings. See the JSON source for the complete list."),"muted"));
+    $("openPlan").hidden = !total(data.counts);
+    $("openPlan").onclick = () => {
+      $("detail").close();
+      plan.pick(name, priority);
+      select("plan");
+    };
     $("discuss").hidden = false;
     $("discuss").onclick = () => { $("detail").close(); agents.discuss(name); };
   } catch {
@@ -365,6 +376,7 @@ function render(data, refresh) {
   renderSummary(data);
   agents.render(data);
   timeline.render(data, refresh);
+  plan.render(data, refresh);
   search.render(data);
   if (handoff) {
     agents.discuss(handoff);
@@ -383,6 +395,7 @@ async function load(refresh = false) {
   catch {
     latest = null;
     timeline.invalidate();
+    plan.render(null);
     search.render(null);
     agents.invalidate();
     for (const id of ["metrics","snapshotList","recentList","priorityChart","radarList","patchList","radarSummary","monitorStatus","monitorMatches","shortlist","agentList","agentName"]) $(id).replaceChildren();

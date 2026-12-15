@@ -1,4 +1,5 @@
 const { chromium } = await import(process.env.CDA_PLAYWRIGHT_MODULE || 'playwright');
+import { checkRepairPlan } from './repair-plan-check.mjs';
 import { mkdir } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const base = (process.env.CDA_SITE_URL || 'http://127.0.0.1:3107').replace(/\/$/, '');
@@ -25,6 +26,22 @@ try {
         assert.equal(await priorities.nth(i).getAttribute('aria-pressed'), 'true');
         assert.match(await page.locator('.sheet-finding small').innerText(), new RegExp('^P' + i));
         assert.ok(await page.locator('.sheet-finding h3').innerText());
+      }
+      const stages = page.locator('.sheet-stages button');
+      await stages.last().press('Enter');
+      assert.equal(await stages.last().getAttribute('aria-pressed'), 'true');
+      assert.match(await page.locator('.sheet-plan [role=status]').innerText(), /1 (of|z) 4/);
+      await priorities.first().press('Enter');
+      assert.equal(await stages.first().getAttribute('aria-pressed'), 'true', 'stage is per example');
+      await priorities.last().press('Enter');
+      assert.equal(await stages.last().getAttribute('aria-pressed'), 'true', 'revisit task');
+      await page.locator('.sheet-plan-head button').press('Enter');
+      assert.match(await page.locator('.sheet-plan [role=status]').innerText(), /0 (of|z) 4/);
+      assert.equal(await page.locator('.sheet-ring strong').evaluate(el => el.firstChild.textContent), '10', 'stages preserve the open count');
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'plan fits');
+      if (width===1440 || width===390) {
+        await page.evaluate(() => scrollTo({top:0,behavior:'instant'}));
+        await page.screenshot({path:`output/site-review/${locale}-report-${width}.png`});
       }
       if (width < 950) {
         const menu = page.locator('.menu-button');
@@ -114,6 +131,25 @@ try {
   await page.locator('.theater-steps button').nth(1).focus();
   await page.keyboard.press('Enter');
   assert.equal(await page.locator('.theater').getAttribute('data-stage'), 'detect', 'keyboard stage selection');
+  for (const route of ['/', '/en/']) {
+    await page.goto(base+route);
+    await page.waitForFunction(() => document.documentElement.dataset.motion === 'paused');
+    assert(await page.locator('.sheet-plan-head button').isDisabled(), 'demo resets on navigation');
+    const panel = page.locator('#install-panel-ui');
+    await panel.locator('.copy-button').click();
+    const commands = await page.evaluate(() => navigator.clipboard.readText());
+    assert(commands.includes('tools/cda.mjs ui --lang '+(route==='/' ? 'pl' : 'en')));
+    assert((await panel.locator('a').last().getAttribute('href')).endsWith(route==='/' ? 'README.md#szybki-start' : 'README.en.md#quick-start'));
+    await page.locator('footer a[href$="policies/"]').click();
+    assert.equal(await page.locator('.policy-sections section').count(),8);
+    for (const width of [320,390,768,1440]) {
+      await page.setViewportSize({width,height:950});
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth+1),'policy fits '+width);
+    }
+    await page.getByRole('link',{ name:route==='/'?'Wróć do prezentacji':'Back to the presentation',exact:true }).click();
+    await page.waitForURL(base+route);
+  }
+  await checkRepairPlan(browser);
   assert.deepEqual(errors, [], 'no browser runtime errors');
   console.log('PASS: EN/PL, 320/390/768/1440, mission clipboard, anchors, autoplay, pause, host slides, reduced motion, keyboard and console.');
 } finally { await browser.close(); }
