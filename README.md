@@ -1,81 +1,70 @@
-<p align="center"><img src="docs/assets/cyber-defense-banner.png" alt="Cyber Defense Agent — Detect, Analyse, Fix, Verify" width="1200" /></p>
-<p align="center"><sub>Wizualizacja koncepcyjna: przykładowe dane, nie rzeczywisty dashboard. Naprawy wykonuje uprawniony operator, a retest potwierdza wynik wyłącznie w sprawdzonym zakresie. Threat Radar nie jest monitoringiem ataków na żywo.</sub></p>
-
 # Cyber Defense Agent
 
-**Lokalne centrum przeglądu cyberbezpieczeństwa i zarządzania dowodami.**
+[English](README.en.md) · [Szybki start](#szybki-start) · [Plan napraw](#plan-napraw) · [Strona](https://aievolutionpl.github.io/cyber-defense-agent/) · [Raport demo PDF](examples/sample-audit-report-pl.pdf) · [MIT](LICENSE)
 
-Cyber Defense Agent to otwartoźródłowy program rozwijany przez [AI Evolution Polska](https://github.com/aievolutionpl). Pomaga developerom i specjalistom IT identyfikować problemy bezpieczeństwa w kodzie, na komputerach oraz w autoryzowanych aplikacjach internetowych, ustalać priorytety napraw i weryfikować efekty zmian. Działa samodzielnie; integracja z AI jest opcjonalna.
-
-![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-84CCCF?style=flat-square) ![Local first](https://img.shields.io/badge/Architecture-local--first-84CCCF?style=flat-square) ![License MIT](https://img.shields.io/badge/License-MIT-84CCCF?style=flat-square)
-
-[Polski](README.md) · [English](README.en.md) · [Szybki start](#szybki-start-w-60-sekund) · [Przykładowy raport PDF](examples/sample-audit-report-pl.pdf)
-
-[Website / Strona WWW](https://aievolutionpl.github.io/cyber-defense-agent/) · [English website](https://aievolutionpl.github.io/cyber-defense-agent/en/) · [GitHub Actions](https://github.com/aievolutionpl/cyber-defense-agent/actions) · [MIT](LICENSE)
-
-## Możliwości programu
-
-| Moduł | Co zapewnia |
-| --- | --- |
-| Command Center Next | Lokalny panel PL/EN, onboarding, historia dowodów, wyszukiwanie zapisanych obserwacji CVE i przegląd aktualizacji |
-| Computer Security | Inwentaryzacja oprogramowania i portów, kontrola stanu systemu, zapory, szyfrowania oraz dostępnych informacji o aktualizacjach |
-| Code & Dependency Review | Ograniczona analiza zatwierdzonych plików, zależności oraz import raportów skanerów JSON/SARIF |
-| Website Security | Pasywny przegląd autoryzowanej witryny, TLS, nagłówków, cookies i wybranych konfiguracji |
-| Threat Radar | Opcjonalne godzinne odświeżanie publicznego katalogu CISA KEV podczas pracy lokalnego serwera i dopasowanie do zapisanych CVE |
-| Patch Planning | Informacje o aktualizacjach i propozycje działań; instalację wykonuje uprawniony operator |
-| AI Security Review | Eksperckie playbooki dotyczące agentów, skilli, MCP, baz danych, sieci i reakcji na incydenty; nie są to automatyczne skanery tych obszarów |
-| AI Analyst | Opcjonalne wyjaśnianie wyników i planowanie napraw z wybranym dostawcą modelu |
-| Reports & Retest | Raporty lokalne HTML, Markdown, JSON, opcjonalnie PDF, porównanie wyników i weryfikacja napraw w zakresie porównywalnych kontroli |
+**Lokalny panel do przeglądu kodu, komputera i własnej strony WWW.** Otwórz raport, wybierz najpilniejsze zadanie i sprawdź efekt poprawki w tym samym zakresie. Demo działa bez konta, klucza API i instalowania pakietów npm. AI jest opcjonalna.
 
 <a id="szybki-start-w-60-sekund"></a>
 ## Szybki start
 
-**Portable (wersja rozwojowa):** pobierz archiwum dla swojego systemu z udanego workflow [Portable packages](https://github.com/aievolutionpl/cyber-defense-agent/actions), rozpakuj do własnego katalogu i uruchom `Start-Cyber-Defense.cmd` (Windows) albo `Start-Cyber-Defense.command` (macOS/Linux). Pakiet zawiera Node.js; nie wymaga Git ani npm. Na macOS/Linux można też użyć `sh Start-Cyber-Defense.command`. Publiczne, podpisane instalatory nie są jeszcze dostępne. Na ekranie startowym znajdziesz demo i opcjonalną konfigurację AI. Zobacz [instrukcję portable](docs/PORTABLE.md).
-
-
-**Wymagania:** Git oraz Node.js 22 lub nowszy. Lokalny CLI i demo nie wymagają instalacji zależności npm ani klucza API.
+Zainstaluj **Git i Node.js 22+** lub skorzystaj z [wersji portable](docs/PORTABLE.md). W terminalu wykonaj poniższe polecenia. Demo korzysta z osobnej kopii przykładowego projektu.
 
 ```bash
 git clone --branch codex/node-v0.1 https://github.com/aievolutionpl/cyber-defense-agent.git
 cd cyber-defense-agent
+node tools/demo.mjs --lang pl
 node tools/cda.mjs ui --lang pl
 ```
 
-1. Otwórz adres podany w terminalu (domyślnie `http://127.0.0.1:3109/command-center?lang=pl`).
-2. Wybierz **Otwórz demo → Uruchom demo**. Zobaczysz raport przed zmianą i po niej na przykładowych danych.
-3. Wróć do Command Center i włącz **Pokaż demo**. Aby sprawdzić własny projekt, wybierz **Projekt i kod**, wpisz katalog i listę plików, a następnie zatwierdź zakres.
-4. Przeczytaj sekcję **Co zrobić dalej?** i samodzielnie wprowadź zweryfikowaną poprawkę.
-5. Wybierz **Sprawdź ponownie** i zatwierdź tę samą listę. Wynik pokaże potwierdzone naprawy, nadal obecne problemy, brak danych i nowe ustalenia.
+1. Otwórz adres z terminala, domyślnie `http://127.0.0.1:3109/command-center?lang=pl`. Włącz **Pokaż demo**.
+2. Naciśnij **Ctrl+K** lub **⌘K**, wpisz `demo-before` i wybierz raport. Znajdziesz w nim **P1** dla zależności lodash 4.17.20.
+3. Otwórz **Plan napraw**. Zmień etap na **W toku**, a następnie **Do retestu**. Zobacz, jak sprawdzić poprawkę.
+4. W **Historii audytów** porównaj `demo-before` z `demo-after`. Demo zmienia wersję w kopii pliku na 4.17.21. Zapisany retest potwierdza tę konkretną poprawkę.
 
-Zatrzymanie serwera: **Ctrl+C**. Jeśli port jest zajęty, użyj np. `node tools/cda.mjs ui --lang pl --port 3111`.
+Raport HTML znajdziesz w `.cda/reports/demo-report.html`. Jeśli nie masz jeszcze raportów, wybierz w panelu **Otwórz demo → Uruchom demo**. Zatrzymasz serwer przez **Ctrl+C**.
 
-[Pełna instrukcja pierwszego uruchomienia](docs/GETTING_STARTED.md)
+![Plan napraw sklepu z sześcioma zadaniami, opisem wpływu i instrukcją weryfikacji](docs/assets/repair-plan-pl.jpg)
 
-## Jak działa Cyber Defense Agent
+*Panel z osobnym, fikcyjnym przykładem sklepu. W [widoku głównym](docs/assets/command-center-pl.jpg) globus 3D służy do wyboru formularza audytu. Możesz obracać go strzałkami i zatrzymać animację.*
 
-```text
-Wybór celu → zatwierdzenie zakresu → zebranie dowodów
-     → raport i priorytety → plan naprawy → retest
-```
+## Plan napraw
 
-Program rozdziela obserwacje narzędzi od oceny modelu. Raport zawiera ustalenia, ich podstawę, ograniczenia, rekomendacje i sposób weryfikacji. Brak alertów nie jest gwarancją bezpieczeństwa. Naprawę można uznać za potwierdzoną wyłącznie w zakresie odpowiedniego, porównywalnego retestu.
+Wybierz raport i priorytet P0–P3. Kolejka pokazuje najpilniejsze zadania na początku. Każde ma własny etap, a obok zobaczysz dostępne zalecenia i sposób weryfikacji.
 
-### Obsługa Command Center
+| Etap | Następny krok |
+| --- | --- |
+| Do zrobienia | Sprawdź dowód, zakres i wpływ na użytkowników. |
+| W toku | Przygotuj zmianę i sposób jej cofnięcia. Wprowadź ją w zatwierdzonym zakresie. |
+| Do retestu | Powtórz kontrolę. Tylko porównywalny retest może potwierdzić naprawę. |
 
-![Command Center z sześcioma przykładowymi raportami i globusem 3D](docs/assets/command-center-pl.jpg)
+- Przyciski z licznikami filtrują kolejkę. **Kopiuj listę bez nazw** kopiuje cały plan z numerami, priorytetami, obszarami i etapami. Pomija tytuły, ścieżki i dowody.
+- Etapy zapisują się w `.cda/plans/` dla danej wersji raportu. Nowy raport ma własny plan. W razie konfliktu odśwież panel przed kolejną zmianą.
+- **Omów naprawy z AI** i **Zaplanuj retest z AI** ustawiają raport i zadanie w formularzu. Sprawdź, co zawiera skrót całego raportu. Wysyłka wymaga osobnej zgody.
 
-*Zrzut lokalnego panelu z włączonymi danymi demo. Łuki na globusie są ilustracją. Możesz go obracać myszą, dotykiem lub strzałkami i zatrzymać animację.*
+### Jak odczytać wynik
 
-- W **Przeglądzie** wybierz priorytet P0–P3, aby znaleźć raporty z takimi ustaleniami. Liczniki sumują obserwacje w zapisanych raportach. Ten sam problem może pojawiać się wielokrotnie.
-- **Nowy audyt** otwiera wybór scenariusza. Skróty na globusie prowadzą do formularzy. Sam wybór niczego nie uruchamia.
-- W **Raportach** wyszukaj nazwę, odfiltruj niepełne lub starsze wyniki i otwórz szczegóły ustaleń oraz retestów. **Projekty** i **Ustalenia** prowadzą do powiązanych narzędzi.
-- Otwórz **Historię audytów** i wybierz okres. Kliknij kolumnę, użyj suwaka lub włącz odtwarzanie. Każda kolumna pokazuje ustalenia P0–P3 z jednego raportu. [Zobacz przykład z ośmioma syntetycznymi raportami](docs/assets/audit-history-pl.jpg).
-- W **Porównaj audyty kodu** wybierz dwa lokalne raporty z tego samego projektu. Wynik rozdziela nowe i nadal obecne ustalenia, przypadki do weryfikacji oraz naprawy potwierdzone zapisanym retestem. **Zaplanuj retest z AI** otwiera formularz dla późniejszego raportu. Wysyłka wymaga osobnej zgody.
-- Naciśnij **Ctrl+K**, **⌘K** lub **/**, aby znaleźć raport, priorytet, CVE lub widok. W szczegółach raportu możesz filtrować według priorytetu i przeglądać po 12 pozycji. Panel obejmuje pierwszych 400 ustaleń. Pełną listę znajdziesz w źródle JSON.
-- **Threat Radar** pozwala wyszukać zapisane CVE. W **Aktualizacjach** znajdziesz zgłoszenia z poszczególnych raportów. Instalację wykonujesz samodzielnie.
-- Wybierz **Omów z AI** przy raporcie lub przejdź do **Agenci AI**. Wskaż dostawcę i zadanie, a następnie kliknij **Przygotuj podgląd**. Sprawdź odbiorcę, instrukcje i skrót do 30 ustaleń. Możesz skopiować treść albo osobno zaakceptować jedną wysyłkę. Konfigurację i test połączenia znajdziesz w **Konfiguracji AI**.
+| Wynik | Znaczenie |
+| --- | --- |
+| `confirmed_fixed` | Powtórzona kontrola potwierdziła poprawkę w danym zakresie. |
+| `still_present` | Kontrola ponownie wykryła problem. |
+| `insufficient_data` | Brakuje porównywalnych dowodów. Przykład znajdziesz w `demo-no-data`. |
 
-Aby włączyć Threat Radar, zaakceptuj połączenia z CISA.gov w danej sesji i kliknij **Włącz monitoring katalogu**. Katalog jest pobierany od razu i później co godzinę, podczas pracy serwera. Dopasowanie do maksymalnie 300 wyświetlanych obserwacji odbywa się lokalnie. Nie wysyła listy CVE ani urządzeń. Przycisk **Zatrzymaj** wyłącza dalsze pobieranie. Po restarcie wymagana jest ponowna zgoda. Wynik dopasowania nie dowodzi, że urządzenie nadal jest podatne.
+[Historia audytów na przykładzie](docs/assets/audit-history-pl.jpg) pokazuje osobne zapisy. Ten sam problem może pojawiać się kilka razy. Zniknięcie wpisu z importu wymaga weryfikacji. Etap zadania pozostawia liczbę ustaleń i wynik retestu bez zmian.
+
+## Praca z własnymi danymi
+
+Pracuj wyłącznie na zasobach, do których masz uprawnienia. Wybierz **Nowy audyt** i sprawdź zakres w formularzu. Dla projektu podaj katalog oraz dokładną listę plików. Po ręcznej zmianie wybierz **Sprawdź ponownie** i potwierdź ten sam zakres.
+
+| Widok | Co możesz zrobić |
+| --- | --- |
+| Projekt i kod | Przejrzeć zatwierdzone pliki i zależności lub [zaimportować JSON albo SARIF](docs/SCANNER_INTEGRATIONS.md). Narzędzie nie uruchamia kodu projektu. |
+| Komputer i aktualizacje | Po zgodzie sprawdzić lokalne ustawienia, oprogramowanie, porty i dostępne informacje o aktualizacjach. Instalację wykonuje operator. |
+| Strona WWW | Pasywnie sprawdzić wskazany publiczny adres, TLS, nagłówki i ustawienia ciasteczek. |
+| Raporty i historia | Filtrować raporty, odtworzyć historię i porównać audyty kodu z tego samego projektu. Panel obejmuje do 200 raportów i pierwszych 400 ustaleń w szczegółach raportu. Pełne dane są w JSON. |
+| Threat Radar | Wyszukać zapisane CVE. Po zgodzie panel pobiera katalog CISA KEV od razu i co godzinę podczas pracy serwera. Dopasowanie do maks. 300 obserwacji odbywa się lokalnie. |
+| Agenci AI | Przygotować podgląd, ustalić priorytety lub zaplanować retest. [Poradniki eksperckie](docs/EXPERT_CAPABILITIES.md) obejmują też agentów, MCP, bazy danych i reakcję na incydenty. |
+
+**Prywatność.** Zachowaj katalog `.cda/` dla siebie. Może zawierać ścieżki i dowody. Panel działa na adresie lokalnym i korzysta z tokenu sesji. Nie wystawiaj go do internetu. Demo jest domyślnie ukryte. Zewnętrzne zapytania i użycie modeli wymagają odrębnych zgód.
 
 ## Obsługa z terminala
 
@@ -109,7 +98,7 @@ W audycie kodu użyj formularza w panelu albo komend `scope`, `approve`, `review
 
 ## Integracja ze sztuczną inteligencją
 
-Nie potrzebujesz AI do przeprowadzenia lokalnego demo. Opcjonalnie podłącz Codex, Claude Code, OpenRouter, Anthropic, OpenAI, Google Gemini (API), Ollama lub własny lokalny serwer zgodny z OpenAI API. Dostępność i koszty zależą od dostawcy oraz konfiguracji.
+W **Konfiguracji AI** wybierz Codex, Claude Code, OpenAI, Anthropic, Gemini, OpenRouter, Ollama lub lokalny serwer zgodny z OpenAI API. Dostęp i koszty zależą od dostawcy. W **Agenci AI → Przygotuj podgląd** sprawdź odbiorcę, instrukcje i skrót do 30 ustaleń. Możesz go skopiować lub zatwierdzić jedną wysyłkę.
 
 ```bash
 node tools/cda.mjs providers
@@ -117,74 +106,48 @@ node tools/cda.mjs connect --provider codex
 node tools/cda.mjs explain --from demo-before --dry-run
 ```
 
-Sprawdź podgląd skrótu, a dopiero po akceptacji użyj `--send-summary`. Wbudowana ścieżka wyjaśniania przekazuje ograniczony, zredagowany skrót. Zewnętrzne hosty agentów mają własne mechanizmy uprawnień oraz zasady przesyłania danych.
+Dopiero po sprawdzeniu skrótu możesz zezwolić na jego wysłanie przez `--send-summary`. Zewnętrzne hosty mają własne zasady przetwarzania rozmów.
 
 <a id="codex"></a>
 <a id="uruchomienie-w-openai-codex"></a>
 ### OpenAI Codex
 
-Otwórz repozytorium w Codexie i wpisz:
+W repozytorium otwartym w Codexie wpisz `$cyber-defense demo`.
 
-```text
-$cyber-defense demo
-```
-
-<a id="claude-code"></a>
 <a id="uruchomienie-w-claude-code"></a>
 ### Claude Code
 
-Otwórz repozytorium w Claude Code i wpisz:
-
-```text
-/cyber-defense demo
-```
+W repozytorium otwartym w Claude Code wpisz `/cyber-defense demo`.
 
 <a id="hermes-experimental"></a>
-### Pozostałe hosty
+### Pozostałe hosty i modele lokalne
 
-Skorzystaj z kanonicznego [SKILL.md](skills/cyber-defense/SKILL.md). Zgodność Cursor, Antigravity, Hermes i innych hostów zależy od środowiska; nie jest to obietnica natywnej integracji z każdym produktem. [Dokumentacja hostów](docs/HOST_COMPATIBILITY.md) · [Dostawcy modeli](docs/MODEL_PROVIDERS.md).
+[Instrukcja skilla](skills/cyber-defense/SKILL.md) opisuje przebieg przeglądu. Możliwości Cursor, Antigravity i Hermes zależą od hosta. Zobacz [zgodność hostów](docs/HOST_COMPATIBILITY.md) i [dostawców](docs/MODEL_PROVIDERS.md).
 
-## Bezpieczeństwo i ograniczenia
+Dla Ollama domyślny port to 11434, dla lokalnego API 1234. Wybierz model, zapisz konfigurację i przetestuj połączenie. Sprawdź, czy serwer przetwarza dane lokalnie. [Konfiguracja modeli lokalnych](docs/LOCAL_MODELS.md).
 
-- Panel wiąże się z lokalnym adresem loopback; żądania wykonawcze i nowe API dowodów wymagają tokenu sesji. Nie wystawiaj panelu bezpośrednio do Internetu.
-- Odczyt plików wymaga zatwierdzonego zakresu; zapytania do zewnętrznych baz i transmisje do modelu wymagają odpowiednich zgód.
-- Oznaczone demo jest domyślnie wykluczone z Command Center Next. Pochodzenie nieoznaczonych raportów nie jest automatycznie potwierdzone.
-- Program nie jest antywirusem, EDR, usługą SOC 24/7 ani systemem automatycznego wdrażania poprawek. Monitoring dotyczy publicznego katalogu KEV, nie telemetrii floty.
-- Traktuj raporty jako pomoc w podejmowaniu decyzji, nie certyfikat zgodności ani pełny test penetracyjny.
+## Rozwiązywanie problemów
+
+| Objaw | Rozwiązanie |
+| --- | --- |
+| Panel jest pusty | Włącz **Pokaż demo** lub wygeneruj raport w tej samej kopii repozytorium. |
+| Port jest zajęty | Uruchom `node tools/cda.mjs ui --lang pl --port 3111`. |
+| Brak danych do porównania | Wybierz dwa lokalne audyty tego samego projektu z jednego okresu. Sprawdź kompletność i zatwierdzony zakres. |
+| Chcę uruchomić program bez Git | Skorzystaj z [pakietów portable](docs/PORTABLE.md) z udanego przebiegu [GitHub Actions](https://github.com/aievolutionpl/cyber-defense-agent/actions). Zawierają Node.js. To wersje rozwojowe bez podpisanego instalatora. |
 
 ## Rozwój i dokumentacja
+
+Do pracy nad stroną i pełnej kontroli projektu potrzebujesz zależności npm. `npm run check` obejmuje walidację skilli, testy, lint, sprawdzenie typów i statyczny build.
 
 ```bash
 npm ci
 npm run check
-npm run build
+npm run demo -- --lang pl
 npm run dev
 ```
 
-`npm run check` uruchamia kontrolę skilli, testy, lint, typecheck i build strony. Zależności npm są potrzebne do developmentu strony, nie lokalnego CLI.
-
-| Dokument | Zakres |
-| --- | --- |
-| [Getting started](docs/GETTING_STARTED.md) | Pierwsze uruchomienie PL/EN |
-| [Architecture](docs/ARCHITECTURE.md) | Architektura programu |
-| [Threat model](docs/THREAT_MODEL.md) | Granice zaufania i zagrożenia |
-| [Roadmap](docs/COMMAND_CENTER_NEXT.md) | Wdrożone funkcje i kolejne etapy |
-| [Scanner integrations](docs/SCANNER_INTEGRATIONS.md) | Import raportów z narzędzi |
-| [Security policy](SECURITY.md) / [Privacy](PRIVACY.md) | Zgłaszanie podatności i prywatność |
-
-## Licencja
-
-Projekt rozwijany przez **AI Evolution Polska**. Licencja [MIT](LICENSE). Informacje o wykorzystanych komponentach i źródłach: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- [Pierwsze uruchomienie](docs/GETTING_STARTED.md) · [Odpowiedzialne użycie](docs/RESPONSIBLE_USE.md) · [Prywatność](PRIVACY.md) · [Zgłoszenia bezpieczeństwa](SECURITY.md)
+- [Architektura](docs/ARCHITECTURE.md) · [Rdzeń bezpieczeństwa](docs/SECURITY_CORE_MIGRATION.md) · [Model zagrożeń](docs/THREAT_MODEL.md) · [Plan rozwoju](docs/COMMAND_CENTER_NEXT.md) · [Weryfikacja](docs/VERIFICATION.md)
 
 <a id="english-documentation"></a>
-## English documentation
-
-Read the complete [English README](README.en.md).
-
-## Rdzeń bezpieczeństwa
-
-Wspólny runner wbudowanych modułów, wersjonowana paczka reguł, lokalny dziennik uruchomień i ograniczona historia ustaleń kodu. Audyt web jest ograniczony do publicznych adresów i zatwierdzonego hosta. Nowe API normalizuje zapisane raporty; nie zastępuje jeszcze oryginalnych dowodów. [Decyzje architektoniczne i ograniczenia](docs/SECURITY_CORE_MIGRATION.md).
-
-### Modele lokalne / BYOM
-
-W sekcji **Konfiguracja AI** wybierz Ollama (port 11434) albo **Własny model lokalny** (domyślnie 1234, np. LM Studio). Uruchom zaufany serwer lokalnie, pobierz listę modeli, wybierz identyfikator, zapisz konfigurację i przetestuj połączenie. Możesz ustawić inny port. Połączenia kierowane są bezpośrednio na 127.0.0.1, bez przekierowań i bez automatycznego przełączania na chmurę. Lokalny serwer musi rzeczywiście wykonywać inferencję offline; sam adres loopback nie gwarantuje tego. [Instrukcja PL/EN](docs/LOCAL_MODELS.md).
+[English documentation](README.en.md) · [AI Evolution Polska](https://github.com/aievolutionpl) · [Licencja MIT](LICENSE) · [Komponenty zewnętrzne](THIRD_PARTY_NOTICES.md)

@@ -1,4 +1,7 @@
 import { ArrowRight, ArrowUpRight, ChevronDown, GitBranch, LockKeyhole, Sparkles, Terminal } from "lucide-react";
+import Image from "next/image";
+import planEn from "../../../docs/assets/repair-plan-en.jpg";
+import planPl from "../../../docs/assets/repair-plan-pl.jpg";
 import { Navigation } from "./navigation";
 import { Installation } from "./installation";
 import { AgentBuildScroll } from "./motion-system";
@@ -12,10 +15,11 @@ import { ScanTheater } from "./scan-theater";
 import { ReportShowcase } from "./report-showcase";
 import { ModelConnect } from "./model-connect";
 import { GitHubLink, Mark } from "./ui";
-import { asset, github, type Locale } from "@/lib/config";
+import { asset, github, GITHUB_OWNER, type Locale } from "@/lib/config";
 
 export function Landing({ locale }: { locale: Locale }) {
   const pl = locale === "pl";
+  const planPreview = pl ? planPl : planEn;
   const start = pl ? "Zobacz na GitHubie" : "Start on GitHub";
   const faq = pl ? [
     ["Co jest programem, a co skillem?", "Skill prowadzi rozmowę i analizę w Twoim agencie AI. Lokalny CLI zbiera wybrane dowody i buduje raporty. Ta strona prezentuje możliwości i pomaga przygotować brief; nie skanuje komputera ani nie przyjmuje plików."],
@@ -41,28 +45,24 @@ export function Landing({ locale }: { locale: Locale }) {
       <main id="main">
         <section className="hero evidence-hero" aria-labelledby="hero-title">
           <div className="hero-grid section-shell">
-            <div
-              className="hero-copy"
-              data-agent-target="Builder"
-              data-agent-label={pl ? "Budowanie systemu obrony" : "Building your defense"}
-            >
+            <div className="hero-copy">
               <div className="eyebrow hero-eyebrow">
-                {pl ? "AI SECURITY · LOKALNIE · OPEN SOURCE" : "AI SECURITY · LOCAL FIRST · OPEN SOURCE"}
+                CYBER DEFENSE AGENT · OPEN SOURCE
               </div>
               <h1 id="hero-title">
-                {pl ? "Zobacz zagrożenia." : "See your risks."}<br />
-                <span>{pl ? "Działaj z dowodami." : "Act on evidence."}</span>
+                {pl ? "Lokalny audyt." : "Local review."}<br />
+                <span>{pl ? "Jasny plan napraw." : "Clear repair plan."}</span>
               </h1>
               <p className="hero-description">
                 {pl
-                  ? "Sprawdź kod, komputer i własną stronę w jednym lokalnym narzędziu. Zobacz konkretne ustalenia, priorytety i plan naprawy. Podłącz agenta AI, jeśli potrzebujesz wyjaśnienia."
-                  : "Review your code, computer and authorised website in one local toolkit. See findings, priorities and a repair plan. Connect an AI agent when you need an explanation."}
+                  ? "Sprawdź kod, komputer lub własną stronę. Wybierz, co naprawić najpierw, i sprawdź wynik po zmianie. Zacznij bez konta. Agenta AI możesz podłączyć później."
+                  : "Review code, a computer or your own website. Pick what to fix first, then verify the change. Start without an account and connect an AI agent when you need one."}
               </p>
               <div className="hero-ctas">
                 <a href="#install" className="button button-primary">{pl ? "Uruchom lokalnie" : "Run it locally"}<ArrowRight size={16} /></a>
-                <a href={samplePdf(locale)} className="button button-secondary">{pl ? "Przykładowy raport PDF" : "Sample PDF report"}<ArrowUpRight size={17} /></a>
+                <a href={samplePdf(locale)} className="button button-secondary">{pl ? "Raport demo PDF" : "Sample PDF"}<ArrowUpRight size={17} /></a>
               </div>
-              <a href="#agents" className="hero-host-link">{pl ? "Z jakim agentem mogę pracować?" : "Which AI agents can I use?"}<ChevronDown size={15} aria-hidden="true" /></a>
+              <a href="#agents" className="hero-host-link">{pl ? "Jak podłączyć agenta AI?" : "How can I connect an AI agent?"}<ChevronDown size={15} aria-hidden="true" /></a>
             </div>
             <div className="hero-product">
               <SampleReportViewer locale={locale} />
@@ -73,19 +73,19 @@ export function Landing({ locale }: { locale: Locale }) {
         <section className="defense-intro section-shell" aria-labelledby="defense-intro-title">
           <div className="defense-intro-copy">
             <span className="eyebrow">CYBER DEFENSE / WORKFLOW</span>
-            <h2 id="defense-intro-title">{pl ? "Od zakresu do zweryfikowanej poprawki." : "From scope to a verified fix."}</h2>
-            <p>{pl ? "Zacznij bez konta i bez klucza API. Obejrzyj demo, a następnie wybierz własny zakres. AI pomaga zrozumieć wyniki, ale nie otrzymuje prawa do samodzielnej naprawy." : "Start without an account or API key. Explore the demo, then choose your own scope. AI helps explain results but is not authorised to make repairs on its own."}</p>
+            <h2 id="defense-intro-title">{pl ? "Co sprawdzić po zmianie?" : "How do I verify a fix?"}</h2>
+            <p>{pl ? "W lokalnym demo zobaczysz bibliotekę lodash w wersji 4.17.20. Po zmianie na 4.17.21 retest potwierdza poprawkę w przykładowym pliku. Zobaczysz też, dlaczego przy niepełnych danych wynik pozostaje nierozstrzygnięty." : "The local demo starts with lodash 4.17.20. After a change to 4.17.21, the retest confirms the fix in the sample file. You’ll also see why an incomplete report leaves the result unresolved."}</p>
             <ol className="defense-steps">
-              {(pl ? ["Wybierz audyt", "Zatwierdź dostęp", "Przejrzyj dowody", "Wykonaj retest"] : ["Choose a review", "Approve access", "Review evidence", "Run a retest"]).map((step, index) => <li key={step}><span>{String(index + 1).padStart(2, "0")}</span>{step}</li>)}
+              {(pl ? ["Otwórz demo", "Włącz Pokaż demo", "Wybierz Plan napraw", "Porównaj audyty"] : ["Open the demo", "Turn on Include demo", "Open Repair plan", "Compare reviews"]).map((step, index) => <li key={step}><span>{String(index + 1).padStart(2, "0")}</span>{step}</li>)}
             </ol>
             <a className="subtle-link" href="#install">{pl ? "Przejdź do pierwszego uruchomienia" : "Start your first review"}<ArrowRight size={15}/></a>
           </div>
           <div className="defense-visual">
-            {/* Local vector illustration, not a screenshot or live telemetry. */}
-            <svg role="img" aria-label={pl ? "Schemat modułów Cyber Defense: komputer, kod, WWW i raport" : "Cyber Defense modules: endpoint, code, web and report"} viewBox="0 0 960 540">
-              <image href={asset("/cyber-defense-evidence.svg")} width="960" height="540" />
-            </svg>
-            <p className="fine-print">{pl ? "Ilustracja przepływu, nie dane na żywo. Monitoring ciągły jest w roadmapie." : "Workflow illustration, not live telemetry. Continuous monitoring is on the roadmap."}</p>
+            <a href={planPreview.src} className="dashboard-shot">
+              <Image src={planPreview}
+                alt={pl ? "Powiększ plan napraw i wskazówki do retestu w Command Center" : "Enlarge the repair plan and retest instructions in Command Center"} />
+            </a>
+            <p className="fine-print">{pl ? "Plan napraw w lokalnym panelu. Zrzut z przykładowymi danymi sklepu. Kliknij, aby powiększyć." : "Repair plan in the local dashboard with fictional storefront data. Select the screenshot to enlarge it."}</p>
           </div>
         </section>
         <HostWorkflows locale={locale} />
@@ -117,8 +117,8 @@ export function Landing({ locale }: { locale: Locale }) {
             </h2>
             <p>
               {pl
-                ? "Jeden klon repozytorium, zero zewnętrznych zależności npm w CLI. Wypróbuj bezpieczne demo na syntetycznych danych, a potem wskaż własny projekt."
-                : "One repository clone, zero external npm dependencies in the CLI. Run the safe synthetic demo first, then point your agent at your own project."}
+                ? "Potrzebujesz Git i Node.js 22 lub nowszego. Skopiuj polecenia do terminala. Demo i lokalny panel działają bez instalacji pakietów npm i bez klucza API."
+                : "You need Git and Node.js 22 or newer. Copy the commands into a terminal. The demo and local dashboard run without npm packages or an API key."}
             </p>
             <div className="install-principle">
               <LockKeyhole size={20} />
@@ -228,7 +228,7 @@ export function Landing({ locale }: { locale: Locale }) {
             <Sparkles size={14} aria-hidden="true" />
             <span>
               {pl ? "Stworzone i rozwijane przez " : "Created and maintained by "}
-              <a href="https://github.com/aievolutionpl" target="_blank" rel="noreferrer">
+              <a href={GITHUB_OWNER} target="_blank" rel="noreferrer">
                 AI Evolution Polska
               </a>
             </span>
@@ -245,13 +245,13 @@ export function Landing({ locale }: { locale: Locale }) {
           </a>
           <span className="footer-license">
             MIT · © 2026{" "}
-            <a href="https://github.com/aievolutionpl" className="footer-credit-link">
+            <a href={GITHUB_OWNER} className="footer-credit-link">
               AI Evolution Polska
             </a>
           </span>
         </div>
         <nav aria-label={pl ? "Linki w stopce" : "Footer links"}>
-          <a href="https://github.com/aievolutionpl">
+          <a href={GITHUB_OWNER}>
             AI Evolution Polska
             <ArrowUpRight size={13} />
           </a>
