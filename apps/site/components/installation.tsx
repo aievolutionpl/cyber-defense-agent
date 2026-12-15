@@ -15,7 +15,7 @@ export function Installation({ locale }: { locale: Locale }) {
     {
       id: 'demo',
       label: ['Quick Demo', 'Szybkie Demo'],
-      cmd: 'node tools/demo.mjs',
+      cmd: `node tools/demo.mjs --lang ${locale}`,
       promptSuffix: [
         'Run the bundled demo (node tools/demo.mjs) and summarize the finding, blocked out-of-scope file and retest.',
         'Uruchom lokalne demo (node tools/demo.mjs) i podsumuj wykrytą lukę, zablokowany plik poza zakresem oraz retest.',
@@ -59,28 +59,28 @@ export function Installation({ locale }: { locale: Locale }) {
       label: 'Claude Code CLI',
       command: `node tools/cda.mjs agent --host claude --mission ${mission} --lang ${locale}\nclaude`,
       prompt: `/cyber-defense ${currentMission.promptSuffix[i]}`,
-      anchor: '#uruchomienie-w-claude-code',
+      anchor: '#claude-code',
     },
     {
       id: 'codex',
       label: 'Codex CLI',
       command: `node tools/cda.mjs agent --host codex --mission ${mission} --lang ${locale}\ncodex`,
       prompt: `$cyber-defense ${currentMission.promptSuffix[i]}`,
-      anchor: '#uruchomienie-w-openai-codex',
+      anchor: '#openai-codex',
     },
     {
       id: 'ui',
       label: pl ? 'Panel lokalny' : 'Local dashboard',
       command: `node tools/cda.mjs ui --lang ${locale}`,
       prompt: currentMission.cmd,
-      anchor: '#szybki-start-w-60-sekund',
+      anchor: pl ? '#szybki-start' : '#quick-start',
     },
     {
       id: 'tui',
       label: pl ? 'Terminal Pro (PL/EN)' : 'Pro Terminal (PL/EN)',
       command: `node tools/cda.mjs start`,
       prompt: currentMission.cmd,
-      anchor: '#szybki-start-w-60-sekund',
+      anchor: pl ? '#szybki-start' : '#quick-start',
     },
   ];
 
@@ -160,8 +160,8 @@ export function Installation({ locale }: { locale: Locale }) {
               <div className="install-status">
                 <strong>{pl ? 'Pierwszy raport' : 'Your first report'}</strong>
                 <p>{pl
-                  ? 'Otwórz adres z terminala. W Command Center wybierz Otwórz demo, a następnie Uruchom demo. Aby zobaczyć wyniki na wykresie, wróć do panelu i włącz Pokaż demo. Konto AI jest opcjonalne.'
-                  : 'Open the address printed in the terminal. In Command Center, choose Open demo, then Run demo. To see the results on the chart, return to the dashboard and turn on Include demo. An AI account is optional.'}</p>
+                  ? 'Otwórz adres z terminala. Wybierz Otwórz demo → Uruchom demo. Wróć do Command Center, włącz Pokaż demo i otwórz Plan napraw. Wybierz zadanie P1 z raportu sprzed zmiany.'
+                  : 'Open the address printed in the terminal. Choose Open demo → Run demo. Return to Command Center, turn on Include demo and open Repair plan. Select the P1 task from the original report.'}</p>
               </div>
             ) : (<>
             <div className="command-caption">
@@ -192,8 +192,8 @@ export function Installation({ locale }: { locale: Locale }) {
                 : 'The CLI and local dashboard need no npm install. Discuss a report with a local model, an API or a signed-in Codex or Claude Code CLI. Review the preview and provider terms before sending.'}
             </p>
             <div className="install-footer">
-              <span>Node.js 22+ · Git · MIT · No API key for demo</span>
-              <a href={github(`/blob/main/README.md${host.anchor}`)}>
+              <span>Node.js 22+ · Git · MIT · {pl ? 'Demo bez klucza API' : 'No API key for demo'}</span>
+              <a href={github(`/blob/main/${pl ? 'README.md' : 'README.en.md'}${host.anchor}`)}>
                 {pl ? 'Pełna instrukcja' : 'Full instructions'}
                 <ArrowUpRight size={14} />
               </a>

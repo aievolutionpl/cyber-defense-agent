@@ -28,6 +28,8 @@ The CLI's `explain --dry-run` shows its bounded brief before sending. Provider s
 
 ### Command Center
 
+Repair plan stages are manual notes. Changing a stage stores a format identifier and stage list in `.cda/plans/`, under a digest of the local report and ordered tasks. Replacing a report creates a separate plan. Earlier stage files can remain until you remove them. Treat the whole `.cda/` directory as private. The plan’s copy button writes task numbers, areas, priority levels, counts and stages to your clipboard. Review these details before sharing. The plan adds no stages to an AI brief. Choosing an AI task opens the existing report preview workflow.
+
 Quick search uses the visible report metadata and CVE observations already loaded in the page. Search terms stay in the browser. Audit history, replay and comparison use saved reports. Comparison returns aggregate counts and coverage flags to this tab. It creates no new report and sends no model request. Choosing to plan a retest opens a separate preview workflow.
 
 Opening a report or preparing an agent preview makes local requests only. When you choose another agent from the project workspace, the report identifier passes through this tab's session storage and is removed on arrival. The question and approval stay behind. Copying writes the displayed instructions and brief to your clipboard.

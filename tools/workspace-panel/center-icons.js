@@ -6,6 +6,7 @@ export function svg(tag, attrs) {
 }
 
 const glyphs = {
+  plan: "M9 5H5v16h14V5h-4M9 3h6v4H9zM8 12l1 1 2-2m2 1h3m-8 5 1 1 2-2m2 1h3",
   search: "M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0Zm-2.25 5.25L21 21",
   timeline: "M3 4v16h18M7 15v-4m5 4V5m5 10V9m4 6v-3",
   compare: "M4 7h16l-4-4m4 14H4l4 4M4 4v6m16 4v6",

@@ -37,4 +37,3 @@ Upstream | Release seen | Upstream licensing
 Keep the independent MIT parser separate from upstream programs. Exchange only operator-authorised data. Do not bundle binaries, link libraries, reuse upstream assets or copy documentation into code. Copyleft permits commercial use subject to licence conditions. Recheck exact tags, exceptions, notices, source obligations, trademarks and third-party components before redistribution. Preserve required notices for permissively licensed code too. Review Cryptomator's commercial terms separately if distributing under different conditions. No bundled redistribution has been cleared.
 
 On each upstream format change, add a synthetic fixture, test missing fields and reject unsupported versions before widening acceptance. No external service should be necessary to run these checks.
-

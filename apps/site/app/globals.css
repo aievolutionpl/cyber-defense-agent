@@ -3674,6 +3674,8 @@ html[lang="pl"] .metric-label {
 .policy-page {
   max-width: 960px;
   padding-block: 48px 90px;
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 .policy-page header {
   padding: 70px 0 50px;
@@ -3690,7 +3692,7 @@ html[lang="pl"] .metric-label {
 }
 .policy-sections section {
   display: grid;
-  grid-template-columns: 50px 1fr;
+  grid-template-columns: 50px minmax(0, 1fr);
   gap: 20px;
   padding: 34px 0;
   border-bottom: 1px solid var(--line);
@@ -3754,7 +3756,7 @@ html[lang="pl"] .metric-label {
     padding-block: 45px 30px;
   }
   .policy-sections section {
-    grid-template-columns: 28px 1fr;
+    grid-template-columns: 28px minmax(0, 1fr);
     gap: 12px;
   }
   .policy-page h2 {

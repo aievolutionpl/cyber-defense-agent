@@ -8,6 +8,7 @@
   <link rel="icon" href="/panel-icon.svg">
   <link rel="stylesheet" href="/assets/command-center.css">
   <link rel="stylesheet" href="/assets/history.css">
+  <link rel="stylesheet" href="/assets/repair-plan.css">
   <script type="module" src="/assets/command-center.js"></script>
   <link rel="stylesheet" href="/assets/fleet.css">
   <script type="module" src="/assets/fleet.js"></script>
@@ -30,6 +31,7 @@
       <div class="eyebrow" data-label="monitoring"></div>
       <button data-view="overview" aria-current="page" data-icon="grid" data-label="overview"></button>
       <button data-view="timeline" data-icon="timeline" data-label="timeline"></button>
+      <button data-view="plan" data-icon="plan" data-label="plan"></button>
       <button data-view="assets" data-icon="files" data-label="assets"></button>
       <button data-view="radar" data-icon="radar">Threat Radar</button>
       <button data-view="patches" data-icon="updates" data-label="patches"></button>
@@ -98,6 +100,39 @@
         <div id="priorityChart"></div>
         <p class="muted" data-label="countNote"></p>
       </article>
+    </div>
+  </section>
+  <section id="plan" class="view" hidden>
+    <div id="planEmpty" class="card" hidden></div>
+    <div id="planContent" hidden>
+      <article class="card plan-overview">
+        <div class="plan-top">
+          <label><span data-label="source"></span><select id="planSource"></select></label>
+          <div class="actions">
+            <button id="planDetails" data-icon="files" data-label="details"></button>
+            <button id="planCopy" data-icon="copy" data-label="copyPlan"></button>
+          </div>
+        </div>
+        <p id="planInfo"></p>
+        <div id="planStages" role="group"></div>
+        <svg id="planProgress" aria-hidden="true" viewBox="0 0 100 1" preserveAspectRatio="none"></svg>
+        <p id="planStatus" role="status"></p>
+      </article>
+      <div id="planBoard" hidden>
+        <article class="card">
+          <div class="card-head"><h2 data-icon="plan" data-label="queue"></h2><select id="planPriority"></select></div>
+          <div id="planItems"></div>
+          <div id="planPages" class="detail-pages"></div>
+        </article>
+        <article class="card" id="planFocus" aria-labelledby="planTitle" hidden>
+          <div id="planTag"></div>
+          <h2 id="planTitle" tabindex="-1"></h2>
+          <div id="planSteps"></div>
+          <div id="planActions" role="group"></div>
+          <p class="muted" data-label="planNote"></p>
+          <button id="planDiscuss" data-icon="bot"></button>
+        </article>
+      </div>
     </div>
   </section>
   <section id="timeline" class="view" hidden>
@@ -216,7 +251,7 @@
   <div class="card-head"><h2 id="detailTitle"></h2><button id="closeDetail" class="icon-only" autofocus>×</button></div>
   <p class="muted" id="detailMeta" role="status"></p>
   <div id="detailBody"></div>
-  <div class="actions"><button id="discuss" class="primary" data-icon="bot" data-label="discuss"></button><a id="json" target="_blank" rel="noopener" class="link" data-label="json"></a></div>
+  <div class="actions"><button id="openPlan" class="primary" data-icon="plan" data-label="plan" hidden></button><button id="discuss" data-icon="bot" data-label="discuss"></button><a id="json" target="_blank" rel="noopener" class="link" data-label="json"></a></div>
 </dialog>
 </body>
 </html>

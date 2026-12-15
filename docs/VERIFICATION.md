@@ -1,8 +1,24 @@
 # Verification record
 
+## Asset health in Command Center · PR #42
+
+- On Linux with Node 24.19.0, `npm run check` passed skill validation, 239 tests, lint, type checking and static export. One Windows-only test was skipped. The synthetic CLI demo passed. All 25 fleet and parser tests passed, including native ClamAV dates, Restic progress errors and the source of each failed check.
+- Headless Chromium passed 279 dashboard checks and 164 website checks in Polish and English. The site checks covered keyboard navigation, clipboard actions, reduced motion and policy links.
+- A separate dashboard run used 29 synthetic assets and 264 records. Both languages fit at 320, 390, 768 and 1440 px with reduced motion. Keyboard expansion, search, issue filtering, JSON import, invalid input rejection, clearing, reloading and navigation to the repair plan worked. The fleet run made no outbound requests or POSTs.
+- No live assets, models, backup recovery or external services were tested.
+
 ## Offline fleet preview · 15 December 2026
 
 On Linux and Node 24.24, 22 focused tests passed in a partial checkout. This includes the offline suites from #37, recomputation, attribution, and PL/EN controls with a minimal DOM test double. The existing synthetic demo passed with a confirmed local repair, insufficient evidence for imported and incomplete results, and rejected out-of-scope access. No real device or service was queried. The Chromium launcher lacked its executable. Browser layout, full repository CI and other operating systems were not verified locally.
+
+## Repair plans and interactive report demo · December 2026
+
+On Linux with Node.js 24.19.0 and headless Chromium 154, `npm run check` passed skill validation, 213 tests, lint, type checking and static export. The Windows-only shim case was skipped. The Polish synthetic demo confirmed the scoped Lodash change, reported insufficient data for imported and incomplete evidence and blocked the out-of-scope path.
+
+- The six new Node tests covered plan isolation, stage persistence, redaction, stale revisions, changed evidence, corrupt or linked state, the 400-task limit, Polish labels and local request validation.
+- The dashboard suite passed 279 assertions and the static site passed 164 in PL/EN. A separate disposable dashboard run checked keyboard stage changes, refresh, copying without titles, pagination, filters, a competing update, hiding demo data and selecting an AI retest without consent. Both previews in the READMEs use the real local UI with a fictional six-task store review. That layout fit at 320, 390, 768, 820, 981, 1024, 1280 and 1440 px.
+- Chromium reproduced a transient overflow on the Polish policy page when switching from desktop to 320 px. The corrected layout fit in both languages with web fonts loaded and blocked. Browser checks included keyboard operation, motion controls, reduced motion, command copying, sample PDF links and navigation to and from the policy pages.
+- The exercises used synthetic reports. External provider sessions, real assets and live advisory lookups were outside the test scope.
 
 ## Audit history, comparison and quick search · 14 December 2026
 

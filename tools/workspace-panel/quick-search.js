@@ -3,7 +3,7 @@ import { icon } from "./center-icons.js";
 // Local navigation only. Never start a workflow or contact a provider from search.
 export function mountSearch({ $, el, t, labels, kinds, describe, when, pri, select, showAssets, menu, stop, showRadar, openDetail }) {
   const dialog = $("quick"), query = $("quickQuery"), list = $("quickList");
-  const views = {overview:"grid",timeline:"timeline",assets:"files",radar:"radar",patches:"updates",agents:"bot",start:"plus"};
+  const views = {overview:"grid",timeline:"timeline",plan:"plan",assets:"files",radar:"radar",patches:"updates",agents:"bot",start:"plus"};
   const fold = value => value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replaceAll("ł","l");
   const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘ K" : "Ctrl K";
   $("quickOpen").querySelector("kbd").textContent = shortcut;
