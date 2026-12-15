@@ -18,6 +18,7 @@ Cyber Defense Agent to otwartoźródłowy program rozwijany przez [AI Evolution 
 | Moduł | Co zapewnia |
 | --- | --- |
 | Command Center Next | Lokalny panel PL/EN, onboarding, historia dowodów, wyszukiwanie zapisanych obserwacji CVE i przegląd aktualizacji |
+| [Stan zasobów](docs/FLEET.md) | Raporty → Stan zasobów → Wypróbuj demo. Otwórz lokalny eksport JSON z Wazuh, ClamAV, Restic i AdGuard Home. |
 | Computer Security | Inwentaryzacja oprogramowania i portów, kontrola stanu systemu, zapory, szyfrowania oraz dostępnych informacji o aktualizacjach |
 | Code & Dependency Review | Ograniczona analiza zatwierdzonych plików, zależności oraz import raportów skanerów JSON/SARIF |
 | Website Security | Pasywny przegląd autoryzowanej witryny, TLS, nagłówków, cookies i wybranych konfiguracji |

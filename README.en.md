@@ -18,6 +18,7 @@ Cyber Defense Agent is an open-source security program developed by [AI Evolutio
 | Module | What it provides |
 | --- | --- |
 | Command Center Next | Bilingual local dashboard, guided onboarding, saved evidence, historical CVE search and update observations |
+| [Asset health](docs/FLEET.md) | Reports → Asset health → Try demo. Open a local fleet JSON export covering Wazuh, ClamAV, Restic and AdGuard Home. |
 | Computer Security | Software and port inventory, OS security posture, firewall, encryption and available update information |
 | Code & Dependency Review | Bounded review of approved files and dependencies; JSON/SARIF scanner report imports |
 | Website Security | Passive checks of authorised websites, TLS, headers, cookies and selected configuration |
