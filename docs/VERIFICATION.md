@@ -1,5 +1,14 @@
 # Verification record
 
+## Repair plans and interactive report demo · December 2026
+
+On Linux with Node.js 24.19.0 and headless Chromium 154, `npm run check` passed skill validation, 213 tests, lint, type checking and static export. The Windows-only shim case was skipped. The Polish synthetic demo confirmed the scoped Lodash change, reported insufficient data for imported and incomplete evidence and blocked the out-of-scope path.
+
+- The six new Node tests covered plan isolation, stage persistence, redaction, stale revisions, changed evidence, corrupt or linked state, the 400-task limit, Polish labels and local request validation.
+- The dashboard suite passed 279 assertions and the static site passed 164 in PL/EN. A separate disposable dashboard run checked keyboard stage changes, refresh, copying without titles, pagination, filters, a competing update, hiding demo data and selecting an AI retest without consent. Both previews in the READMEs use the real local UI with a fictional six-task store review. That layout fit at 320, 390, 768, 820, 981, 1024, 1280 and 1440 px.
+- Chromium reproduced a transient overflow on the Polish policy page when switching from desktop to 320 px. The corrected layout fit in both languages with web fonts loaded and blocked. Browser checks included keyboard operation, motion controls, reduced motion, command copying, sample PDF links and navigation to and from the policy pages.
+- The exercises used synthetic reports. External provider sessions, real assets and live advisory lookups were outside the test scope.
+
 ## Audit history, comparison and quick search · 14 December 2026
 
 Linux with Node.js 24.19.0 and headless Chromium 154. The full check passed skill validation, 207 tests, lint, type checking and static export. One Windows-only CLI shim case was skipped. The synthetic Polish demo confirmed the scoped Lodash repair, kept the imported and incomplete cases unverified and blocked the out-of-scope path.

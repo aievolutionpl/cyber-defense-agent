@@ -224,7 +224,7 @@ export async function exportReportPdf(params, { rootDir = ROOT, pdfCreator = cre
 
 const PANEL_ASSETS = new Set([
   "setup.css", "setup.js", "command-center.css", "command-center.js", "center-icons.js", "agent-review.js",
-  "history.js", "history.css", "quick-search.js", "repair-plan.js", "repair-plan.css",
+  "history.js", "history.css", "quick-search.js", "repair-plan.js", "repair-plan.css", "report-copy.js",
   "glass.css", "panel.css", "panel.js", "projects.js", "globe.js", "land.js",
   "vendor/manrope-latin.woff2", "vendor/manrope-latin-ext.woff2",
   "vendor/ui-generation.js", "vendor/text-image-generation.js", "vendor/ui-generation.css", "vendor/text-image-generation.css",
@@ -518,7 +518,7 @@ export async function startMiniUi({ port = 3109, lang = "pl", openBrowser = true
 
         if (url.pathname === "/api/command-center/plan") {
           const result = repairPlan(rootDir, payload);
-          res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+          res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", ...secure });
           res.end(JSON.stringify(result));
           return;
         }

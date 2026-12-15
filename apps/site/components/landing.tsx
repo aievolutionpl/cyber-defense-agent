@@ -1,6 +1,7 @@
 import { ArrowRight, ArrowUpRight, ChevronDown, GitBranch, LockKeyhole, Sparkles, Terminal } from "lucide-react";
 import Image from "next/image";
-import historyPreview from "../../../docs/assets/audit-history-pl.jpg";
+import planEn from "../../../docs/assets/repair-plan-en.jpg";
+import planPl from "../../../docs/assets/repair-plan-pl.jpg";
 import { Navigation } from "./navigation";
 import { Installation } from "./installation";
 import { AgentBuildScroll } from "./motion-system";
@@ -18,6 +19,7 @@ import { asset, github, GITHUB_OWNER, type Locale } from "@/lib/config";
 
 export function Landing({ locale }: { locale: Locale }) {
   const pl = locale === "pl";
+  const planPreview = pl ? planPl : planEn;
   const start = pl ? "Zobacz na GitHubie" : "Start on GitHub";
   const faq = pl ? [
     ["Co jest programem, a co skillem?", "Skill prowadzi rozmowę i analizę w Twoim agencie AI. Lokalny CLI zbiera wybrane dowody i buduje raporty. Ta strona prezentuje możliwości i pomaga przygotować brief; nie skanuje komputera ani nie przyjmuje plików."],
@@ -43,11 +45,7 @@ export function Landing({ locale }: { locale: Locale }) {
       <main id="main">
         <section className="hero evidence-hero" aria-labelledby="hero-title">
           <div className="hero-grid section-shell">
-            <div
-              className="hero-copy"
-              data-agent-target="Builder"
-              data-agent-label={pl ? "Budowanie systemu obrony" : "Building your defense"}
-            >
+            <div className="hero-copy">
               <div className="eyebrow hero-eyebrow">
                 CYBER DEFENSE AGENT · OPEN SOURCE
               </div>
@@ -83,11 +81,11 @@ export function Landing({ locale }: { locale: Locale }) {
             <a className="subtle-link" href="#install">{pl ? "Przejdź do pierwszego uruchomienia" : "Start your first review"}<ArrowRight size={15}/></a>
           </div>
           <div className="defense-visual">
-            <a href={historyPreview.src} className="dashboard-shot">
-              <Image src={historyPreview}
-                alt={pl ? "Powiększ widok historii audytów w Command Center" : "Enlarge the audit history in Command Center (Polish interface)"} />
+            <a href={planPreview.src} className="dashboard-shot">
+              <Image src={planPreview}
+                alt={pl ? "Powiększ plan napraw i wskazówki do retestu w Command Center" : "Enlarge the repair plan and retest instructions in Command Center"} />
             </a>
-            <p className="fine-print">{pl ? "Historia audytów w lokalnym panelu. Zrzut z przykładowymi danymi. Kliknij, aby powiększyć." : "Local audit history with sample data, shown in Polish. Select the screenshot to enlarge it."}</p>
+            <p className="fine-print">{pl ? "Plan napraw w lokalnym panelu. Zrzut z przykładowymi danymi sklepu. Kliknij, aby powiększyć." : "Repair plan in the local dashboard with fictional storefront data. Select the screenshot to enlarge it."}</p>
           </div>
         </section>
         <HostWorkflows locale={locale} />

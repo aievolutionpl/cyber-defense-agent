@@ -21,6 +21,21 @@ const examples = {
   ],
 };
 
+const repairs = {
+  pl: [
+    "Przypisz do każdej roli wymagany zakres zamówień. Przetestuj zmiany zasad dostępu w środowisku testowym.",
+    "Sprawdź zalecaną wersję w ostrzeżeniu. Zaktualizuj zależność oraz plik blokady wersji i uruchom testy zgodności.",
+    "Ustal, które atrybuty są wymagane. Uzupełnij ustawienia ciasteczka w konfiguracji sesji.",
+    "Uzgodnij adres kontaktowy z opiekunem strony i opublikuj go wraz z datą ważności w pliku security.txt.",
+  ],
+  en: [
+    "Define the orders each role should access. Test the updated access rules in a staging environment.",
+    "Check the version recommended in the advisory. Update the dependency and lockfile, then run compatibility tests.",
+    "Identify the required attributes and set them in the session cookie configuration.",
+    "Agree on a contact address with the site owner and publish it with an expiry date in security.txt.",
+  ],
+};
+
 const verification = {
   pl: [
     "Po sprawdzeniu zasad dostępu powtórz testy uprawnień dla każdej roli na danych testowych.",
@@ -62,6 +77,7 @@ export function SampleReportViewer({ locale }: { locale: Locale }) {
   const ready = progress.filter(stage => stage === 2).length;
   const items = examples[locale];
   const [level, title, description] = items[selected];
+  const steps = [description, repairs[locale][selected], verification[locale][selected]];
 
   return (
     <div className="sample-viewer">
@@ -96,7 +112,7 @@ export function SampleReportViewer({ locale }: { locale: Locale }) {
             <div className="sheet-finding" data-priority={sampleReport.priorities[selected].priority} aria-live="polite" aria-atomic="true">
               <small>{sampleReport.priorities[selected].priority} · {level}</small>
               <h3>{title}</h3>
-              <p key={selected + "-" + progress[selected]}>{progress[selected] === 2 ? verification[locale][selected] : description}</p>
+              <p key={selected + "-" + progress[selected]}>{steps[progress[selected]]}</p>
             </div>
             <div className="sheet-plan">
               <div className="sheet-plan-head">
@@ -116,8 +132,8 @@ export function SampleReportViewer({ locale }: { locale: Locale }) {
                 ))}
               </div>
               <p role="status">{pl
-                ? `Do retestu: ${ready} z ${items.length} przykładów. Etap nie potwierdza naprawy.`
-                : `Ready for retest: ${ready} of ${items.length} examples. Stages do not verify fixes.`}</p>
+                ? `Do retestu · ${ready} z ${items.length} przykładów. Etap nie potwierdza naprawy.`
+                : `Ready for retest · ${ready} of ${items.length} examples. Stages do not verify fixes.`}</p>
             </div>
             <footer><span>{pl ? "Dane fikcyjne" : "Fictional data"}</span>
               <a href="#report">{pl ? "Co zawiera pełny raport?" : "Inside the full report"}<ArrowDown size={15} aria-hidden="true" /></a>

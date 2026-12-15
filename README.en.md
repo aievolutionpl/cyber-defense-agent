@@ -22,9 +22,9 @@ node tools/cda.mjs ui --lang en
 
 The HTML report is in `.cda/reports/demo-report.html`. If you start with an empty dashboard, choose **Open demo → Run demo**. Press **Ctrl+C** to stop the server.
 
-![Local Command Center with a 3D globe and six sample reports, shown in Polish](docs/assets/command-center-pl.jpg)
+![Repair plan with six storefront tasks, an impact summary and verification instructions](docs/assets/repair-plan-en.jpg)
 
-*Dashboard with demo data. The globe is an interactive menu. Rotate it with the arrow keys, pause the animation or choose an area to open a review form.*
+*Dashboard with a separate fictional storefront example. The [overview](docs/assets/command-center-pl.jpg) has an interactive 3D globe. Rotate it with the arrow keys, pause the animation or choose an area to open a review form.*
 
 ## Repair plan
 

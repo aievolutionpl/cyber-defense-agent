@@ -1,6 +1,7 @@
 import { icon, miniature, svg } from "./center-icons.js";
 import { mountAgents } from "./agent-review.js";
 import { mountPlan } from "./repair-plan.js";
+import { localizeFinding } from "./report-copy.js";
 import { mountHistory } from "./history.js";
 import { mountSearch } from "./quick-search.js";
 
@@ -9,7 +10,7 @@ const t = (a,b) => pl ? a : b, $ = id => document.getElementById(id);
 const labels = {
   search:t("Szukaj","Search"), quickTitle:t("Szybkie wyszukiwanie","Quick search"),
   plan:t("Plan napraw","Repair plan"), queue:t("Kolejka zadań","Task queue"), copyPlan:t("Kopiuj listę bez nazw","Copy anonymous list"),
-  planNote:t("Etap zapisujesz lokalnie. Oznaczenie „Do retestu” wymaga jeszcze sprawdzenia naprawy.","Stages are saved locally. A task marked “Ready for retest” still needs verification."),
+  planNote:t("Etapy zapisują się lokalnie. Zadanie oznaczone „Do retestu” nadal wymaga weryfikacji.","Stages are saved locally. A task marked “Ready for retest” still needs verification."),
   timeline:t("Historia audytów","Audit history"), historyTitle:t("Ustalenia w czasie","Findings over time"),
   chosenReport:t("Wybrany raport","Selected report"), details:t("Szczegóły","Details"),
   compareTitle:t("Porównaj audyty kodu","Compare code reviews"), compare:t("Porównaj","Compare"),
@@ -79,6 +80,8 @@ async function request(action, payload) {
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || "UNAVAILABLE");
+  if (action === "detail") data.findings = data.findings.map(item => localizeFinding(item,lang));
+  if (action === "plan" && data.tasks) data.tasks = data.tasks.map(item => localizeFinding(item,lang));
   return data;
 }
 

@@ -23,9 +23,9 @@ node tools/cda.mjs ui --lang pl
 
 Raport HTML znajdziesz w `.cda/reports/demo-report.html`. Jeśli nie masz jeszcze raportów, wybierz w panelu **Otwórz demo → Uruchom demo**. Zatrzymasz serwer przez **Ctrl+C**.
 
-![Lokalny Command Center z globusem 3D i sześcioma raportami demo](docs/assets/command-center-pl.jpg)
+![Plan napraw sklepu z sześcioma zadaniami, opisem wpływu i instrukcją weryfikacji](docs/assets/repair-plan-pl.jpg)
 
-*Panel z danymi demo. Globus to interaktywne menu. Obróć go strzałkami, zatrzymaj animację lub wybierz formularz audytu.*
+*Panel z osobnym, fikcyjnym przykładem sklepu. W [widoku głównym](docs/assets/command-center-pl.jpg) globus 3D służy do wyboru formularza audytu. Możesz obracać go strzałkami i zatrzymać animację.*
 
 ## Plan napraw
 

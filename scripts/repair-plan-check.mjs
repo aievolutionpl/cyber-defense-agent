@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { startMiniUi } from "../tools/ui.mjs";
 import { StateStore } from "../tools/scope.mjs";
+import { repairPlan } from "../tools/repair-plan.mjs";
 
 // Always use a new workspace. Screenshots may be collected as CI artifacts.
 export async function checkRepairPlan(browser) {
@@ -20,6 +21,12 @@ export async function checkRepairPlan(browser) {
     assert.match(output,/Out of scope: INVALID_PATH/);
     const store = new StateStore(rootDir);
     assert.equal(store.read("reports","demo-before").findings[0].priority,"P1");
+    store.write("reports","demo-queue",{
+      format:"cda.expert.v1", demo:true, createdAt:new Date().toISOString(),
+      findings:Array.from({length:8},(_,i) => ({
+        title:"Sample "+i+" <b>text</b>", priority:i < 6 ? "P1" : "P2", area:"code",
+      })),
+    });
     ui = await startMiniUi({ rootDir, port:0, openBrowser:false });
     await page.context().grantPermissions(["clipboard-read","clipboard-write"],{ origin:new URL(ui.url).origin });
     page.on("pageerror",error => errors.push(error.message));
@@ -36,6 +43,7 @@ export async function checkRepairPlan(browser) {
       await page.locator("#includeDemo").press("Space");
       await page.locator("#planSource").selectOption("demo-before");
       await page.locator("#planTitle").filter({hasText:/Lodash/i}).waitFor();
+      assert.match(await page.locator("#planSteps").innerText(),lang==="pl" ? /Zaktualizuj lodash/ : /Update lodash/);
       await page.locator("#planDetails").press("Enter");
       await page.locator("#openPlan").press("Enter");
       await page.locator("#planBoard").waitFor();
@@ -71,6 +79,21 @@ export async function checkRepairPlan(browser) {
       assert.equal(await page.locator("#share").isChecked(),false);
       assert.equal(await page.locator("#packet").isVisible(),false);
       await page.locator("nav [data-view=plan]").click();
+      await page.locator("#planSource").selectOption("demo-queue");
+      await page.locator("#planPages button").last().click();
+      assert.equal(await page.locator("#planItems button").count(),2);
+      assert.equal(await page.locator("#planTitle").innerText(),"Sample 6 <b>text</b>");
+      assert.equal(await page.locator("#planTitle b").count(),0);
+      await page.locator("#planPriority").selectOption("P1");
+      assert.equal(await page.locator("#planItems button").count(),6);
+      const read = {action:"read",name:"demo-queue",includeDemo:true};
+      const { revision, tasks } = repairPlan(rootDir,read);
+      const stage = tasks[0].stage==="todo" ? "working" : "todo";
+      repairPlan(rootDir,{...read,action:"update",index:0,stage,revision});
+      await page.locator("#planActions [data-stage=ready]").click();
+      await page.locator("#planStatus").filter({hasText:/zmienił|changed/}).waitFor();
+      assert.equal(repairPlan(rootDir,read).tasks[0].stage,stage);
+      assert.equal(await page.locator("#planBoard").isVisible(),false);
       await page.locator("#includeDemo").click();
       await page.locator("#planEmpty button").waitFor();
       assert.equal(await page.locator("#planTitle").textContent(),"");

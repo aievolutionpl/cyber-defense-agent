@@ -6,6 +6,7 @@ import os from "node:os";
 import { StateStore } from "../tools/scope.mjs";
 import { repairPlan } from "../tools/repair-plan.mjs";
 import { startMiniUi } from "../tools/ui.mjs";
+import { localizeFinding } from "../tools/workspace-panel/report-copy.js";
 
 const report = {
   format: "cda.expert.v1", demo: true,
@@ -87,6 +88,18 @@ test("bounded plan reports the actual total even when the last task is outside t
   assert.equal(result.total,401);
   assert.equal(result.incomplete,true);
   assert.throws(() => plan({...move(result.revision),index:400}),/INVALID_PAYLOAD/);
+});
+
+test("the dashboard localises built-in rule text and preserves unknown data and originals", () => {
+  const pack = JSON.parse(fs.readFileSync(new URL("../tools/rules/core.json",import.meta.url),"utf8"));
+  for (const rule of pack.rules.filter(rule => rule.kind === "line-regex")) {
+    const translated = localizeFinding(rule,"pl");
+    assert.notEqual(translated.title,rule.title);
+    assert.notEqual(translated.fix,rule.fix);
+    assert.equal(localizeFinding(rule,"en"),rule);
+  }
+  const item = {title:"constructor",fix:"<em>operator</em>",verify:"Powtórz"};
+  assert.deepEqual(localizeFinding(item,"pl"),item);
 });
 
 test("plan read and update require a local session and origin checks",async t => {

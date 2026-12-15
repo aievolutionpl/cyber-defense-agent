@@ -27,7 +27,7 @@ export function Policies({ locale }: { locale: Locale }) {
         ],
         [
           "Lokalne narzędzia i dostawcy AI",
-          "Narzędzie zapisuje wyniki lokalnie w katalogu .cda/. Odczyt listy programów, pytanie o podatności w OSV.dev i połączenie ze wskazaną stroną wymagają osobnych zgód. Do OSV.dev trafiają nazwy, wersje i ekosystemy pakietów. Jeśli włączysz rozmowę z modelem, wybrany dostawca otrzyma Twoje pytanie lub zatwierdzony skrót. Przed wysłaniem sprawdź treść, także pod kątem sekretów i prywatnych ścieżek.",
+          "Narzędzie zapisuje wyniki lokalnie w katalogu .cda/. Pliki w .cda/plans/ zawierają etapy zadań powiązane z wersją raportu. Kopiowanie listy pomija nazwy i dowody. Odczyt listy programów, pytanie o podatności w OSV.dev i połączenie ze wskazaną stroną wymagają osobnych zgód. Do OSV.dev trafiają nazwy, wersje i ekosystemy pakietów. Jeśli włączysz rozmowę z modelem, wybrany dostawca otrzyma Twoje pytanie lub zatwierdzony skrót. Przed wysłaniem sprawdź treść, także pod kątem sekretów i prywatnych ścieżek.",
         ],
         [
           "Retencja i zgłoszenia",
@@ -61,7 +61,7 @@ export function Policies({ locale }: { locale: Locale }) {
         ],
         [
           "Local tools and AI providers",
-          "The tool stores results locally in .cda/. Listing installed software, looking up advisories in OSV.dev and contacting a website each require separate approval. OSV.dev receives package names, versions and ecosystems. If you enable a model conversation, your chosen provider receives your question or the summary you approve. Check the text for secrets and private paths before sharing.",
+          "The tool stores results locally in .cda/. Files in .cda/plans/ contain task stages bound to a report version. Copying the list omits names and evidence. Listing installed software, looking up advisories in OSV.dev and contacting a website each require separate approval. OSV.dev receives package names, versions and ecosystems. If you enable a model conversation, your chosen provider receives your question or the summary you approve. Check the text for secrets and private paths before sharing.",
         ],
         [
           "Retention and reporting",

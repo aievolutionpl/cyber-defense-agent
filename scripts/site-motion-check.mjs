@@ -15,6 +15,7 @@ try {
       await page.goto(`${base}/${locale === 'en' ? 'en/' : ''}`);
       assert.equal(await page.locator('html').getAttribute('lang'), locale, 'requested document language');
       await page.waitForFunction(() => document.documentElement.dataset.motion === 'running');
+      assert(await page.locator('#hero-title').evaluate(title => getComputedStyle(title).opacity === '1'), 'hero stays visible during motion');
       assert.equal(await page.locator('.motion-dock').count(), 0, 'floating dock removed');
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${locale} ${width} no overflow`);
       const missing = await page.locator('a[href^="#"]').evaluateAll(links => links.map(a => a.getAttribute('href')).filter(href => href.length > 1 && !document.getElementById(href.slice(1))));
@@ -28,7 +29,13 @@ try {
         assert.ok(await page.locator('.sheet-finding h3').innerText());
       }
       const stages = page.locator('.sheet-stages button');
+      const finding = page.locator('.sheet-finding p');
+      const description = await finding.innerText();
+      await stages.nth(1).press('Enter');
+      const repair = await finding.innerText();
+      assert.notEqual(description,repair,'in progress shows a suggested repair');
       await stages.last().press('Enter');
+      assert.notEqual(repair,await finding.innerText(),'ready shows a verification step');
       assert.equal(await stages.last().getAttribute('aria-pressed'), 'true');
       assert.match(await page.locator('.sheet-plan [role=status]').innerText(), /1 (of|z) 4/);
       await priorities.first().press('Enter');
@@ -135,6 +142,10 @@ try {
     await page.goto(base+route);
     await page.waitForFunction(() => document.documentElement.dataset.motion === 'paused');
     assert(await page.locator('.sheet-plan-head button').isDisabled(), 'demo resets on navigation');
+    const screenshot = page.locator('.dashboard-shot img');
+    await screenshot.scrollIntoViewIfNeeded();
+    await screenshot.evaluate(img => img.decode());
+    assert((await screenshot.getAttribute('src')).includes(route==='/' ? 'repair-plan-pl.' : 'repair-plan-en.'));
     const panel = page.locator('#install-panel-ui');
     await panel.locator('.copy-button').click();
     const commands = await page.evaluate(() => navigator.clipboard.readText());
@@ -142,8 +153,10 @@ try {
     assert((await panel.locator('a').last().getAttribute('href')).endsWith(route==='/' ? 'README.md#szybki-start' : 'README.en.md#quick-start'));
     await page.locator('footer a[href$="policies/"]').click();
     assert.equal(await page.locator('.policy-sections section').count(),8);
+    await page.evaluate(() => document.fonts.ready);
     for (const width of [320,390,768,1440]) {
       await page.setViewportSize({width,height:950});
+      await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth+1),'policy fits '+width);
     }
     await page.getByRole('link',{ name:route==='/'?'Wróć do prezentacji':'Back to the presentation',exact:true }).click();

@@ -196,7 +196,8 @@ export function mountPlan({ $, el, t, labels, pri, total, describe, empty, reque
   $("planCopy").onclick = async () => {
     if (!plan || saving) return;
     const current = sequence;
-    const lines = [(plan.demo ? "DEMO · " : "") + labels.plan + " · " + plan.tasks.length + "/" + plan.total, labels.planNote];
+    const lines = [(plan.demo ? "DEMO · " : "") + labels.plan + " · " + plan.tasks.length + "/" + plan.total,
+      t("Etapy pracy nie potwierdzają naprawy.","Task stages do not confirm a fix.")];
     for (const task of plan.tasks) lines.push([number(task),task.priority,areas[task.area],stages[task.stage]].join(" · "));
     try {
       await navigator.clipboard.writeText(lines.join("\n"));
