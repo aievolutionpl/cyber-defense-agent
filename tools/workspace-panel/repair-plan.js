@@ -11,6 +11,53 @@ export function mountPlan({ $, el, t, labels, pri, total, describe, empty, reque
   const taskName = task => task.title || areas[task.area];
   let data, report, plan, selected = 0, filter = "all", page = 0, sequence = 0, saving = false;
 
+  const continuity = el("div", "", "plan-continuity");
+  $("planInfo").after(continuity);
+  function showHistory() {
+    continuity.replaceChildren();
+    const ready = plan.tasks.filter(task => task.stage === "ready").length;
+    if (ready) continuity.append(el("p",t("Do ponownego sprawdzenia: ","Awaiting retest: ")+ready));
+    if (!report.reviewGroup) return;
+    const earlier = data.snapshots.filter(s => s.reviewGroup === report.reviewGroup &&
+      Date.parse(s.observed) < Date.parse(report.observed)).sort((a,b) => Date.parse(b.observed)-Date.parse(a.observed));
+    if (!earlier.length) return;
+    const history = el("details");
+    history.append(el("summary",t("Historia liczby ustaleń · zakres mógł się zmienić","Finding counts · scope may vary")));
+    const rows = [...earlier.slice(0,5).reverse(),report];
+    const max = Math.max(1,...rows.map(row => total(row.counts)));
+    for (const row of rows) {
+      const count = total(row.counts);
+      const line = el("div",when(row.observed)+" · "+count+(row.incomplete ? t(" (niepełne)"," (partial)") : ""));
+      const bar = el("meter");
+      bar.max = max;
+      bar.value = count;
+      bar.setAttribute("aria-label",when(row.observed));
+      line.append(bar);
+      history.append(line);
+    }
+    continuity.append(history);
+    const before = earlier[0].name;
+    const button = el("button",t("Wznów z poprzedniego planu","Resume previous work"));
+    button.type = "button";
+    button.disabled = saving;
+    continuity.append(el("p",t("Zgodne zadania z poprzedniego raportu wrócą do etapu „W toku”.","Matching active tasks return to In progress.")+" · "+before),button);
+    button.onclick = async () => {
+      if (!plan || saving) return;
+      const current = sequence;
+      saving = button.disabled = true;
+      try {
+        const result = await request("plan",{action:"resume",name:report.name,includeDemo:data.includeDemo,before,revision:plan.revision});
+        if (sequence !== current) return;
+        invalidate();
+        await open();
+        if (sequence === current + 2 && plan) status(t("Wznowione zadania: ","Tasks resumed: ")+result.resumed);
+      } catch {
+        if (sequence !== current) return;
+        saving = button.disabled = false;
+        status(t("Odśwież panel i sprawdź zgodność zakresu oraz kompletność obu raportów.","Refresh and check both reports for matching scope and complete coverage."));
+      }
+    };
+  }
   describe(priority, labels.priorities);
   for (const p of ["all",...pri]) priority.add(new Option(p==="all" ? t("Wszystkie","All") : p,p));
   $("planActions").setAttribute("aria-label",t("Zmień etap","Change stage"));
@@ -43,6 +90,7 @@ export function mountPlan({ $, el, t, labels, pri, total, describe, empty, reque
   function invalidate() {
     sequence++;
     plan = null;
+    continuity.replaceChildren();
     saving = false;
     $("planBoard").hidden = $("planStages").hidden = $("planProgress").hidden = true;
     $("planCopy").disabled = true;
@@ -87,6 +135,7 @@ export function mountPlan({ $, el, t, labels, pri, total, describe, empty, reque
       if (!result.tasks.length) return;
       $("planBoard").hidden = $("planStages").hidden = $("planProgress").hidden = false;
       $("planCopy").disabled = false;
+      showHistory();
       draw();
     } catch {
       if (current === sequence) status(t("Nie udało się otworzyć planu. Odśwież panel.","Could not load the plan. Refresh the dashboard."));
@@ -180,6 +229,7 @@ export function mountPlan({ $, el, t, labels, pri, total, describe, empty, reque
       plan.revision = revision;
       task.stage = stage;
       saving = false;
+      showHistory();
       draw();
       if (selected !== task.index && $("planActions").contains(document.activeElement)) {
         $("planStages").querySelector('[aria-pressed="true"]').focus();

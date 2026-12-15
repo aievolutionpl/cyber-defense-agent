@@ -60,3 +60,8 @@
   #planItems svg { display:none }
   #planActions button { font-size:12px; padding-inline:7px }
 }
+
+.plan-continuity { overflow-wrap:anywhere; font-size:.875rem; line-height:1.55 }
+.plan-continuity summary { cursor:pointer; color:var(--cyan) }
+.plan-continuity meter { display:block; width:100%; max-width:32rem; accent-color:var(--cyan) }
+.plan-continuity button { max-width:100%; white-space:normal }

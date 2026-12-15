@@ -39,6 +39,7 @@ Wybierz raport i priorytet P0–P3. Kolejka pokazuje najpilniejsze zadania na po
 
 - Przyciski z licznikami filtrują kolejkę. **Kopiuj listę bez nazw** kopiuje cały plan z numerami, priorytetami, obszarami i etapami. Pomija tytuły, ścieżki i dowody.
 - Etapy zapisują się w `.cda/plans/` dla danej wersji raportu. Nowy raport ma własny plan. W razie konfliktu odśwież panel przed kolejną zmianą.
+- Przycisk **Wznów z poprzedniego planu** przenosi aktywne zadania z najbliższego wcześniejszego raportu do etapu „W toku”. Wymaga pełnych lokalnych kontroli tego samego zakresu i zgodnych ustaleń. Nie nadpisuje zadań w toku ani gotowych do retestu. Historia pokazuje liczbę ustaleń, a nie potwierdzone naprawy.
 - **Omów naprawy z AI** i **Zaplanuj retest z AI** ustawiają raport i zadanie w formularzu. Sprawdź, co zawiera skrót całego raportu. Wysyłka wymaga osobnej zgody.
 
 ### Jak odczytać wynik

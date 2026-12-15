@@ -401,3 +401,7 @@ The reference was the static export served by GitHub Pages from `codex/node-v01-
 - Node 26.12.1 on Windows. The panel script passed node --check. All seven tests in tests/scan-monitor.test.mjs passed using synthetic states and a minimal DOM stub.
 - Covered elapsed time, step counts, paused and terminal states, disconnected presentation, priority order and missing counts. No live inventory, website or model requests.
 - Headless Chrome exited before rendering. Visual PL/EN checks at 320/390/768/1440, keyboard, reduced motion, clipboard and policy links remain unverified for this change. Full repository checks and the offline demo were not run locally.
+
+## 2026-12-15 · Local plan continuity
+
+Node 24.24.0, Linux. All seven tests in tests/repair-plan.test.mjs passed, including changed evidence, stale revisions, demo separation, scope and incomplete snapshots. The synthetic demo returned confirmed_fixed and insufficient_data as expected. Client JS passed node --check. Full workspace CI, static export, browser widths and keyboard checks remain unverified.
