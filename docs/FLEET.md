@@ -23,6 +23,8 @@ node tools/fleet.mjs --demo --format md --mode weekly
 
 Otwórz fleet-demo.html w przeglądarce. Każde uruchomienie generuje od nowa 30 dni fikcyjnej historii 29 zasobów. Aby uzyskać PDF, rozwiń potrzebne sekcje, wybierz Drukuj i sprawdź podgląd przed zapisaniem. Wynik dotyczy wyłącznie dostępnych kontroli. 100% przy pokryciu 25% oznacza jedną zaliczoną kontrolę z czterech możliwych.
 
+![Raport demo dla 29 fikcyjnych zasobów · Standalone report for 29 synthetic assets](assets/fleet-demo.png)
+
 ## Import | Windows, macOS and Linux
 
 Use Node 22+ from the extracted project root. No npm install required for this tool. Use a private folder outside Git. Create fleet.json there with the following structure. The operator controls the manifest. Use aliases only and never include credentials, personal names, raw logs or private notes in labels.
@@ -66,4 +68,4 @@ Four equal checks. Latest dated completed nonempty scan without detections passe
 | Consent-gated analyst | Local deterministic Markdown summaries | Reviewed model handoff and evidence-level recommendations |
 | Current dashboard and PDF workflow | Bilingual HTML, JSON, CSV and tab-only dashboard preview | Native fleet PDF, portable launchers and full UI integration |
 
-[Upstream documentation](OPEN_SOURCE_INTEGRATIONS.md) · [Responsible use](RESPONSIBLE_USE.md)
+[Architecture](ARCHITECTURE_V2.md) · [Upstream documentation](OPEN_SOURCE_INTEGRATIONS.md) · [Roadmap](UPGRADE_PLAN.md) · [Responsible use](RESPONSIBLE_USE.md)

@@ -77,6 +77,16 @@ node tools/cda.mjs doctor --lang en
 node tools/cda.mjs start --lang en
 ```
 
+### Offline fleet report
+
+Generate a [sample report](docs/assets/fleet-demo.png) for 29 synthetic assets. Open the HTML file in your browser. Choose a new filename if the file already exists.
+
+```bash
+node tools/fleet.mjs --demo --lang en > fleet-demo.html
+```
+
+The [import guide](docs/FLEET.md) explains how to load approved exports and read the score alongside coverage.
+
 ### Example reviews
 
 Only assess assets you own or are authorised to review. Use consent flags only after approving the specific operation.

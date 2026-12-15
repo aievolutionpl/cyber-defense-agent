@@ -1,5 +1,12 @@
 # Verification record
 
+## Repair plans and offline reports · PRs #45 and #46
+
+- Linux with Node 24.19.0. Both revisions passed `npm run check` with 240 tests passed, one Windows-only test skipped, skill checks, lint, type checking and static export. The synthetic demo passed on both. All 32 focused fleet, parser and repair plan tests passed on the combined revision.
+- In headless Chromium, the Command Center passed 279 checks and the site passed 164. With synthetic local reports in Polish and English, resuming one matching task moved it to In progress. The history chart, anonymous clipboard and client summary worked. The dialog closed with Escape. Layouts fit at 320, 390, 768 and 1440 px with reduced motion.
+- The merged CLI and dashboard retain the shared scoring and demo modules from #42. The standalone HTML demo showed 29 assets in both languages. Keyboard controls, filters and layout passed at 320, 390, 768, 1024, 1440 and 1920 px. The dashboard loaded the generated JSON, rejected malformed input and cleared the preview on reload.
+- The checks used synthetic data. They did not exercise live services, model sessions or real devices.
+
 ## Asset health in Command Center · PR #42
 
 - On Linux with Node 24.19.0, `npm run check` passed skill validation, 239 tests, lint, type checking and static export. One Windows-only test was skipped. The synthetic CLI demo passed. All 25 fleet and parser tests passed, including native ClamAV dates, Restic progress errors and the source of each failed check.
@@ -10,6 +17,20 @@
 ## Offline fleet preview · 15 December 2026
 
 On Linux and Node 24.24, 22 focused tests passed in a partial checkout. This includes the offline suites from #37, recomputation, attribution, and PL/EN controls with a minimal DOM test double. The existing synthetic demo passed with a confirmed local repair, insufficient evidence for imported and incomplete results, and rejected out-of-scope access. No real device or service was queried. The Chromium launcher lacked its executable. Browser layout, full repository CI and other operating systems were not verified locally.
+
+## Offline fleet integration on main · PR #37
+
+- On Linux with Node 24, `npm run check` passed all 97 tests, skill checks, lint, type checking and static export. The synthetic CLI demo passed. The 19 fleet and parser tests include native ClamAV dates, Restic progress errors and the source of each failed check.
+- In headless Chromium, the PL and EN standalone reports showed 29 synthetic assets. Keyboard expansion and all three filters worked at 320, 390, 768 and 1440 px with reduced motion. No external requests or horizontal overflow were observed in the reports.
+- The legacy website acceptance script expects English at the Polish root and a missing Scope tab. A separate smoke test of the unchanged export passed on `/pl/` and `/en/` for keyboard copy, policy navigation and the same four widths after layout settled.
+- All report inputs were synthetic. Live services, model responses and backup recovery were outside this check.
+
+## Offline fleet preview · 2026-12-11
+
+- GitHub [run 48878110370](https://github.com/aievolutionpl/cyber-defense-agent/actions/runs/48878110370) passed on Windows, Ubuntu and macOS at c6e72e8. This predates CLI scope filters and the integration status footer.
+- Local Node 26 on Windows passed 16 targeted tests including filters. Original npm run demo passed. The partial source mirror lacked the static workspace and skill tree, blocking local check, lint, typecheck and build. A legacy panel test failed locally with loopback EACCES.
+- Chrome, reduced motion, PL and EN at 320, 390, 768, 1024, 1440 and 1920 px before the footer addition. No document overflow. Keyboard toggling and failure/reset filters passed. [Demo screenshot](assets/fleet-demo.png).
+- No live service, model, portable package or recovery testing.
 
 ## Repair plans and interactive report demo · December 2026
 

@@ -78,6 +78,16 @@ node tools/cda.mjs doctor --lang pl
 node tools/cda.mjs start --lang pl
 ```
 
+### Raport zasobów offline
+
+Wygeneruj [przykładowy raport](docs/assets/fleet-demo.png) dla 29 fikcyjnych zasobów. Otwórz plik HTML w przeglądarce. Jeśli plik już istnieje, wybierz inną nazwę.
+
+```bash
+node tools/fleet.mjs --demo --lang pl > fleet-demo.html
+```
+
+[Instrukcja importu](docs/FLEET.md) wyjaśnia, jak wczytać zatwierdzone eksporty i odczytać wynik oraz pokrycie kontroli.
+
 ### Przykłady audytów
 
 Uruchamiaj wyłącznie na własnych lub autoryzowanych zasobach. Flagi zgody stosuj dopiero po zatwierdzeniu konkretnej operacji.
