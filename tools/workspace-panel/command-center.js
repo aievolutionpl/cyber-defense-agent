@@ -148,6 +148,22 @@ function empty() {
   const button = el("button", hiddenDemo ? labels.demoLabel + " ("+latest.demoExcluded+")" : labels.demo);
   button.onclick = () => hiddenDemo ? $("includeDemo").click() : $("demo").click();
   box.append(icon("files"), el("strong",heading), button);
+  const guide = el("details");
+  guide.append(el("summary",t("Pierwsze kroki","Getting started")));
+  const steps = el("ol");
+  for (const step of [
+    t("Włącz demo, aby poznać panel na przykładowych danych.","Enable the demo to explore the dashboard using sample data."),
+    t("W planie napraw wybierz zadanie i ustaw etap. Podsumowanie dla klienta pokazuje tylko liczby i metadane.","Choose a repair task and set its stage. The client summary shows only counts and metadata."),
+    t("W historii porównaj dwa audyty. Naprawę potwierdza dopiero zgodny retest.","Compare two reviews in History. Only a matching retest confirms a fix."),
+  ]) steps.append(el("li",step));
+  guide.append(steps);
+  for (const [view,label] of [["start",labels.newAudit],["plan",labels.plan],["timeline",labels.timeline]]) {
+    const link = el("button",label);
+    link.type = "button";
+    link.onclick = () => select(view);
+    guide.append(link);
+  }
+  box.append(guide);
   return box;
 }
 const pri = ["P0","P1","P2","P3"];

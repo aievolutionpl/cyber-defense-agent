@@ -60,3 +60,23 @@
   #planItems svg { display:none }
   #planActions button { font-size:12px; padding-inline:7px }
 }
+
+.plan-continuity { overflow-wrap:anywhere; font-size:.875rem; line-height:1.55 }
+.plan-continuity summary { cursor:pointer; color:var(--cyan) }
+.plan-continuity meter { display:block; width:100%; max-width:32rem; accent-color:var(--cyan) }
+.plan-continuity button { max-width:100%; white-space:normal }
+
+.plan-brief { width:min(92vw,36rem); max-height:90vh; overflow:auto; overflow-wrap:anywhere; padding:clamp(16px,4vw,36px); color:#ecf9ff; background:#0b1524; border:1px solid #477273; border-radius:20px }
+.plan-brief::backdrop { background:#020712ed }
+.plan-brief strong { color:#84cccf; letter-spacing:.06em }
+.plan-brief input { display:block; margin-top:1rem; width:100%; box-sizing:border-box }
+.plan-brief div { display:flex; justify-content:space-between; padding:.75rem 0; border-bottom:1px solid #54606d }
+.plan-brief button { margin:4px }
+@media print {
+  body:has(> .plan-brief[open]) > :not(.plan-brief) { display:none !important }
+  body:has(> .plan-brief[open]) { overflow:visible; height:auto; background:white }
+  .plan-brief[open] { position:static; color:black; background:white; border:0; width:auto; max-height:none; overflow:visible; margin:0 }
+  .plan-brief[open] strong { color:#165658 }
+  .plan-brief[open] button, .plan-brief[open] input { display:none }
+  .plan-brief::backdrop { background:transparent }
+}

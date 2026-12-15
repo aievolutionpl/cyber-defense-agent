@@ -1,3 +1,4 @@
+import { compareReports } from "./comparison.mjs";
 /** Manual workflow only. Nothing here changes findings, retests or model input. */
 import { StateStore, sha } from "./scope.mjs";
 import { isDemo, summarizeSnapshot } from "./command-center.mjs";
@@ -23,7 +24,7 @@ function readStages(store, key, size) {
 
 export function repairPlan(rootDir, payload) {
   const { name, action, includeDemo, index, stage, revision } = payload;
-  if (!["read", "update"].includes(action) || typeof includeDemo !== "boolean" ||
+  if (!["read", "update", "resume"].includes(action) || typeof includeDemo !== "boolean" ||
       typeof name !== "string" || !/^[a-zA-Z0-9_-]{1,64}$/.test(name)) throw new Error("INVALID_PAYLOAD");
   const store = new StateStore(rootDir);
   const report = store.read("reports", name);
@@ -35,6 +36,40 @@ export function repairPlan(rootDir, payload) {
   const key = sha(JSON.stringify(["cda.plan.v1", name, report, tasks]));
   const progress = readStages(store, key, tasks.length);
   const version = () => sha(JSON.stringify([key, progress]));
+  if (action === "resume") {
+    const { before } = payload;
+    if (revision !== version()) throw new Error("PLAN_CHANGED");
+    if (typeof before !== "string" || !/^[a-zA-Z0-9_-]{1,64}$/.test(before) || before === name) throw new Error("INVALID_PAYLOAD");
+    const previous = store.read("reports", before);
+    const time = r => Date.parse(r.updatedAt ?? r.createdAt ?? r.observedAt);
+    if (demo !== isDemo(before, previous) || !(time(previous) < time(report) && time(report) <= Date.now() + 300000) ||
+        previous.source !== "local-review" || report.source !== "local-review" ||
+        compareReports(previous, report).incomplete) throw new Error("INCOMPATIBLE_REPORT");
+    const oldTasks = summarizeSnapshot(before, previous).findings.filter(f => f.priority !== "IDEA");
+    const oldKey = sha(JSON.stringify(["cda.plan.v1", before, previous, oldTasks]));
+    const oldStages = readStages(store, oldKey, oldTasks.length);
+    // Never use a display title as identity. Reject ambiguous locations and changed evidence.
+    function identities(snapshot) {
+      const map = new Map();
+      for (const f of snapshot.findings) {
+        const loc = snapshot.scope.rootKey + ":" + f.ruleId + ":" + f.path + ":" +
+          (snapshot.scanner ? f.fingerprint ?? f.line : f.line);
+        map.set(loc, map.has(loc) ? null : sha(JSON.stringify([f.ruleId,f.path,f.line,f.fingerprint,f.evidence,f.priority,f.severity])));
+      }
+      return map;
+    }
+    const a = identities(previous), b = identities(report);
+    const active = new Set(oldTasks.filter((f,i) => oldStages[i] !== "todo" && a.get(f.loc)).map(f => a.get(f.loc)));
+    let resumed = 0;
+    tasks.forEach((f,i) => {
+      if (progress[i] === "todo" && active.has(b.get(f.loc))) {
+        progress[i] = "working";
+        resumed++;
+      }
+    });
+    if (resumed) store.write("plans", key, { format:"cda.plan.v1", stages:progress });
+    return { resumed, revision:version() };
+  }
   if (action === "update") {
     if (!Number.isSafeInteger(index) || index < 0 || !stages.includes(stage) || typeof revision !== "string") {
       throw new Error("INVALID_PAYLOAD");

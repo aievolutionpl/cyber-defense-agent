@@ -125,3 +125,31 @@ test("plan read and update require a local session and origin checks",async t =>
     }
   } finally { await new Promise(resolve => ui.server.close(resolve)); }
 });
+
+test("resume requires a comparable local snapshot and preserves manual progress", t => {
+  const { plan, store } = fixture(t);
+  const local = {
+    format:"cda.report.v1", source:"local-review", createdAt:"2025-01-01T00:00:00Z",
+    scope:{rootKey:"a".repeat(64),files:["a.js"]},
+    findings:[{ruleId:"R",path:"a.js",line:1,severity:"high",priority:"P1",evidence:"sample"}],
+    checks:[{ruleId:"R",path:"a.js",result:"finding",digest:"b".repeat(64)}],
+  };
+  store.write("reports","older",local);
+  const old = {...read,name:"older"};
+  plan({...move(plan(old).revision,"ready"),name:"older"});
+  function resume(extra = {}) {
+    store.write("reports","sample",{...local,createdAt:"2025-01-02T00:00:00Z",...extra});
+    return plan({...read,action:"resume",before:"older",revision:plan(read).revision});
+  }
+  assert.equal(resume().resumed,1);
+  assert.equal(plan(read).tasks[0].stage,"working");
+  plan(move(plan(read).revision,"ready"));
+  assert.equal(resume().resumed,0);
+  assert.equal(plan(read).tasks[0].stage,"ready");
+  assert.equal(resume({findings:[{...local.findings[0],evidence:"changed"}]}).resumed,0);
+  assert.throws(() => resume({demo:true}),/INCOMPATIBLE_REPORT/);
+  assert.throws(() => resume({checks:[]}),/INCOMPATIBLE_REPORT/);
+  assert.throws(() => resume({scope:{...local.scope,rootKey:"c".repeat(64)}}),/INCOMPATIBLE_REPORT/);
+  assert.throws(() => resume({createdAt:local.createdAt}),/INCOMPATIBLE_REPORT/);
+  assert.throws(() => plan({...read,action:"resume",before:"older",revision:"stale"}),/PLAN_CHANGED/);
+});
