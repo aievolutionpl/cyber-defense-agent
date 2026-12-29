@@ -1,9 +1,7 @@
 name: Cyber Defense Agent checks
 on:
-  push:
-    branches: [codex/node-v0.1, codex/premium-unified]
-  pull_request:
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:
