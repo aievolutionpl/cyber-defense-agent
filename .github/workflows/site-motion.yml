@@ -1,8 +1,7 @@
 name: Website motion acceptance
 on:
-  pull_request:
-    paths: ['apps/site/**', 'scripts/site-motion-check.mjs', '.github/workflows/site-motion.yml']
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

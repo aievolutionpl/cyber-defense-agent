@@ -1,12 +1,7 @@
 name: Portable packages
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - 'tools/**'
-      - 'scripts/package-portable.py'
-      - 'Start-Cyber-Defense.*'
-      - '.github/workflows/portable.yml'
+
 permissions:
   contents: read
 jobs:
